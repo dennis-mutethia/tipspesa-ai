@@ -2,6 +2,7 @@
 
 import logging
 from tasks.autobet import Autobet
+from tasks.live_bet import LiveBet
 from tasks.predict import Predict
 from tasks.predict_sofascore import PredictSofascore
 from tasks.predict_jackpot import PredictJackpot
@@ -15,4 +16,4 @@ logging.basicConfig(
     datefmt='%Y-%m-%d %H:%M:%S'  # Optional: Custom date format (e.g., 2025-11-04 22:13:45)
 )
 
-Predict()()
+LiveBet()()
