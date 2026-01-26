@@ -8,6 +8,7 @@ from apscheduler.triggers.cron import CronTrigger
 import pytz  # pip install pytz if not installed
 
 from tasks.autobet import Autobet
+from tasks.live_bet import LiveBet
 from tasks.predict import Predict
 from tasks.predict_sofascore import PredictSofascore
 from tasks.predict_jackpot import PredictJackpot
@@ -57,32 +58,49 @@ def predict_jackpot_task():
     predict_jackpot_instance()  # Assuming __call__ or run method
 
 
+def live_bet_task():    
+    live_bet_instance = LiveBet()
+    live_bet_instance()  # Assuming __call__ or run method
+
 if __name__ == "__main__":
     # Start the scheduler with explicit timezone
     scheduler = BackgroundScheduler(timezone=pytz.timezone('Africa/Nairobi'))  # EAT/UTC+3 for Meru, KE
     
     # Add jobs with explicit CronTrigger for absolute wall-clock scheduling
-    scheduler.add_job(
-        func=results_task,
-        trigger=CronTrigger(
-            hour="0,1,15-23", # At midnight, 1am, and every hour from 3pm to 11pm 
-            minute="*",  # Every minute
-            second="0"   # At the start of the minute
-        ),
-        id="results_cron",
-        replace_existing=True,
-        misfire_grace_time=30,  # 30s grace for delays
-        coalesce=True  # Skip missed runs if piled up
-    )
+    # scheduler.add_job(
+    #     func=results_task,
+    #     trigger=CronTrigger(
+    #         hour="0,1,15-23", # At midnight, 1am, and every hour from 3pm to 11pm 
+    #         minute="*",  # Every minute
+    #         second="0"   # At the start of the minute
+    #     ),
+    #     id="results_cron",
+    #     replace_existing=True,
+    #     misfire_grace_time=30,  # 30s grace for delays
+    #     coalesce=True  # Skip missed runs if piled up
+    # )
         
+    # scheduler.add_job(
+    #     func=predict_task,
+    #     trigger=CronTrigger(
+    #         hour="*",      # Every hour            
+    #         minute="0", 
+    #         second="0"
+    #     ),
+    #     id="predict_task",
+    #     replace_existing=True,
+    #     misfire_grace_time=60,  # 1min grace
+    #     coalesce=True
+    # )
+    
     scheduler.add_job(
-        func=predict_task,
+        func=live_bet_task,
         trigger=CronTrigger(
-            hour="*",      # Every hour            
-            minute="0", 
+            hour="*",            
+            minute="*/10",  # Every 10 minutes
             second="0"
         ),
-        id="predict_task",
+        id="live_bet_task",
         replace_existing=True,
         misfire_grace_time=60,  # 1min grace
         coalesce=True

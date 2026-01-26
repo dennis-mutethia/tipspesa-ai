@@ -1,6 +1,5 @@
 
 import concurrent.futures
-from datetime import datetime
 import logging
 from dotenv import load_dotenv
 
@@ -40,10 +39,10 @@ class LiveBet():
         try:
             helper = Helper(phone=profile[0], password=profile[1])
             
-            if helper.betika.balance>=1:
-                code = helper.betika.place_bet(betslips, sum(float(betslip['odd_value']) for betslip in betslips), stake=1)
-                
-                
+            if helper.betika.balance>=0:
+                stake = max(1, int(helper.betika.balance)//len(betslips))
+                code = helper.betika.place_bet(betslips, sum(float(betslip['odd_value']) for betslip in betslips), stake=stake)
+
             else:
                 logger.info("Betika Balance is too low: %s - for profile: %s", helper.betika.balance, helper.betika.phone)
                 
@@ -64,16 +63,16 @@ class LiveBet():
                     for datum in match_details.get('data', []):
                         if int(datum.get('sub_type_id', 0)) == 68:
                             for odd in datum.get('odds', []):    
-                                if 'UNDER' in odd.get('display', '') and 1.1 <= float(odd.get('odd_value', 0)) < 1.5:
+                                if 'UNDER' in odd.get('display', '') and 1.1 < float(odd.get('odd_value', 0)) < 1.25:
                                     betslip = {
                                         "sub_type_id": datum.get('sub_type_id'),
                                         "bet_pick": odd.get('odd_key'),
                                         "odd_value": odd.get('odd_value'),
                                         "outcome_id": odd.get("outcome_id"),
                                         "sport_id": 14,
-                                        "special_bet_value": odd.get("parsed_special_bet_value"),
+                                        "special_bet_value": f"total={odd.get('odd_key').replace('under ', '')}",
                                         "parent_match_id": match['parent_match_id'],
-                                        "bet_type": 7
+                                        "bet_type": 8
                                     }
                                     
                                     betslips.append(betslip)
