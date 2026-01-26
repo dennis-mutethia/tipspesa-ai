@@ -48,49 +48,51 @@ class LiveBet():
                 
         except Exception as e:
             logger.error(e)
-            
-           
-    def __call__(self):
-        try:
-            betslips = []
-            live_matches = self.get_live_matches(live=True)
-            for match in live_matches:
-                match_time = match['match_time']
-                minutes = int(match_time.split(':')[0])
-                
-                if 30 <= minutes <= 45:                
-                    match_details = self.betika.get_match_details(match['parent_match_id'], live=True)
-                    for datum in match_details.get('data', []):
-                        if int(datum.get('sub_type_id', 0)) == 68:
-                            for odd in datum.get('odds', []):    
-                                if 'UNDER' in odd.get('display', '') and 1.1 < float(odd.get('odd_value', 0)) < 1.25:
-                                    betslip = {
-                                        "sub_type_id": datum.get('sub_type_id'),
-                                        "bet_pick": odd.get('odd_key'),
-                                        "odd_value": odd.get('odd_value'),
-                                        "outcome_id": odd.get("outcome_id"),
-                                        "sport_id": 14,
-                                        "special_bet_value": f"total={odd.get('odd_key').replace('under ', '')}",
-                                        "parent_match_id": match['parent_match_id'],
-                                        "bet_type": 8
-                                    }
+    
+    def extract_betslip(self, match):
+        match_details = self.betika.get_match_details(match['parent_match_id'], live=True)
+        for datum in match_details.get('data', []):
+            if int(datum.get('sub_type_id', 0)) == 68:
+                for odd in datum.get('odds', []):    
+                    if 'UNDER' in odd.get('display', '') and 1.1 < float(odd.get('odd_value', 0)) < 1.25:
+                        betslip = {
+                            "sub_type_id": datum.get('sub_type_id'),
+                            "bet_pick": odd.get('odd_key'),
+                            "odd_value": odd.get('odd_value'),
+                            "outcome_id": odd.get("outcome_id"),
+                            "sport_id": 14,
+                            "special_bet_value": f"total={odd.get('odd_key').replace('under ', '')}",
+                            "parent_match_id": match['parent_match_id'],
+                            "bet_type": 8
+                        }
+                        
+                        return betslip            
+        return None  
+    
+    def process_match(self, match):
+        betslips = []
+        match_time = match['match_time']
+        minutes = int(match_time.split(':')[0])
+        
+        if 30 <= minutes <= 45:            
+            betslip = self.extract_betslip(match)
+            if betslip:
+                betslips.append(betslip)
                                     
-                                    betslips.append(betslip)
-                                    
-                                    if len(betslips) >=4:
-                                        # Use ThreadPoolExecutor to spawn a thread for each profile
-                                        with concurrent.futures.ThreadPoolExecutor() as executor:
-                                            threads = [
-                                                executor.submit(self.bet, profile, betslips) 
-                                                for profile in self.db.get_active_profiles()
-                                            ]
+        return betslips  # return list of betslips from this match
 
-                                            # Wait for all threads to finish
-                                            concurrent.futures.wait(threads)
-                                        
-                                        betslips = []
-            
+    def __call__(self):
+        live_matches = self.get_live_matches(live=True)
         
-        except Exception as e:
-            logger.error(e)
+        # Parallel fetch and process matches
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            results = executor.map(self.process_match, live_matches)
         
+        # Flatten all betslips
+        all_betslips = [slip for sublist in results for slip in sublist if sublist]
+        
+        if all_betslips:
+            # Then parallel bet across profiles
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                executor.map(lambda profile: self.bet(profile, all_betslips), self.db.get_active_profiles())        
+         
