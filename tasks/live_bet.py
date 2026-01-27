@@ -19,13 +19,13 @@ class LiveBet():
         self.betika = Betika()
         self.db = Db()
     
-    def get_live_matches(self, live=True):    
+    def get_live_matches(self, live=True, sport_id=14):    
         total = 1001
         limit = 1000
         page = 1
         matches = []
         while limit*page < total:
-            total, page, events = self.betika.get_events(limit, page, live)
+            total, page, events = self.betika.get_events(limit, page, live, sport_id=sport_id)
 
             matches.extend(event for event in events)
 
@@ -35,7 +35,6 @@ class LiveBet():
     
     
     def bet(self, profile, betslips):
-        print(betslips)
         try:
             helper = Helper(phone=profile[0], password=profile[1])
             
@@ -60,8 +59,8 @@ class LiveBet():
                             "bet_pick": odd.get('odd_key'),
                             "odd_value": odd.get('odd_value'),
                             "outcome_id": odd.get("outcome_id"),
-                            "sport_id": 14,
-                            "special_bet_value": f"total={odd.get('odd_key').replace('under ', '')}",
+                            "sport_id": odd.get('sport_id'),
+                            "special_bet_value": odd.get('special_bet_value'),
                             "parent_match_id": match['parent_match_id'],
                             "bet_type": 8
                         }
@@ -82,7 +81,7 @@ class LiveBet():
         return betslips  # return list of betslips from this match
 
     def __call__(self):
-        live_matches = self.get_live_matches(live=True)
+        live_matches = self.get_live_matches(live=True, sport_id=14)
         
         # Parallel fetch and process matches
         with concurrent.futures.ThreadPoolExecutor() as executor:

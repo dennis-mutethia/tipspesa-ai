@@ -97,12 +97,12 @@ if __name__ == "__main__":
         func=live_bet_task,
         trigger=CronTrigger(
             hour="*",            
-            minute="*/10",  # Every 10 minutes
+            minute="*/5",  # Every 5 minutes
             second="0"
         ),
         id="live_bet_task",
         replace_existing=True,
-        misfire_grace_time=60,  # 1min grace
+        misfire_grace_time=10,  # 10sec grace
         coalesce=True
     )
     

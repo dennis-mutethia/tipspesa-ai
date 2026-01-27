@@ -105,32 +105,25 @@ class Betika():
         else:
             return 0, 0
       
-    def get_events(self, limit, page, live=False):
-        url = f'{self.live_url if live else self.base_url}/v1/uo/matches?sport_id=14&esports=false&is_srl=false&limit={limit}&page={page}'
+    def get_events(self, limit, page, live=False, sport_id=14):
+        url = f'{self.live_url if live else self.base_url}/v1/uo/matches?sport_id={sport_id}&esports=false&is_srl=false&limit={limit}&page={page}'
         response = self.get_data(url)
         data = response.get('data')
         events = []
 
         for datum in data:
-            home = datum.get('home_team')
-            away = datum.get('away_team')
-            parent_match_id = datum.get('parent_match_id')
-            sport_id = datum.get('sport_id')
-            is_esport = datum.get("is_esport")
-            is_srl = datum.get("is_srl")
-            category = datum.get("category")
-            competition_name = datum.get('competition_name')
-            start_time = datum.get('start_time')
-            match_time = datum.get('match_time')
-
-            if sport_id == 14 and not is_esport and not is_srl and 'Simulated' not in category and 'International' not in category and 'Women' not in competition_name:
+            if datum.get('sport_id') == sport_id and not datum.get("is_esport") and not datum.get("is_srl") and 'Simulated' not in datum.get("category") and 'International' not in datum.get("category") and 'Women' not in datum.get('competition_name'):
                 event = {
-                    "home_team": home,
-                    "away_team": away,
-                    "parent_match_id": parent_match_id,
-                    "start_time": start_time,
-                    "match_time": match_time,
+                    "home_team": datum.get('home_team'),
+                    "away_team": datum.get('away_team'),
+                    "parent_match_id": datum.get('parent_match_id'),
+                    "start_time": datum.get('start_time'),
+                    "match_time": datum.get('match_time'),
+                    "event_status": datum.get('event_status'),
+                    "current_score": datum.get('current_score'),
                 }
+                
+                print(event)
                 events.append(event)
 
         total = int(response.get('meta').get('total'))
