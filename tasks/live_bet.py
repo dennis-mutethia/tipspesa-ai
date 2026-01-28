@@ -39,7 +39,7 @@ class LiveBet():
             helper = Helper(phone=profile[0], password=profile[1])
             
             if helper.betika.balance>=0:
-                stake = max(1, int(helper.betika.balance)//len(betslips))
+                stake = max(1, int(helper.betika.balance/2)//len(betslips))
                 code = helper.betika.place_bet(betslips, sum(float(betslip['odd_value']) for betslip in betslips), stake=stake)
 
             else:
@@ -73,7 +73,7 @@ class LiveBet():
         match_time = match['match_time']
         minutes = int(match_time.split(':')[0])
         
-        if 30 <= minutes <= 45:            
+        if 30 < minutes < 45:            
             betslip = self.extract_betslip(match)
             if betslip:
                 betslips.append(betslip)
