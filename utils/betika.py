@@ -130,7 +130,6 @@ class Betika():
                     "current_score": datum.get('current_score'),
                 }
                 
-                print(event)
                 events.append(event)
 
         total = int(response.get('meta').get('total'))
@@ -149,8 +148,6 @@ class Betika():
             "token": self.token,
             "total_odd": str(total_odd),
         }
-        
-        print(payload)
 
         response = self.post_data(url, payload)
         logger.info(response)
