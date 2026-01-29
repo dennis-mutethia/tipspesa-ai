@@ -16,10 +16,8 @@ logger = logging.getLogger(__name__)
 
 class Helper():   
     def __init__(self, phone=None, password=None):
-        self.betika = Betika()
+        self.betika = Betika(phone, password)
         self.db = Db()
-        if phone and password:
-            self.betika.login(phone, password)
             
     def fetch_data(self, url, timeout=10):
         """

@@ -105,7 +105,7 @@ if __name__ == "__main__":
         ),
         id="live_bet_task",
         replace_existing=True,
-        misfire_grace_time=10,  # 10sec grace
+        misfire_grace_time=30,  # 30sec grace
         coalesce=True
     )
     

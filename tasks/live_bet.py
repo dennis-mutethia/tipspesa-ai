@@ -44,12 +44,13 @@ class LiveBet():
         except Exception as e:
             logger.error(e)
     
-    def extract_betslip(self, match):
+    def extract_betslip(self, match, market='UNDER', sub_type_id=68, max_odd=1.25):
         match_details = self.betika.get_match_details(match['parent_match_id'], live=True)
+        meta = match_details.get('meta', {})
         for datum in match_details.get('data', []):
-            if int(datum.get('sub_type_id', 0)) == 68:
+            if int(datum.get('sub_type_id', 0)) == sub_type_id:
                 for odd in datum.get('odds', []):    
-                    if 'UNDER' in odd.get('display', '') and 1.1 < float(odd.get('odd_value', 0)) < 1.25:
+                    if market in odd.get('display', '') and 1.1 < float(odd.get('odd_value', 0)) < max_odd:
                         betslip = {
                             "sub_type_id": datum.get('sub_type_id'),
                             "bet_pick": odd.get('odd_key'),
@@ -57,22 +58,22 @@ class LiveBet():
                             "outcome_id": odd.get("outcome_id"),
                             "sport_id": odd.get('sport_id'),
                             "special_bet_value": odd.get('special_bet_value'),
-                            "parent_match_id": match['parent_match_id'],
+                            "parent_match_id": str(meta.get('parent_match_id')),
                             "bet_type": 8
                         }
                         
                         self.db.insert_event(
                             {
-                                'id': match['parent_match_id'],
-                                'start_time': match['start_time'],
-                                'home_team': match['home_team'],
-                                'away_team': match['away_team'],
+                                'id': meta.get('parent_match_id'),
+                                'start_time': meta.get('start_time'),
+                                'home_team': meta.get('home_team'),
+                                'away_team': meta.get('away_team'),
                                 'bet_pick': odd.get('odd_key'),
                                 'odd': odd.get('odd_value'),
                                 'odd_change': 0,
-                                'tournament': match['competition'],
-                                'category': match['category'],
-                                'sport': match['sport_name']
+                                'tournament': meta.get('competition'),
+                                'category': meta.get('category'),
+                                'sport': meta.get('sport_name')
                             }
                         ) 
                         
@@ -84,10 +85,15 @@ class LiveBet():
         match_time = match['match_time']
         minutes = int(match_time.split(':')[0])
         
-        if 30 < minutes < 45:            
-            betslip = self.extract_betslip(match)
-            if betslip:
-                betslips.append(betslip)
+        betslip = betslip = (
+            self.extract_betslip(match, market='UNDER', sub_type_id=68, max_odd=1.25) if 30 < minutes < 45 
+            else self.extract_betslip(match, market='OVER', sub_type_id=18, max_odd=1.25) if 30 < minutes < 60 
+            else None
+        )
+        
+        
+        if betslip:
+            betslips.append(betslip)
                                     
         return betslips  # return list of betslips from this match
 

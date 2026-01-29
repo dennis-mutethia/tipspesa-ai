@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 load_dotenv()   
 
 class Betika():
-    def __init__(self):
+    def __init__(self, phone=None, password=None):
         self.base_url = "https://api.betika.com"
         self.live_url = "https://live.betika.com"
         self.headers = {
@@ -20,11 +20,14 @@ class Betika():
             "Host": "api.betika.com"
         }
         self.src = "MOBILE_WEB"
-        self.phone = None
+        self.phone = phone
+        self.password = password
         self.profile_id = None
         self.balance = 0.0
         self.bonus = 0.0
-        self.token = None
+        self.token = None        
+        if phone and password:
+            self.login()
               
     def get_data(self, url):   
         try:
@@ -59,11 +62,11 @@ class Betika():
         except Exception as err:
             logger.error("Unexpected error: %s", err)
                 
-    def login(self, phone, password):
+    def login(self):
         url = f'{self.base_url}/v1/login'
         payload = {
-            "mobile": phone,
-            "password": password,
+            "mobile": self.phone,
+            "password": self.password,
             "src": self.src
         }
         
@@ -77,7 +80,6 @@ class Betika():
                 logger.error(response_json)
                 return
             
-            self.phone = phone
             self.profile_id = response_json.get('data').get('user').get('id')
             self.balance = float(response_json.get('data').get('user').get('balance'))
             self.bonus = float(response_json.get('data').get('user').get('bonus'))
@@ -98,6 +100,10 @@ class Betika():
 
         response = self.post_data(url, payload)
         logger.info(response)
+        
+        if "expired" in str(response):
+            self.login()
+            return self.get_balance()
 
         data = response.get('data')
         if data:
