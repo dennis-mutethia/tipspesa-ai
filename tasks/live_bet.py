@@ -35,7 +35,7 @@ class LiveBet():
     def bet(self, profile, betslips):
         try:         
             balance, bonus = profile.betika.get_balance()   
-            if balance>=0:
+            if balance>=1:
                 usable = min(profile.betika.investment/2, profile.betika.balance/2)
                 stake = int(max(1, usable))
                 total_odd = sum(float(betslip['odd_value']) for betslip in betslips)
