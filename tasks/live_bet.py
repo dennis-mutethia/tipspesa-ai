@@ -111,6 +111,8 @@ class LiveBet():
         all_betslips = [slip for sublist in results for slip in sublist if sublist]
         
         if all_betslips:
+            logger.info(all_betslips)
+            
             # Then parallel bet across profiles
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 executor.map(lambda profile: self.bet(profile, all_betslips), self.profiles)        
