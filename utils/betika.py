@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 load_dotenv()   
 
 class Betika():
-    def __init__(self, phone=None, password=None):
+    def __init__(self, phone=None, password=None, investment=100):
         self.base_url = "https://api.betika.com"
         self.live_url = "https://live.betika.com"
         self.headers = {
@@ -22,6 +22,7 @@ class Betika():
         self.src = "MOBILE_WEB"
         self.phone = phone
         self.password = password
+        self.investment = investment
         self.profile_id = None
         self.balance = 0.0
         self.bonus = 0.0

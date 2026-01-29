@@ -9,6 +9,7 @@ import pytz  # pip install pytz if not installed
 
 from tasks.autobet import Autobet
 from tasks.live_bet import LiveBet
+from tasks.live_results import LiveResults
 from tasks.predict import Predict
 from tasks.predict_sofascore import PredictSofascore
 from tasks.predict_jackpot import PredictJackpot
@@ -26,7 +27,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-profiles = [Helper(phone=profile[0], password=profile[1]) for profile in Db().get_active_profiles()]
+profiles = [Helper(phone=profile[0], password=profile[1], investment=profile[2]) for profile in Db().get_active_profiles()]
 
 # Wrapper functions to ensure proper callable passing (avoids instant instantiation)
 def results_task():
@@ -61,6 +62,12 @@ def predict_jackpot_task():
     predict_jackpot_instance()  # Assuming __call__ or run method
 
 
+
+# Wrapper functions to ensure proper callable passing (avoids instant instantiation)
+def live_results_task():
+    results_instance = LiveResults()
+    results_instance()  # Assuming __call__ or run method
+
 def live_bet_task():    
     live_bet_instance = LiveBet(profiles)
     live_bet_instance()  # Assuming __call__ or run method
@@ -70,18 +77,18 @@ if __name__ == "__main__":
     scheduler = BackgroundScheduler(timezone=pytz.timezone('Africa/Nairobi'))  # EAT/UTC+3 for Meru, KE
     
     # Add jobs with explicit CronTrigger for absolute wall-clock scheduling
-    # scheduler.add_job(
-    #     func=results_task,
-    #     trigger=CronTrigger(
-    #         hour="0,1,15-23", # At midnight, 1am, and every hour from 3pm to 11pm 
-    #         minute="*",  # Every minute
-    #         second="0"   # At the start of the minute
-    #     ),
-    #     id="results_cron",
-    #     replace_existing=True,
-    #     misfire_grace_time=30,  # 30s grace for delays
-    #     coalesce=True  # Skip missed runs if piled up
-    # )
+    scheduler.add_job(
+        func=live_results_task,
+        trigger=CronTrigger(
+            hour="*",            
+            minute="*/5",  # Every 5 minutes
+            second="0"
+        ),
+        id="live_results_live",
+        replace_existing=True,
+        misfire_grace_time=30,  # 30s grace for delays
+        coalesce=True  # Skip missed runs if piled up
+    )
         
     # scheduler.add_job(
     #     func=predict_task,

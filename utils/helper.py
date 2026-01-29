@@ -15,8 +15,8 @@ from utils.entities import Match
 logger = logging.getLogger(__name__)
 
 class Helper():   
-    def __init__(self, phone=None, password=None):
-        self.betika = Betika(phone, password)
+    def __init__(self, phone=None, password=None, investment=100):
+        self.betika = Betika(phone, password, investment)
         self.db = Db()
             
     def fetch_data(self, url, timeout=10):

@@ -206,7 +206,7 @@ class Db:
 
     def get_active_profiles(self) -> List[tuple]:
         query = text("""
-            SELECT phone, password
+            SELECT phone, password, investment
             FROM profiles
             WHERE is_active IS TRUE
         """)
@@ -326,6 +326,29 @@ class Db:
                 return events
         except SQLAlchemyError as e:
             logger.error("Error fetching started events: %s", e)
+            return []
+        
+        
+    def get_open_events(self) -> List[Dict[str, Any]]:
+        query = text("""
+            SELECT id, bet_pick
+            FROM events
+            WHERE start_time < CURRENT_TIMESTAMP + INTERVAL '3 hours'
+              AND status IS NULL
+        """)
+
+        try:
+            with self.engine.connect() as conn:
+                result = conn.execute(query)
+                events = []
+                for row in result:
+                    events.append({
+                        'id': row[0],
+                        'bet_pick': row[1]
+                    })
+                return events
+        except SQLAlchemyError as e:
+            logger.error("Error fetching open events: %s", e)
             return []
 
     def update_event_results(self, id: str, home_results: int, away_results: int, status: str) -> None:

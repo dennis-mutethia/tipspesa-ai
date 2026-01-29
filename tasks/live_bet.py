@@ -33,10 +33,13 @@ class LiveBet():
     
     
     def bet(self, profile, betslips):
-        try:            
-            if profile.betika.balance>=0:
-                stake = max(1, int(profile.betika.balance/2)//len(betslips))
-                code = profile.betika.place_bet(betslips, sum(float(betslip['odd_value']) for betslip in betslips), stake=stake)
+        try:         
+            balance, bonus = profile.betika.get_balance()   
+            if balance>=0:
+                usable = min(profile.betika.investment/2, profile.betika.balance/2)
+                stake = int(max(1, usable))
+                total_odd = sum(float(betslip['odd_value']) for betslip in betslips)
+                code = profile.betika.place_bet(betslips, total_odd, stake=stake)
 
             else:
                 logger.info("Betika Balance is too low: %s - for profile: %s", profile.betika.balance, profile.betika.phone)
@@ -44,13 +47,13 @@ class LiveBet():
         except Exception as e:
             logger.error(e)
     
-    def extract_betslip(self, match, market='UNDER', sub_type_id=68, max_odd=1.25):
+    def extract_betslip(self, match, bet_picks=['under 0.5', 'under 1.5'], sub_type_id=68, max_odd=1.25):
         match_details = self.betika.get_match_details(match['parent_match_id'], live=True)
         meta = match_details.get('meta', {})
         for datum in match_details.get('data', []):
             if int(datum.get('sub_type_id', 0)) == sub_type_id:
                 for odd in datum.get('odds', []):    
-                    if market in odd.get('display', '') and 1.1 < float(odd.get('odd_value', 0)) < max_odd:
+                    if odd.get('odd_key') in bet_picks and 1.1 < float(odd.get('odd_value', 0)) < max_odd:
                         betslip = {
                             "sub_type_id": datum.get('sub_type_id'),
                             "bet_pick": odd.get('odd_key'),
@@ -86,8 +89,8 @@ class LiveBet():
         minutes = int(match_time.split(':')[0])
         
         betslip = betslip = (
-            self.extract_betslip(match, market='UNDER', sub_type_id=68, max_odd=1.25) if 30 < minutes < 45 
-            else self.extract_betslip(match, market='OVER', sub_type_id=18, max_odd=1.25) if 30 < minutes < 60 
+            self.extract_betslip(match, bet_picks=['under 0.5', 'under 1.5'], sub_type_id=68, max_odd=1.25) if 30 < minutes < 45 
+            
             else None
         )
         
