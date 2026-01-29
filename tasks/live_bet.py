@@ -1,11 +1,9 @@
 
 import concurrent.futures
 import logging
-from dotenv import load_dotenv
 
 from utils.betika import Betika
 from utils.db import Db
-from utils.helper import Helper
 
 
 logger = logging.getLogger(__name__)
@@ -14,8 +12,8 @@ class LiveBet():
     """
         main class
     """
-    def __init__(self):
-        load_dotenv()
+    def __init__(self, profiles):        
+        self.profiles = profiles
         self.betika = Betika()
         self.db = Db()
     
@@ -35,15 +33,13 @@ class LiveBet():
     
     
     def bet(self, profile, betslips):
-        try:
-            helper = Helper(phone=profile[0], password=profile[1])
-            
-            if helper.betika.balance>=0:
-                stake = max(1, int(helper.betika.balance/2)//len(betslips))
-                code = helper.betika.place_bet(betslips, sum(float(betslip['odd_value']) for betslip in betslips), stake=stake)
+        try:            
+            if profile.betika.balance>=0:
+                stake = max(1, int(profile.betika.balance/2)//len(betslips))
+                code = profile.betika.place_bet(betslips, sum(float(betslip['odd_value']) for betslip in betslips), stake=stake)
 
             else:
-                logger.info("Betika Balance is too low: %s - for profile: %s", helper.betika.balance, helper.betika.phone)
+                logger.info("Betika Balance is too low: %s - for profile: %s", profile.betika.balance, profile.betika.phone)
                 
         except Exception as e:
             logger.error(e)
@@ -64,6 +60,21 @@ class LiveBet():
                             "parent_match_id": match['parent_match_id'],
                             "bet_type": 8
                         }
+                        
+                        self.db.insert_event(
+                            {
+                                'id': match['parent_match_id'],
+                                'start_time': match['start_time'],
+                                'home_team': match['home_team'],
+                                'away_team': match['away_team'],
+                                'bet_pick': odd.get('odd_key'),
+                                'odd': odd.get('odd_value'),
+                                'odd_change': 0,
+                                'tournament': match['competition'],
+                                'category': match['category'],
+                                'sport': match['sport_name']
+                            }
+                        ) 
                         
                         return betslip            
         return None  
@@ -93,5 +104,5 @@ class LiveBet():
         if all_betslips:
             # Then parallel bet across profiles
             with concurrent.futures.ThreadPoolExecutor() as executor:
-                executor.map(lambda profile: self.bet(profile, all_betslips), self.db.get_active_profiles())        
+                executor.map(lambda profile: self.bet(profile, all_betslips), self.profiles)        
          

@@ -15,6 +15,8 @@ from tasks.predict_jackpot import PredictJackpot
 from tasks.results import Results
 from tasks.results_sofascore import ResultsSofascore
 from tasks.withdraw import Withdraw
+from utils.db import Db
+from utils.helper import Helper
 
 # Global logging configuration (applies to all modules)
 logging.basicConfig(
@@ -24,6 +26,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+profiles = [Helper(phone=profile[0], password=profile[1]) for profile in Db().get_active_profiles()]
 
 # Wrapper functions to ensure proper callable passing (avoids instant instantiation)
 def results_task():
@@ -59,7 +62,7 @@ def predict_jackpot_task():
 
 
 def live_bet_task():    
-    live_bet_instance = LiveBet()
+    live_bet_instance = LiveBet(profiles)
     live_bet_instance()  # Assuming __call__ or run method
 
 if __name__ == "__main__":
