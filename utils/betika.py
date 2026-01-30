@@ -9,6 +9,28 @@ logger = logging.getLogger(__name__)
 
 load_dotenv()   
 
+IGNORE_COUNTRIES = [
+    "Argentina",
+    "Bolivia",
+    "Brazil",
+    "Chile",
+    "Colombia",
+    "Ecuador",
+    "Guyana",
+    "Paraguay",
+    "Peru",
+    "Suriname",
+    "Uruguay",
+    "Venezuela",
+    "Belize",
+    "Costa Rica",
+    "El Salvador",
+    "Guatemala",
+    "Honduras",
+    "Nicaragua",
+    "Panama"
+]
+
 class Betika():
     def __init__(self, phone=None, password=None, investment=100):
         self.base_url = "https://api.betika.com"
@@ -126,7 +148,9 @@ class Betika():
                 and 'Simulated' not in datum.get("category") 
                 and 'International' not in datum.get("category") 
                 and 'Women' not in datum.get('competition_name')
+                and datum.get('category').lower() not in [c.lower() for c in IGNORE_COUNTRIES]
             ):
+                
                 event = {
                     "home_team": datum.get('home_team'),
                     "away_team": datum.get('away_team'),
