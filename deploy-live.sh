@@ -1,7 +1,7 @@
 #!/bin/bash
 
 #remove image if exists
-#docker rmi -f tipspesa-live
+docker rmi -f tipspesa-live
 
 #build the image
 docker build -t dennismuga/tipspesa-live:latest . 

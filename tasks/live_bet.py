@@ -86,22 +86,12 @@ class LiveBet():
         return None  
     
     def process_match(self, match):
-        betslips = []
         match_time = match['match_time']
         minutes = int(match_time.split(':')[0])
         
-        betslip = betslip = (
-            self.extract_betslip(match, bet_picks=['under 0.5', 'under 1.5'], sub_type_id=68, max_odd=1.25) if 30 < minutes < 45 
-            
-            else None
-        )
+        return self.extract_betslip(match, bet_picks=['under 0.5', 'under 1.5'], sub_type_id=68, max_odd=1.25) if 30 < minutes < 45 else None        
         
         
-        if betslip:
-            betslips.append(betslip)
-                                    
-        return betslips  # return list of betslips from this match
-
     def __call__(self):
         live_matches = self.get_live_matches(live=True, sport_id=14)
         
@@ -110,12 +100,12 @@ class LiveBet():
             results = executor.map(self.process_match, live_matches)
         
         # Flatten all betslips
-        all_betslips = [slip for sublist in results for slip in sublist if sublist]
+        betslips = [slip for slip in results if slip]
         
-        if all_betslips:
-            logger.info(all_betslips)
+        if betslips:
+            logger.info(betslips)
             
             # Then parallel bet across profiles
             with concurrent.futures.ThreadPoolExecutor() as executor:
-                executor.map(lambda profile: self.bet(profile, all_betslips), self.profiles)        
+                executor.map(lambda profile: self.bet(profile, betslips), self.profiles)        
          

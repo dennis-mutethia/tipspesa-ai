@@ -28,7 +28,8 @@ IGNORE_COUNTRIES = [
     "Guatemala",
     "Honduras",
     "Nicaragua",
-    "Panama"
+    "Panama",
+    "Indonesia"
 ]
 
 class Betika():
@@ -101,17 +102,21 @@ class Betika():
             response_json = response.json()
             if response_json.get("error"):
                 logger.error(response_json)
-                return
+                return False
             
             self.profile_id = response_json.get('data').get('user').get('id')
             self.balance = float(response_json.get('data').get('user').get('balance'))
             self.bonus = float(response_json.get('data').get('user').get('bonus'))
             self.token = response_json.get('token')                
-            
+        
+            return True
+       
         except requests.exceptions.RequestException as e:
             logger.error("Error: %s", e)
         except ValueError as e:
             logger.error("JSON Parsing Error: %s", e)
+
+        return False
     
     def get_balance(self):
         url = f'{self.base_url}/v1/balance'
@@ -123,9 +128,8 @@ class Betika():
 
         response = self.post_data(url, payload)
         logger.info(response)
-        
-        if "expired" in str(response):
-            self.login()
+                
+        if response.get('error', {}).get('status', 200) == 401 and self.login():
             return self.get_balance()
 
         data = response.get('data')
@@ -179,9 +183,11 @@ class Betika():
             "token": self.token,
             "total_odd": str(total_odd),
         }
+        logger.info(payload)
 
         response = self.post_data(url, payload)
         logger.info(response)
+        
         if "params" in response:
             return response.get("params").get("short_bet_id")
         elif "ref" in response:
