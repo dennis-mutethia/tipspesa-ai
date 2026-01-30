@@ -8,6 +8,28 @@ from utils.db import Db
 
 logger = logging.getLogger(__name__)
 
+IGNORE_COUNTRIES = [
+    "Argentina",
+    "Bolivia",
+    "Brazil",
+    "Chile",
+    "Colombia",
+    "Ecuador",
+    "Guyana",
+    "Paraguay",
+    "Peru",
+    "Suriname",
+    "Uruguay",
+    "Venezuela",
+    "Belize",
+    "Costa Rica",
+    "El Salvador",
+    "Guatemala",
+    "Honduras",
+    "Nicaragua",
+    "Panama"
+]
+
 class LiveBet():
     """
         main class
@@ -50,6 +72,10 @@ class LiveBet():
     def extract_betslip(self, match, bet_picks=['under 0.5', 'under 1.5'], sub_type_id=68, max_odd=1.25):
         match_details = self.betika.get_match_details(match['parent_match_id'], live=True)
         meta = match_details.get('meta', {})
+        
+        if meta.get('category').lower() in IGNORE_COUNTRIES.lower():
+            return None
+        
         for datum in match_details.get('data', []):
             if int(datum.get('sub_type_id', 0)) == sub_type_id:
                 for odd in datum.get('odds', []):    

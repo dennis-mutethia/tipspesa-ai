@@ -119,7 +119,14 @@ class Betika():
         events = []
 
         for datum in data:
-            if datum.get('sport_id') == sport_id and not datum.get("is_esport") and not datum.get("is_srl") and 'Simulated' not in datum.get("category") and 'International' not in datum.get("category") and 'Women' not in datum.get('competition_name'):
+            if (
+                datum.get('sport_id') == sport_id 
+                and not datum.get("is_esport") 
+                and not datum.get("is_srl") 
+                and 'Simulated' not in datum.get("category") 
+                and 'International' not in datum.get("category") 
+                and 'Women' not in datum.get('competition_name')
+            ):
                 event = {
                     "home_team": datum.get('home_team'),
                     "away_team": datum.get('away_team'),
