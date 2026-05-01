@@ -1,6 +1,7 @@
 
 import logging
 from tasks.predict import Predict
+from tasks.results import Results
 
 # Global logging configuration (applies to all modules)
 logging.basicConfig(
@@ -10,4 +11,4 @@ logging.basicConfig(
 )
 
 if __name__ == "__main__":
-    Predict()()
+    Results()()
