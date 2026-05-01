@@ -1,3 +1,6 @@
+--set timezone
+ALTER DATABASE postgres SET timezone = 'Africa/Nairobi';
+
 -- Table structure for table matches
 CREATE TABLE IF NOT EXISTS matches (
 	match_id TEXT PRIMARY KEY,

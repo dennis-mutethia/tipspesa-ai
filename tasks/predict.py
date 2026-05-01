@@ -273,7 +273,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             prediction = str(match.get("prediction", "")).strip()
 
             # Fix special_bet_value
-            match["special_bet_value"] = f'total={bet_pick.lower().replace("over", "").replace("under", "").strip()}' if if sub_type_id == 18 else ""
+            match["special_bet_value"] = f'total={bet_pick.lower().replace("over", "").replace("under", "").strip()}' if sub_type_id == 18 else ""
 
             # Normalize bet_pick
             match["bet_pick"] = bet_pick.upper()
@@ -285,12 +285,12 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
 
             match["outcome_id"] = (
                 1  if pick == home else
+                2  if pick == "DRAW" else
                 3  if pick == away else
                 12 if "OVER" in pick else
                 13 if "UNDER" in pick else
                 74 if pick in ("YES", "GG") else
-                76 if pick in ("NO", "NG") else
-                2  if pick == "DRAW" else
+                76 if pick in ("NO", "NG") else 
                 0
             )
 
