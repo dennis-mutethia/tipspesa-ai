@@ -273,15 +273,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             prediction = str(match.get("prediction", "")).strip()
 
             # Fix special_bet_value
-            if sub_type_id == 18:
-                spv = match.get("special_bet_value", "")
-                if not spv:
-                    # Try to derive it from bet_pick e.g. "over 2.5" → "total=2.5"
-                    parts = bet_pick.lower().replace("over", "").replace("under", "").strip()
-                    direction = "over" if "over" in bet_pick.lower() else "under"
-                    match["special_bet_value"] = f"total={parts}" if parts else ""
-            else:
-                match["special_bet_value"] = ""
+            match["special_bet_value"] = f'total={bet_pick.lower().replace("over", "").replace("under", "").strip()}' if if sub_type_id == 18 else ""
 
             # Normalize bet_pick
             match["bet_pick"] = bet_pick.upper()

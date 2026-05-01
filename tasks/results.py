@@ -1,5 +1,6 @@
 import concurrent.futures
 import logging
+import time
 from typing import List, Optional, Tuple
 
 from utils.betika import Betika
@@ -241,6 +242,10 @@ class Results:
             limit=1000,
         )
         logger.info("Fetched %d active matches to process", len(matches))
-
-        results = self.execute(matches)
-        logger.info("Updated %d matches this run", len(results))
+        
+        if matches:
+            results = self.execute(matches)
+            logger.info("Updated %d matches this run", len(results))
+        else:
+            logger.info("Sleeping for %d minutes", 60)
+            time.sleep(60*60)
