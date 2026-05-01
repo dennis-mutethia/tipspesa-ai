@@ -1,6 +1,7 @@
 
 import concurrent.futures
-import logging
+import logging, os
+from dotenv import load_dotenv
 
 from utils.betika import Betika
 from utils.db import Db
@@ -13,7 +14,10 @@ class LiveBet():
     """
         main class
     """
-    def __init__(self, profiles):        
+    def __init__(self, profiles):   
+        load_dotenv()     
+        self.min_odd = float(os.getenv("MIN_ODD"))
+        self.max_odd = float(os.getenv("MAX_ODD"))
         self.profiles = profiles
         self.betika = Betika()
         self.db = Db()
@@ -48,14 +52,14 @@ class LiveBet():
         except Exception as e:
             logger.error(e)
     
-    def extract_betslip(self, match, bet_picks=['under 0.5', 'under 1.5'], sub_type_id=68, max_odd=1.25):
+    def extract_betslip(self, match, bet_picks=['under 0.5', 'under 1.5'], sub_type_id=68):
         match_details = self.betika.get_match_details(match['parent_match_id'], live=True)
         meta = match_details.get('meta', {})
                 
         for datum in match_details.get('data', []):
             if int(datum.get('sub_type_id', 0)) == sub_type_id:
                 for odd in datum.get('odds', []):    
-                    if odd.get('odd_key') in bet_picks and 1.1 < float(odd.get('odd_value', 0)) < max_odd:
+                    if odd.get('odd_key') in bet_picks and self.min_odd < float(odd.get('odd_value', 0)) < self.max_odd:
                         betslip = {
                             "sub_type_id": datum.get('sub_type_id'),
                             "bet_pick": odd.get('odd_key'),
@@ -89,7 +93,7 @@ class LiveBet():
         match_time = match['match_time']
         minutes = int(match_time.split(':')[0])
         
-        return self.extract_betslip(match, bet_picks=['under 0.5', 'under 1.5'], sub_type_id=68, max_odd=1.25) if 30 < minutes < 45 else None        
+        return self.extract_betslip(match, bet_picks=['under 0.5', 'under 1.5'], sub_type_id=68) if 30 < minutes < 45 else None        
         
         
     def __call__(self):
