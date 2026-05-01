@@ -198,6 +198,7 @@ Fill every placeholder with real values from the markets data above.
         filtered_match['special_bet_value'] = filtered_match["bet_pick"].replace(filtered_match["prediction"], '').replace('[', '').replace(']', '').strip() if filtered_match["sub_type_id"] == 18 else ''
         filtered_match["bet_pick"] = filtered_match["prediction"].upper() 
         filtered_match["outcome_id"] = 1 if filtered_match["bet_pick"] == filtered_match["home_team"] \
+            else 3 if filtered_match["bet_pick"] == filtered_match["away_team"] \
             else 12 if 'OVER' in filtered_match["bet_pick"] \
             else 13 if 'UNDER' in filtered_match["bet_pick"] \
             else 74 if filtered_match["bet_pick"] == 'YES' else 0

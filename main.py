@@ -33,6 +33,8 @@ def predict_task():
     predict_instance = Predict()
     predict_instance()  # Assuming __call__ or run method
     
+    autobet_task() #autobet
+    
     
 def results_sofascore_task():
     results_sofascore_instance = ResultsSofascore()
@@ -90,8 +92,7 @@ if __name__ == "__main__":
         misfire_grace_time=60,  # 1min grace
         coalesce=True
     )
-    
-            
+                    
     scheduler.start()
     
     # Graceful shutdown handler

@@ -42,9 +42,9 @@ class Autobet:
         try:
             helper = Helper(phone=profile[0], password=profile[1])
             
-            if helper.betika.balance>=1:
+            if helper.betika.balance>=0:
                 unplaced_matches = self.db.fetch_unplaced_matches(helper.betika.profile_id)
-                
+                                
                 available_matches = []                    
                 for match in unplaced_matches:
                     match = self.is_market_available(match)
@@ -75,7 +75,7 @@ class Autobet:
         # Use ThreadPoolExecutor to spawn a thread for each profile
         with concurrent.futures.ThreadPoolExecutor() as executor:
             threads = [
-                executor.submit(self.bet, profile) 
+                executor.submit(self.bet, profile, 6) 
                 for profile in self.db.get_active_profiles()
             ]
 
