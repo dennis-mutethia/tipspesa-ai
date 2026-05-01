@@ -14,7 +14,7 @@ class Gemini():
                 api_key=api_key.strip()
             ) for api_key in api_keys
         ]
-        self.models = ["gemini-2.5-pro"] #, "gemini-2.5-flash", "gemini-2.5-flash-lite"]                  
+        self.models = ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"]                  
                         
     def get_response(self, query):  
         if self.clients:
@@ -31,7 +31,8 @@ class Gemini():
                     
                     return content, model
                 except Exception as e:
-                    logger.error("Error in Gemini.get_response: %s", e)
+                    #logger.error("Error in Gemini.get_response: %s", e)
+                    
                     if "overloaded" in str(e):
                         return self.get_response(query)
                     elif "RESOURCE_EXHAUSTED" in str(e):

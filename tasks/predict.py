@@ -31,19 +31,21 @@ class Predict():
         self.min_odd = float(os.getenv('MIN_ODD', '1.15'))
         self.max_odd = float(os.getenv('MAX_ODD', '1.30'))
             
-    def prepare_query(self, parent_match_id):
-        logger.info("Preparing query for match id: %s", parent_match_id)
+    def prepare_prompt(self, parent_match_id):
+        logger.info("Preparing prompt for match id: %s", parent_match_id)
         url = f'https://api.betika.com/v1/uo/match?parent_match_id={parent_match_id}'
         match_details = self.betika.get_data(url)
         if not match_details:
             return None            
-        meta = match_details.get('meta') 
-        if meta['start_time'].split(' ')[1] < '14:00:00':
+        meta = match_details.get('meta')
+        if not meta:
             return None
-        
+        # if meta['start_time'].split(' ')[1] > '12:00:00':
+        #     return None
+
         markets = [] 
         for datum in match_details.get('data', []):
-            if int(datum.get('sub_type_id')) in [1, 29, 18]: # 1X2, BOTH TEAMS TO SCORE, TOTAL
+            if int(datum.get('sub_type_id')) in [1, 29, 18]:
                 market = {
                     "sub_type_id": datum.get('sub_type_id'),
                     "prediction": datum.get('name'),
@@ -51,100 +53,134 @@ class Predict():
                         { 
                             "odd_key": odd.get('odd_key'),
                             "odd_value": odd.get('odd_value'),
-                            "special_bet_value": odd.get('special_bet_value') ,
+                            "special_bet_value": odd.get('special_bet_value'),
                             "outcome_id": odd.get('outcome_id') 
                         } for odd in datum.get('odds', [])]
                 }            
-            
                 markets.append(market)
-        query_dict = {
-            "instruction": f"""
-You are a soccer betting analyst. For the upcoming match provided in match_details, predict the most probable betting market with the highest implied probability (>75% if possible).
-Step 1: Gather Data (Use your search tools)
-Web Search: Query `{meta['home_team']} vs {meta['away_team']} preview stats H2H injuries` (top 10 results). Extract recent form (last 5 games), head-to-head (last 5), key injuries/suspensions, and average goals.
-Betting Odds: Search `{meta['home_team']} vs {meta['away_team']} betting odds` from sites like Oddspedia/Bet365. List top markets with odds from 3+ bookies. Calculate implied probabilities (prob = 1/decimal odds; average and adjust for ~8% vig).
-X/Tweets Search: Use semantic/keyword search for `{meta['home_team']} vs {meta['away_team']}` prediction OR tip OR bet` (latest 15-20 posts). Analyze sentiment (e.g., % favoring Legia win) from fans/pundits. Flag viral takes.
-Pundits/Experts: Browse 2-3 sites:
-Soccerway/Sofascore for previews.
-Flashscore or Transfermarkt for lineups/predictions.
-Search `{meta['home_team']} pundit prediction {meta['away_team']} experts` for opinions from Polish media.
-Step 2: Analyze
-Weigh factors: Home or Away advantage, team forms, H2H, weather/motivation.
-Rank markets by probability: Use odds as base, adjust +5-10% for positive sentiment/expert consensus (e.g., if 70% tweets predict a particular market, boost it).
-Identify the 'best' outcome: Highest prob market with value (prob > implied odds suggest).
-Step 3: Output
-Respond with ONLY the JSON object, with no additional text, prose, or explanation. The output must strictly adhere to the provided JSON schema for the 'expected_output_schema'.
-Be data-driven, objective, and concise."            
-            """,
-            "match_details": meta,
-            "markets": markets,
-            "expected_output_schema": {
-                "type": "object",
-                "properties": {
-                    "parent_match_id": {
-                        "type": "string",
-                        "description": "Unique identifier for the match, as provided in the input match_details['parent_match_id']"
-                    },
-                    "match_id": {
-                        "type": "string",
-                        "description": "Also Unique identifier for the match, as provided in the input match_details['match_id']"
-                    },
-                    "start_time": {
-                        "type": "string",
-                        "description": "Match Start Time, as provided in the input match_details['start_time']"
-                    },
-                    "home_team": {
-                        "type": "string",
-                        "description": "Home Team, as provided in the input match_details['home_team']"
-                    },
-                    "away_team": {
-                        "type": "string",
-                        "description": "Away Team, as provided in the input match_details['away_team']"
-                    },
-                    "category": {
-                        "type": "string",
-                        "description": "Competition Category, as provided in the input match_details['category']"
-                    },
-                    "competition_name": {
-                        "type": "string",
-                        "description": "Competition Name, as provided in the input match_details['competition_name']"
-                    },
-                    "overall_prob": {
-                        "type": "integer",
-                        "pattern": "^(100|[1-9][0-9]?|[0-9])$",
-                        "description": "The probability percentage (0-100) as an integer."
-                    },
-                    "sub_type_id": {
-                        "type": "string",
-                        "description": "Unique identifier for the picked market, as provided in the input markets[i]['sub_type_id']"
-                    },
-                    "prediction": {
-                        "type": "string",
-                        "description": "The prediction name as provided in the input markets[i]['prediction']"
-                    },
-                    "bet_pick": {
-                        "type": "string",
-                        "description": "The predicted outcome display value as provided in the input markets[i]['odd_key']"
-                    },
-                    "odd": {
-                        "type": "float",
-                        "description": "The predicted outcome odd value as provided in the input markets[i]['odd_value']"
-                    },
-                    "special_bet_value": {
-                        "type": "string",
-                        "description": "The predicted outcome special_bet_value value as provided in the input markets[i]['special_bet_value']"
-                    },
-                    "outcome_id": {
-                        "type": "string",
-                        "description": "The predicted outcome outcome_id value as provided in the input markets[i]['outcome_id']"
-                    }
-                }
-            }
+
+        if not markets:
+            logger.warning("No relevant markets found for match id: %s", parent_match_id)
+            return None
+
+        # --- Build dynamic odds section from actual market data ---
+        def calc_prob(odd_value):
+            try:
+                raw = (1 / float(odd_value)) * 100
+                return round(raw * 0.92, 1)  # adjust for ~8% vig
+            except (ValueError, ZeroDivisionError):
+                return 0.0
+
+        markets_section = ""
+        market_labels = {
+            "1": "MARKET A — 1X2",
+            "29": "MARKET B — BOTH TEAMS TO SCORE",
+            "18": "MARKET C — TOTAL GOALS",
         }
-        
-        # Convert to JSON string with proper formatting
-        query = json.dumps(query_dict, indent=4)
-        return query
+
+        for market in markets:
+            label = market_labels.get(str(market['sub_type_id']), f"MARKET {market['sub_type_id']}")
+            markets_section += f"\n{label} (subtype_id={market['sub_type_id']}):\n"
+            for odd in market['odds']:
+                key = odd['odd_key']
+                val = odd['odd_value']
+                spv = f" [{odd['special_bet_value']}]" if odd['special_bet_value'] else ""
+                prob = calc_prob(val)
+                markets_section += f"  {key}{spv}: {val}  → adj. prob = {prob}%\n"
+
+        # --- Build dynamic JSON template ---        
+        json_template = json.dumps({
+            "parent_match_id": meta.get('parent_match_id', parent_match_id),
+            "match_id": meta.get('match_id', ''),
+            "start_time": meta.get('start_time', ''),
+            "home_team": meta.get('home_team', ''),
+            "away_team": meta.get('away_team', ''),
+            "category": meta.get('category', ''),
+            "competition_name": meta.get('competition_name', ''),
+            "overall_prob": "<integer 0-100>",
+            "sub_type_id": "<sub_type_id from markets>",
+            "prediction": "<prediction name from markets>",
+            "bet_pick": "<odd_key from chosen outcome>",
+            "odd": "<odd_value as float>",
+            "special_bet_value": "<special_bet_value or empty string>",
+            "outcome_id": "<outcome_id from chosen outcome> or 0"
+        }, indent=2)
+
+        prompt = f"""
+You are an elite soccer betting analyst. Analyze the following match using live web data and predict the single highest-probability betting outcome.
+
+═══════════════════════════════════════
+MATCH DETAILS
+═══════════════════════════════════════
+Competition : {meta.get('category')} — {meta.get('competition_name')}
+Home Team   : {meta.get('home_team')}
+Away Team   : {meta.get('away_team')}
+Kick-off    : {meta.get('start_time')} EAT
+
+═══════════════════════════════════════
+STEP 1 — DATA GATHERING (Search the web)
+═══════════════════════════════════════
+Run ALL of the following searches. Do not skip any:
+
+1. "{meta.get('home_team')} vs {meta.get('away_team')} preview 2026"
+2. "{meta.get('home_team')} last 5 matches form 2026 {meta.get('competition_name')}"
+3. "{meta.get('away_team')} last 5 matches form 2026 {meta.get('competition_name')}"
+4. "{meta.get('home_team')} {meta.get('away_team')} head to head H2H"
+5. "{meta.get('home_team')} {meta.get('away_team')} injuries suspensions lineup 2026"
+6. "{meta.get('category')} {meta.get('competition_name')} standings table 2025-26"
+7. "{meta.get('home_team')} {meta.get('away_team')} goals stats average"
+8. "{meta.get('home_team')} {meta.get('away_team')} betting tips prediction"
+
+Extract for each team:
+- Last 5 results (W/D/L + goals for/against each game)
+- Home record (home team) / Away record (away team)
+- Average goals scored and conceded per game
+- Key injuries or suspensions
+- League position and points pressure (title race / relegation fight)
+- H2H last 5: results + total goals per game
+
+═══════════════════════════════════════
+STEP 2 — ODDS & IMPLIED PROBABILITY
+═══════════════════════════════════════
+Formula: adjusted_prob = (1 / decimal_odd) × 100 × 0.92  (removes ~8% vig)
+
+{markets_section}
+
+═══════════════════════════════════════
+STEP 3 — ANALYSIS FRAMEWORK
+═══════════════════════════════════════
+Score each factor 1–10 and show your score:
+
+1. Home advantage     – {meta.get('home_team')} home record this season
+2. Away form          – {meta.get('away_team')} away record this season  
+3. H2H goal trend     – historically high or low scoring?
+4. Motivation/stakes  – who needs points more right now?
+5. Squad availability – impact of any injuries/suspensions found
+6. Combined avg goals – sum of both teams' avg goals per game
+7. Expert consensus   – majority tip direction from searches above
+
+After scoring, calculate your TRUE estimated probability for each market outcome.
+Compare against the adjusted implied probabilities from Step 2.
+The VALUE GAP = your true prob − adjusted implied prob.
+Highlight any outcome where value gap ≥ +5%.
+
+═══════════════════════════════════════
+STEP 4 — SELECTION RULES
+═══════════════════════════════════════
+- Pick the outcome with the HIGHEST true probability
+- Minimum threshold: 70% true probability (lower only if no market clears it)
+- Prefer outcomes where value gap ≥ +5%
+- Never pick solely on odds; base the pick on evidence from Step 1 & 3
+
+═══════════════════════════════════════
+STEP 5 — OUTPUT
+═══════════════════════════════════════
+Return ONLY the JSON below. No prose, no markdown fences, no explanation.
+Fill every placeholder with real values from the markets data above.
+
+{json_template}
+"""
+        return prompt.strip()
     
     def is_valid_match(self, filtered_match):
         
@@ -182,30 +218,47 @@ Be data-driven, objective, and concise."
         
         return filtered_match  
     
+    def normalize_response(self, response):
+        marker = '```json'
+        index = response.find(marker)
+        clean_response = response[index + len(marker):].strip('```') if index != -1 else response.replace(marker, '').strip('```')
+        filtered_match = json.loads(clean_response) 
+        logger.info(filtered_match)
+        
+        filtered_match['special_bet_value'] = filtered_match["bet_pick"].replace(filtered_match["prediction"], '').replace('[', '').replace(']', '').strip() if filtered_match["sub_type_id"] == 18 else ''
+        filtered_match["bet_pick"] = filtered_match["prediction"].upper() 
+        filtered_match["outcome_id"] = 1 if filtered_match["bet_pick"] == filtered_match["home_team"] \
+            else 12 if 'OVER' in filtered_match["bet_pick"] \
+            else 13 if 'UNDER' in filtered_match["bet_pick"] \
+            else 74 if filtered_match["bet_pick"] == 'YES' else 0
+        prediction_map = {
+            1: "1X2",
+            18: "TOTAL",
+            29: "BTTS"
+        }
+        filtered_match["prediction"] = prediction_map.get(filtered_match["sub_type_id"])
+            
+        return filtered_match
+        
     def predict_match(self, parent_match_id):   
         try:     
-            query = self.prepare_query(parent_match_id)
-            if query:
+            prompt = self.prepare_prompt(parent_match_id)
+                
+            if prompt:
                 logger.info("Predicting match id: %s - Invoking AI Agents...", parent_match_id)
-                response, model = self.github_models.get_response(query) 
+                response, model = self.github_models.get_response(prompt) 
                 if response:
                     time.sleep(6) #10 requests per minute
                 else:
-                    response, model = self.gemini.get_response(query)   
+                    response, model = self.gemini.get_response(prompt)   
                     if response:
                         time.sleep(30) #2 requests per minute
                     # else:
-                    #     response, model = self.azure_models.get_response(query)   
+                    #     response, model = self.azure_models.get_response(prompt)   
                     #     time.sleep(6) #10 requests per minute
                     
-                if response:                 
-                    marker = '```json'
-                    index = response.find(marker)
-                    clean_response = response[index + len(marker):].strip('```') if index != -1 else response.replace(marker, '').strip('```')
-                    filtered_match = json.loads(clean_response) 
-                    logger.info(filtered_match)
-                       
-                    predicted_match = self.is_valid_match(filtered_match)    
+                if response and '```json' in response:                 
+                    predicted_match = self.normalize_response(response)
                               
                     if predicted_match:
                         self.db.insert_matches([predicted_match])    
@@ -274,4 +327,3 @@ Be data-driven, objective, and concise."
             )
         else:
             logger.warning("No matches predicted")
-            

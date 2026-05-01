@@ -24,49 +24,43 @@ class Results():
             if (match.outcome_id == 1 and home_score <= away_score) or \
                 (match.outcome_id == 2 and home_score != away_score) or \
                 (match.outcome_id == 3 and home_score >= away_score):
-                    return ''
+                    return 'LOST'
         
         # Handle double chances        
         if int(match.sub_type_id) == 10:
             if (match.outcome_id == 9 and home_score < away_score) or \
                 (match.outcome_id == 10 and home_score == away_score) or \
                 (match.outcome_id == 11 and home_score > away_score):
-                    return ''   
+                    return 'LOST'   
                 
         # Handle overs/unders goals      
         if int(match.sub_type_id) == 18:
-            if (match.bet_pick == 'over 0.5' and home_score + away_score < 1) or \
-                (match.bet_pick == 'over 1.5' and home_score + away_score < 2) or \
-                (match.bet_pick == 'over 2.5' and home_score + away_score < 3) or \
-                (match.bet_pick == 'over 3.5' and home_score + away_score < 4) or \
-                (match.bet_pick == 'under 3.5' and home_score + away_score > 3) or \
-                (match.bet_pick == 'under 4.5' and home_score + away_score > 4) or \
-                (match.bet_pick == 'under 5.5' and home_score + away_score > 5):
-                    return ''
+            if (match.bet_pick.lower() == 'over 0.5' and home_score + away_score < 1) or \
+                (match.bet_pick.lower() == 'over 1.5' and home_score + away_score < 2) or \
+                (match.bet_pick.lower() == 'over 2.5' and home_score + away_score < 3) or \
+                (match.bet_pick.lower() == 'over 3.5' and home_score + away_score < 4) or \
+                (match.bet_pick.lower() == 'under 3.5' and home_score + away_score > 3) or \
+                (match.bet_pick.lower() == 'under 4.5' and home_score + away_score > 4) or \
+                (match.bet_pick.lower() == 'under 5.5' and home_score + away_score > 5):
+                    return 'LOST'
         
         # Handle both teams to score      
         if int(match.sub_type_id) == 29:
-            if (match.bet_pick == 'yes' and (home_score == 0 or away_score == 0)) or \
-                (match.bet_pick == 'no' and (home_score > 0 and away_score > 0)):
-                    return ''   
+            if (match.bet_pick.lower() == 'yes' and (home_score == 0 or away_score == 0)) or \
+                (match.bet_pick.lower() == 'no' and (home_score > 0 and away_score > 0)):
+                return 'LOST'   
         
         # Handle corner bets
         if int(match.sub_type_id) == 166:
-            if (match.bet_pick == 'over 6.5' and home_score + away_score < 7) or \
-                (match.bet_pick == 'over 7.5' and home_score + away_score < 8) or \
-                (match.bet_pick == 'over 8.5' and home_score + away_score < 9) or \
-                (match.bet_pick == 'over 8.5' and home_score + away_score < 9) or \
-                (match.bet_pick == 'under 9.5' and home_score + away_score > 9) or \
-                (match.bet_pick == 'under 10.5' and home_score + away_score > 10) or \
-                (match.bet_pick == 'under 11.5' and home_score + away_score > 11):
-                    return ''
-        
-        # Handle goal ranges
-        # if '-' in match.bet_pick:
-        #     bet_pick = match.bet_pick.split('-')
-        #     if (home_score+away_score) not in range(int(bet_pick[0]), int(bet_pick[1])+1):
-        #         return ''
-            
+            if (match.bet_pick.lower() == 'over 6.5' and home_score + away_score < 7) or \
+                (match.bet_pick.lower() == 'over 7.5' and home_score + away_score < 8) or \
+                (match.bet_pick.lower() == 'over 8.5' and home_score + away_score < 9) or \
+                (match.bet_pick.lower() == 'over 8.5' and home_score + away_score < 9) or \
+                (match.bet_pick.lower() == 'under 9.5' and home_score + away_score > 9) or \
+                (match.bet_pick.lower() == 'under 10.5' and home_score + away_score > 10) or \
+                (match.bet_pick.lower() == 'under 11.5' and home_score + away_score > 11):
+                    return 'LOST'
+                    
         return 'WON'    
 
     def process_match(self, match: object) -> Tuple[str, int, int, str]:

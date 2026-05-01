@@ -1,18 +1,28 @@
+import os
+from openai import OpenAI
 
+token = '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'
+endpoint = "https://models.github.ai/inference"
+model = "openai/gpt-4.1"
 
-import logging
-from tasks.autobet import Autobet
-from tasks.predict import Predict
-from tasks.predict_sofascore import PredictSofascore
-from tasks.predict_jackpot import PredictJackpot
-from tasks.results_sofascore import ResultsSofascore
-
-
-# Global logging configuration (applies to all modules)
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S'  # Optional: Custom date format (e.g., 2025-11-04 22:13:45)
+client = OpenAI(
+    base_url=endpoint,
+    api_key=token,
 )
 
-Predict()()
+response = client.chat.completions.create(
+    messages=[
+        {
+            "role": "system",
+            "content": "You are a helpful assistant.",
+        },
+        {
+            "role": "user",
+            "content": "What is the capital of France?",
+        }
+    ],
+    model=model
+)
+
+print(response.choices[0].message.content)
+

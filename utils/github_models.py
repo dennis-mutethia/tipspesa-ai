@@ -38,7 +38,7 @@ class GithubModels():
                     
                     return content, model
                 except Exception as e:
-                    logger.error("Error in GithubModels.get_response: %s", e)
+                    #logger.error("Error in GithubModels.get_response: %s", e)
                     
                     self.models.remove(model)        
                     if self.models:                

@@ -57,6 +57,9 @@ def predict_jackpot_task():
     predict_jackpot_instance()  # Assuming __call__ or run method
 
 
+# if __name__ == "__main__":
+#     Predict()()
+
 if __name__ == "__main__":
     # Start the scheduler with explicit timezone
     scheduler = BackgroundScheduler(timezone=pytz.timezone('Africa/Nairobi'))  # EAT/UTC+3 for Meru, KE
@@ -65,20 +68,20 @@ if __name__ == "__main__":
     scheduler.add_job(
         func=results_task,
         trigger=CronTrigger(
-            hour="0,1,15-23", # At midnight, 1am, and every hour from 3pm to 11pm 
-            minute="*",  # Every minute
-            second="0"   # At the start of the minute
+            hour="*",   # Every hour
+            minute="*", # Every minute
+            second="0"  
         ),
         id="results_cron",
         replace_existing=True,
         misfire_grace_time=30,  # 30s grace for delays
-        coalesce=True  # Skip missed runs if piled up
+        coalesce=True           # Skip missed runs if piled up
     )
         
     scheduler.add_job(
         func=predict_task,
         trigger=CronTrigger(
-            hour="*",      # Every hour            
+            hour="3,9,12,15,18",   # 3am, 9am, 12pm, 3pm and 6pm         
             minute="0", 
             second="0"
         ),
