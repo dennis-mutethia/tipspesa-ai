@@ -1,7 +1,7 @@
 import os
 from openai import OpenAI
 
-token = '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'
+token = 'xxxxxx'
 endpoint = "https://models.github.ai/inference"
 model = "openai/gpt-4.1"
 
