@@ -58,10 +58,6 @@ def predict_jackpot_task():
     predict_jackpot_instance = PredictJackpot()
     predict_jackpot_instance()  # Assuming __call__ or run method
 
-
-# if __name__ == "__main__":
-#     Predict()()
-
 if __name__ == "__main__":
     # Start the scheduler with explicit timezone
     scheduler = BackgroundScheduler(timezone=pytz.timezone('Africa/Nairobi'))  # EAT/UTC+3 for Meru, KE
@@ -83,7 +79,7 @@ if __name__ == "__main__":
     scheduler.add_job(
         func=predict_task,
         trigger=CronTrigger(
-            hour="3,9,12,15,18",   # 3am, 9am, 12pm, 3pm and 6pm         
+            hour="*",   # Every hour       
             minute="0", 
             second="0"
         ),

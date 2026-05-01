@@ -1,6 +1,5 @@
 import logging
 import os
-import time
 from dotenv import load_dotenv
 from google import genai
 
@@ -27,7 +26,7 @@ class Gemini():
             
             if self.models:      
                 try:
-                    model = self.models.pop()
+                    model = self.models[0]
                     logger.info("Using Open Gemini model: %s", model)
                     response = client.get("client").models.generate_content(
                         model= model,
@@ -39,12 +38,12 @@ class Gemini():
                 except Exception as e:                    
                     if "overloaded" in str(e):
                         return self.get_response(query)
-                    elif "RESOURCE_EXHAUSTED" in str(e):  
-                        time.sleep(30)               
+                    elif "RESOURCE_EXHAUSTED" in str(e): 
+                        self.models.remove(model)             
                         if self.models:                
                             return self.get_response(query)
                         else:
-                            logger.warning("No more Gemini models to try.... Moving to the next client")    
+                            logger.warning("No more Gemini models to try in this account.... Moving to the next account")    
                             self.clients.remove(client)                        
                             self.models = os.getenv("GEMINI_MODELS").split(",")  
                             if self.clients:     
@@ -52,7 +51,7 @@ class Gemini():
                             else:
                                 logger.warning("No more Gemini acounts to try.")
             else:
-                logger.warning("No more Gemini models to try.")        
+                logger.warning("No more Gemini models to try in this account.")        
         else:
             logger.warning("No more Gemini acounts to try.")
                 

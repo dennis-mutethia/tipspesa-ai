@@ -23,6 +23,7 @@ class Predict():
     def __init__(self):
         load_dotenv()
         self.betika = Betika()
+        self.gemini = Gemini()
         #self.azure_models = AzureModels()
         self.db = Db()
         self.min_prob = int(os.getenv('MIN_PROB', '75'))
@@ -219,7 +220,7 @@ Fill every placeholder with real values from the markets data above.
             if prompt:
                 logger.info("Predicting match id: %s - Invoking AI Agents...", parent_match_id)
                 
-                response, model = Gemini().get_response(prompt)  #use gemini models as primary
+                response, model = self.gemini.get_response(prompt)  #use gemini models as primary
                 # if not response:
                 #     response, model = GithubModels().get_response(prompt) #fallback to github models
                                     
@@ -228,7 +229,9 @@ Fill every placeholder with real values from the markets data above.
                               
                     if predicted_match:
                         self.db.insert_matches([predicted_match])    
-                        self.db.update_source_model(parent_match_id, model, predicted_match["start_time"])                        
+                        self.db.update_source_model(parent_match_id, model, predicted_match["start_time"])     
+                        
+                    time.sleep(30)                   
                 
             else:
                 logger.info("Skipped match id: %s", parent_match_id)
@@ -275,10 +278,11 @@ Fill every placeholder with real values from the markets data above.
             logger.info("Found %s new matches", len(un_predicted_match_ids))
             
             for parent_match_id in un_predicted_match_ids:
-                predicted_match = self.predict_match(parent_match_id)
-                if predicted_match:
-                    logger.info(predicted_match)                    
-                    predictions += 1
+                if self.gemini.clients:
+                    predicted_match = self.predict_match(parent_match_id)
+                    if predicted_match:
+                        logger.info(predicted_match)                    
+                        predictions += 1
         
         except Exception as e:
             logger.error(e)
