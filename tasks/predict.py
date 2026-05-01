@@ -23,9 +23,7 @@ class Predict():
     def __init__(self):
         load_dotenv()
         self.betika = Betika()
-        self.gemini = Gemini()
-        self.github_models = GithubModels()
-        self.azure_models = AzureModels()
+        #self.azure_models = AzureModels()
         self.db = Db()
         self.min_prob = int(os.getenv('MIN_PROB', '75'))
         self.min_odd = float(os.getenv('MIN_ODD', '1.15'))
@@ -182,41 +180,13 @@ Fill every placeholder with real values from the markets data above.
 """
         return prompt.strip()
     
-    def is_valid_match(self, filtered_match):
+    def validate_match(self, filtered_match):        
+        return filtered_match \
+            if filtered_match \
+                and self.min_odd < filtered_match["odd"] < self.max_odd \
+                and filtered_match["overall_prob"] >= self.min_prob \
+            else None    
         
-        filtered_match = (
-            filtered_match
-                if filtered_match
-                    and self.min_odd <= filtered_match["odd"] <= self.max_odd
-                    and filtered_match["overall_prob"] >= self.min_prob   
-                    and int(filtered_match['outcome_id']) != 3              #remove away win
-                    and filtered_match["bet_pick"].lower() != 'over 0.5'    #remove over 0.5 
-                    and 'under' not in filtered_match["bet_pick"].lower()   #remove unders       
-            else None
-        )                   
-        
-        #apply condition for each bet pick
-        # if filtered_match:
-        #     filtered_match = (
-        #         None 
-        #         if (int(filtered_match['sub_type_id']) == 1  and int(filtered_match['outcome_id']) == 1 and filtered_match['odd'] >= 1.45)  #home win
-        #         #or (int(filtered_match['sub_type_id']) == 1  and int(filtered_match['outcome_id']) == 3 and filtered_match['odd'] <= 1.3)   #away win
-        #         or (filtered_match["bet_pick"].lower() == 'over 1.5' and (filtered_match['odd'] <= 1.2 or filtered_match['odd'] >= 1.28))   #OV1.5
-        #         or (filtered_match["bet_pick"].lower() == 'yes' and (filtered_match['odd'] < 1.3 or filtered_match['odd'] > 1.4))           #GG
-        #         else filtered_match
-        #     )
-        
-        # #Map GG to OV1.5
-        # if filtered_match:
-        #     if int(filtered_match['outcome_id']) == 74: 
-        #         filtered_match['sub_type_id'] = '18'
-        #         filtered_match['outcome_id'] = '12'
-        #         filtered_match["prediction"] = 'TOTAL'
-        #         filtered_match["bet_pick"] = 'over 1.5'
-        #         filtered_match["special_bet_value"] = 'total=1.5'
-        #         filtered_match['odd'] = (float(filtered_match['odd']) - 1)/2 + 1
-        
-        return filtered_match  
     
     def normalize_response(self, response):
         marker = '```json'
@@ -238,40 +208,34 @@ Fill every placeholder with real values from the markets data above.
         }
         filtered_match["prediction"] = prediction_map.get(filtered_match["sub_type_id"])
             
-        return filtered_match
+        return self.validate_match(filtered_match)
         
     def predict_match(self, parent_match_id):   
+        predicted_match = None
         try:     
             prompt = self.prepare_prompt(parent_match_id)
                 
             if prompt:
                 logger.info("Predicting match id: %s - Invoking AI Agents...", parent_match_id)
-                response, model = self.github_models.get_response(prompt) 
-                if response:
-                    time.sleep(6) #10 requests per minute
-                else:
-                    response, model = self.gemini.get_response(prompt)   
-                    if response:
-                        time.sleep(30) #2 requests per minute
-                    # else:
-                    #     response, model = self.azure_models.get_response(prompt)   
-                    #     time.sleep(6) #10 requests per minute
-                    
+                
+                response, model = Gemini().get_response(prompt)  #use gemini models as primary
+                # if not response:
+                #     response, model = GithubModels().get_response(prompt) #fallback to github models
+                                    
                 if response and '```json' in response:                 
                     predicted_match = self.normalize_response(response)
                               
                     if predicted_match:
                         self.db.insert_matches([predicted_match])    
-                        self.db.update_source_model(parent_match_id, model, predicted_match["start_time"])    
-                    
-                    return predicted_match
+                        self.db.update_source_model(parent_match_id, model, predicted_match["start_time"])                        
+                
             else:
                 logger.info("Skipped match id: %s", parent_match_id)
             
         except Exception as e:
             logger.error(e)
         
-        return None
+        return predicted_match
     
     def get_upcoming_match_ids(self, live=False, last_prediction=None):    
         total = 1001

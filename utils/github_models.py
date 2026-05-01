@@ -12,10 +12,13 @@ class GithubModels():
         api_keys = os.getenv("GITHUB_TOKENS").split(",")
         
         self.clients = [
-            OpenAI(
-                api_key = api_key.strip(),
-                base_url = endpoint
-            ) for api_key in api_keys
+            {
+                "key": api_key.strip()[:8] + "..." + api_key.strip()[-4:],
+                "client": OpenAI(
+                    api_key = api_key.strip(),
+                    base_url = endpoint
+                ) 
+            } for api_key in api_keys
         ]
         
         self.models = os.getenv("GITHUB_MODELS").split(",")
@@ -23,12 +26,14 @@ class GithubModels():
         
     def get_response(self, query):  
         if self.clients:
-            client = self.clients[0] 
+            client = self.clients[0]
+            logger.info("Using Github account with key: %s", client.get("key"))
+            
             if self.models:      
                 try:    
-                    model = self.models[0]
+                    model = self.models.pop()
                     logger.info("Using OpenAI model: %s", model)
-                    response = client.chat.completions.create(
+                    response = client.get("client").chat.completions.create(
                         model = model,
                         messages=[
                             {"role": "user", "content": query}                
@@ -37,14 +42,11 @@ class GithubModels():
                     content = response.choices[0].message.content
                     
                     return content, model
-                except Exception as e:
-                    #logger.error("Error in GithubModels.get_response: %s", e)
-                    
-                    self.models.remove(model)        
+                except Exception as e:                          
                     if self.models:                
                         return self.get_response(query)                    
                     else:
-                        logger.warning("No more OpenAI models to try.")
+                        logger.warning("No more OpenAI models to try.... Moving to next client")
                         self.clients.remove(client)
                         self.models = os.getenv("GITHUB_MODELS").split(",")
                         if self.clients:

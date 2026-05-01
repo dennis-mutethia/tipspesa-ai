@@ -1,16 +1,16 @@
 #!/bin/bash
 
 #remove eks image if exists
-docker rmi -f tipspesa-ai
+docker rmi -f dennismuga/tipspesa-ai
 
 #build the image
-docker build -t tipspesa-ai .  
+docker build -t dennismuga/tipspesa-ai .  
 
 #stop container
-docker rm -f tipspesa-ai  
+docker rm -f dennismuga/tipspesa-ai  
 
 #run container
-docker run -d --name tipspesa-ai tipspesa-ai
+docker run -d --name dennismuga/tipspesa-ai tipspesa-ai
 
 #push to dockerhub (optional)
 docker push dennismuga/tipspesa-ai

@@ -1,5 +1,6 @@
 import logging
 import os
+import time
 from dotenv import load_dotenv
 from google import genai
 
@@ -8,50 +9,52 @@ logger = logging.getLogger(__name__)
 class Gemini():
     def __init__(self):        
         load_dotenv()
-        api_keys = os.getenv("GEMINI_API_KEY").split(",")
+        api_keys = os.getenv("GEMINI_API_KEYS").split(",")
         self.clients = [
-            genai.Client(
-                api_key=api_key.strip()
-            ) for api_key in api_keys
+            {
+                "key": api_key.strip()[:8] + "..." + api_key.strip()[-4:],
+                "client": genai.Client(
+                    api_key=api_key.strip()
+                )
+            } for api_key in api_keys
         ]
-        self.models = ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"]                  
+        self.models = os.getenv("GEMINI_MODELS").split(",")         
                         
     def get_response(self, query):  
         if self.clients:
-            client = self.clients[0] 
+            client = self.clients[0]
+            logger.info("Using Gemini account with key: %s", client.get("key"))
+            
             if self.models:      
                 try:
-                    model = self.models[0]
-                    logger.info("Using Open GenAI model: %s", model)
-                    response = client.models.generate_content(
+                    model = self.models.pop()
+                    logger.info("Using Open Gemini model: %s", model)
+                    response = client.get("client").models.generate_content(
                         model= model,
                         contents=str(query)
                     )
                     content = response.text
                     
                     return content, model
-                except Exception as e:
-                    #logger.error("Error in Gemini.get_response: %s", e)
-                    
+                except Exception as e:                    
                     if "overloaded" in str(e):
                         return self.get_response(query)
-                    elif "RESOURCE_EXHAUSTED" in str(e):
-                        self.models.remove(model)                            
+                    elif "RESOURCE_EXHAUSTED" in str(e):  
+                        time.sleep(30)               
                         if self.models:                
                             return self.get_response(query)
                         else:
-                            logger.warning("No more GenAI models to try.")
-                            if self.clients:
-                                self.clients.remove(client)
-                                self.models = ["gemini-2.5-pro"]
-                                if self.clients:                
-                                    return self.get_response(query)
-                                else:
-                                    logger.warning("No more GenAI acounts to try.")
+                            logger.warning("No more Gemini models to try.... Moving to the next client")    
+                            self.clients.remove(client)                        
+                            self.models = os.getenv("GEMINI_MODELS").split(",")  
+                            if self.clients:     
+                                return self.get_response(query)
+                            else:
+                                logger.warning("No more Gemini acounts to try.")
             else:
-                logger.warning("No more GenAI AI models to try.")        
+                logger.warning("No more Gemini models to try.")        
         else:
-            logger.warning("No more GenAI acounts to try.")
+            logger.warning("No more Gemini acounts to try.")
                 
         return None, None
     

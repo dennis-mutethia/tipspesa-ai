@@ -223,6 +223,7 @@ class Db:
         query = text("""
             INSERT INTO source_model(parent_match_id, model, kickoff)
             VALUES(:parent_match_id, :model, :kickoff)
+            ON CONFLICT DO NOTHING
         """)
 
         try:
