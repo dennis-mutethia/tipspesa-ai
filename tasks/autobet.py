@@ -141,7 +141,7 @@ class Autobet:
         # Use ThreadPoolExecutor to spawn a thread for each profile
         with concurrent.futures.ThreadPoolExecutor() as executor:
             threads = [
-                executor.submit(self.bet, profile, 5) 
+                executor.submit(self.bet, profile, 3) 
                 for profile in self.db.get_active_profiles()
             ]
 
