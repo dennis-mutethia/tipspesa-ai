@@ -329,7 +329,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                     )
                     logger.info("Predicted: %s", predicted_match)
 
-                time.sleep(30)
+                time.sleep(10)
 
         except Exception as e:
             logger.error("predict_match error [%s]: %s", parent_match_id, e)
