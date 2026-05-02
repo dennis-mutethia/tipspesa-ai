@@ -61,7 +61,7 @@ class SmartAutobet:
     # =========================================================
     # 4. OPTIMAL SLIP BUILDER (KNAPSACK + EV)
     # =========================================================
-    def build_optimal_slips(self, matches, min_odds=2.0, max_legs=3):
+    def build_optimal_slips(self, matches, min_odds=2.0, max_legs=4):
         """
         Greedy + knapsack-inspired optimizer:
         - maximize EV
@@ -158,7 +158,7 @@ class SmartAutobet:
             return
 
         # STEP 1: filter correlation
-        matches = self.correlation_filter(matches)
+        # matches = self.correlation_filter(matches)
 
         # STEP 2: build optimal slips
         slips = self.build_optimal_slips(matches, min_odds=2.0)
