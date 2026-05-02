@@ -1,5 +1,6 @@
 import logging
 import os
+import time
 from dotenv import load_dotenv
 from google import genai
 
@@ -16,7 +17,7 @@ class Gemini():
         }
         self.models = os.getenv("GEMINI_MODELS").split(",")         
                         
-    def get_response(self, query): 
+    def get_response(self, query, _retries=3): 
         logger.info("Using Gemini account with key: %s", self.client.get("key"))
         
         if self.models:      
@@ -33,7 +34,9 @@ class Gemini():
             
             except Exception as e:                    
                 if "overloaded" in str(e):
-                    return self.get_response(query)
+                    if _retries > 0:
+                        time.sleep(3)
+                        return self.get_response(query, _retries - 1)
                 elif "RESOURCE_EXHAUSTED" in str(e): 
                     self.models.remove(model)             
                     if self.models:                
