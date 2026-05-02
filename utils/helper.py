@@ -102,7 +102,7 @@ class Helper():
         
         return matches_ids
     
-    def auto_bet(self, matches, stake, max_stake=1):
+    def auto_bet(self, matches, stake):
         try:
             betslips = []
             total_odd = 1
@@ -127,7 +127,6 @@ class Helper():
                 code = self.betika.place_bet(betslips, total_odd, stake)
                 if code:
                     self.db.add_bet_slip(self.betika.profile_id, betslips, code)
-                    self.db.update_stake(self.betika.profile_id, max_stake)
                 
             else:
                 logger.warning("No Betslips Generated")

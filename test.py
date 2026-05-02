@@ -3,6 +3,7 @@ import logging
 from tasks.autobet import Autobet
 from tasks.predict import Predict
 from tasks.results import Results
+from tasks.smart_autobet import SmartAutobet
 
 # Global logging configuration (applies to all modules)
 logging.basicConfig(
@@ -13,3 +14,4 @@ logging.basicConfig(
 
 if __name__ == "__main__":
     Predict()()
+    SmartAutobet()()

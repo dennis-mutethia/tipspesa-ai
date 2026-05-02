@@ -5,9 +5,10 @@ import sys
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
-import pytz  # pip install pytz if not installed
+import pytz 
 
 from tasks.autobet import Autobet
+from tasks.smart_autobet import SmartAutobet
 from tasks.predict import Predict
 from tasks.predict_sofascore import PredictSofascore
 from tasks.predict_jackpot import PredictJackpot
@@ -27,36 +28,36 @@ logger = logging.getLogger(__name__)
 # Wrapper functions to ensure proper callable passing (avoids instant instantiation)
 def results_task():
     results_instance = Results()
-    results_instance()  # Assuming __call__ or run method
+    results_instance()  
 
 def predict_task():
     predict_instance = Predict()
-    predict_instance()  # Assuming __call__ or run method
+    predict_instance()  
     
     autobet_task() #autobet
     
     
 def results_sofascore_task():
     results_sofascore_instance = ResultsSofascore()
-    results_sofascore_instance()  # Assuming __call__ or run method
+    results_sofascore_instance()  
 
 def predict_sofascore_task():
     predict_sofascore_instance = PredictSofascore()
-    predict_sofascore_instance()  # Assuming __call__ or run method
+    predict_sofascore_instance()  
     
 
 def withdraw_task():
     withdraw_instance = Withdraw()
-    withdraw_instance()  # Assuming __call__ or run method
+    withdraw_instance()  
 
 def autobet_task():
-    autobet_instance = Autobet()
-    autobet_instance()  # Assuming __call__ or run method (includes Withdraw if needed)
+    autobet_instance = SmartAutobet()   # Autobet()
+    autobet_instance() 
     
 
 def predict_jackpot_task():
     predict_jackpot_instance = PredictJackpot()
-    predict_jackpot_instance()  # Assuming __call__ or run method
+    predict_jackpot_instance()  
 
 if __name__ == "__main__":
     # Start the scheduler with explicit timezone
