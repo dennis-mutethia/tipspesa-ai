@@ -11,7 +11,7 @@ class Gemini():
         api_keys = os.getenv("GEMINI_API_KEYS").split(",")
         self.clients = [
             {
-                "key": api_key.strip()[:8] + "..." + api_key.strip()[-4:],
+                "key": api_key.strip()[:8] + "...." + api_key.strip()[-8:],
                 "client": genai.Client(
                     api_key=api_key.strip()
                 )

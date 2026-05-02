@@ -176,8 +176,11 @@ Score each factor 1–10:
 7. Data confidence    – how much reliable data did you find? (1=none, 10=lots)
 8. Expert consensus   – majority tip from searches
 
-KEY RULE: If factor 7 (data confidence) scores below 6, 
-cap overall_prob at 72 regardless of other factors.
+IMPORTANT: overall_prob must reflect your TRUE calculated probability 
+based on all evidence found. Do NOT apply arbitrary caps or penalties.
+If data is sparse, widen your confidence interval but still report the 
+central estimate. A match with little data might still have a 85% true 
+probability for OVER 0.5 goals — report it accurately.
 
 Value gap = your true prob − adjusted implied prob.
 Flag outcomes where gap ≥ +5%.
@@ -269,14 +272,13 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             logger.info("Raw AI response: %s", match)
 
             sub_type_id = int(match.get("sub_type_id", 0))
-            bet_pick = str(match.get("bet_pick", "")).strip()
             prediction = str(match.get("prediction", "")).strip()
+            
+            # Normalize bet_pick
+            match["bet_pick"] = prediction.upper()
 
             # Fix special_bet_value
-            match["special_bet_value"] = f'total={bet_pick.lower().replace("over", "").replace("under", "").strip()}' if sub_type_id == 18 else ""
-
-            # Normalize bet_pick
-            match["bet_pick"] = bet_pick.upper()
+            match["special_bet_value"] = f'total={match["bet_pick"].lower().replace("over", "").replace("under", "").strip()}' if sub_type_id == 18 else ""
 
             # Fix outcome_id
             home = meta.get("home_team", "").upper()

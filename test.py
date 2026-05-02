@@ -1,5 +1,6 @@
 
 import logging
+from tasks.autobet import Autobet
 from tasks.predict import Predict
 from tasks.results import Results
 
@@ -11,4 +12,4 @@ logging.basicConfig(
 )
 
 if __name__ == "__main__":
-    Results()()
+    Autobet()()

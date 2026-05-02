@@ -28,7 +28,7 @@ class Autobet:
             for datum in match_details.get('data', []):
                 if int(datum.get('sub_type_id')) == match.get("sub_type_id"):
                     for odd in datum.get('odds', []):
-                        if odd.get('odd_key') ==  match.get("bet_pick"):
+                        if odd.get('odd_key').lower() ==  match.get("bet_pick").lower():
                             match["odd"] = odd.get('odd_value')
                             return match
                         
@@ -38,44 +38,110 @@ class Autobet:
         return None
         
     
-    def bet(self, profile, bet_size=4):
+    def bet(self, profile, min_total_odd=3.0):
         try:
             helper = Helper(phone=profile[0], password=profile[1])
             
-            if helper.betika.balance>=0:
+            if helper.betika.balance >= 0:
                 unplaced_matches = self.db.fetch_unplaced_matches(helper.betika.profile_id)
-                                
-                available_matches = []                    
+                
+                available_matches = []
                 for match in unplaced_matches:
                     match = self.is_market_available(match)
                     if match:
                         available_matches.append(match)
                 
-                if available_matches: 
-                    grouped_matches = [available_matches[i:i+bet_size] for i in range(0, len(available_matches), bet_size)]                    
-                    grouped_matches = [matches for matches in grouped_matches if len(matches) > bet_size/2]
+                if available_matches:
+                    # ── Group matches into slips where total odd > min_total_odd ──
+                    grouped_matches = self._group_by_min_odd(available_matches, min_total_odd)
                     
                     if grouped_matches:
-                        usable_balance = helper.betika.balance/2
-                        stake = int(usable_balance/len(grouped_matches))                                  
+                        usable_balance = helper.betika.balance / 2
+                        stake = int(usable_balance / len(grouped_matches))
+                        
                         for matches in grouped_matches:
-                            if len(matches) > bet_size/2:
-                                helper.auto_bet(matches, max(1, stake))    
-                                time.sleep(2)   
+                            total_odd = self._calc_total_odd(matches)
+                            logger.info(
+                                "Placing bet slip: %d matches | total odd=%.2f | stake=%d",
+                                len(matches), total_odd, max(1, stake)
+                            )
+                            helper.auto_bet(matches, max(1, stake))
+                            time.sleep(2)
                     else:
-                        logger.info("No available matches for profile: %s", helper.betika.phone)
+                        logger.info(
+                            "No slip reached min_total_odd=%.2f for profile: %s",
+                            min_total_odd, helper.betika.phone
+                        )
+                else:
+                    logger.info("No available matches for profile: %s", helper.betika.phone)
             else:
-                logger.info("Betika Balance is too low: %s - for profile: %s", helper.betika.balance, helper.betika.phone)
-                
+                logger.info(
+                    "Betika Balance too low: %s - profile: %s",
+                    helper.betika.balance, helper.betika.phone
+                )
+        
         except Exception as e:
             logger.error(e)
-            
+
+
+    def _calc_total_odd(self, matches: list) -> float:
+        """Multiply all odds together to get combined slip odd."""
+        total = 1.0
+        for match in matches:
+            try:
+                total *= float(match.get("odd", 1.0))
+            except (ValueError, TypeError):
+                pass
+        return round(total, 2)
+
+
+    def _group_by_min_odd(self, matches: list, min_total_odd: float) -> list[list]:
+        """
+        Greedily group matches into slips where combined odd >= min_total_odd.
+        
+        Strategy:
+        - Walk through matches accumulating odds
+        - When total odd crosses min_total_odd, close the slip and start a new one
+        - Discard any trailing slip that didn't reach min_total_odd
+        """
+        grouped = []
+        current_slip = []
+        current_odd = 1.0
+
+        for match in matches:
+            try:
+                odd = float(match.get("odd", 1.0))
+            except (ValueError, TypeError):
+                odd = 1.0
+
+            current_slip.append(match)
+            current_odd *= odd
+
+            if current_odd >= min_total_odd:
+                grouped.append(current_slip)
+                logger.info(
+                    "Slip closed: %d matches, total odd=%.2f",
+                    len(current_slip), round(current_odd, 2)
+                )
+                # Reset for next slip
+                current_slip = []
+                current_odd = 1.0
+
+        # Trailing matches that didn't reach min_total_odd — discard
+        if current_slip:
+            logger.info(
+                "Discarded %d matches (total odd=%.2f < min=%.2f)",
+                len(current_slip), round(current_odd, 2), min_total_odd
+            )
+
+        return grouped
+                
                     
     def __call__(self):
         # Use ThreadPoolExecutor to spawn a thread for each profile
         with concurrent.futures.ThreadPoolExecutor() as executor:
             threads = [
-                executor.submit(self.bet, profile, 6) 
+                executor.submit(self.bet, profile, 5) 
                 for profile in self.db.get_active_profiles()
             ]
 
