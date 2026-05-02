@@ -5,7 +5,6 @@ import logging
 from utils.betika import Betika
 from utils.db import Db
 
-
 logger = logging.getLogger(__name__)
 
 class Withdraw():
@@ -18,15 +17,20 @@ class Withdraw():
             phone = profile[0]
             password = profile[1]
             self.betika.login(phone, password)
-            amount = min(int(self.betika.balance/3), 300000) 
             
-            if amount >= 50:
-                logger.info("Requesting withdraw phone=%s, amount=%s", phone, amount)
-                amount = min(int(self.betika.balance/3), 300000) 
+            if self.betika.balance < 1000:
+                return
+
+            tier = int(self.balance // 1000)
+            amount = tier * 100
+
+            # safety cap: never drain system
+            max_allowed = self.betika.balance * 0.4
+            amount = min(amount, max_allowed, 300000)
             
-                if amount==300000:
-                    self.withdraw(profile)
-                
+            logger.info("Requesting withdraw phone=%s, amount=%s", phone, amount)
+
+            self.betika..withdraw(amount)                
                 
         except Exception as e:
             logger.error(e)

@@ -89,6 +89,19 @@ if __name__ == "__main__":
         misfire_grace_time=60,  # 1min grace
         coalesce=True
     )
+        
+    scheduler.add_job(
+        func=withdraw_task,
+        trigger=CronTrigger(
+            hour="1",   # At 1am daily
+            minute="0", 
+            second="0"
+        ),
+        id="withdraw_task",
+        replace_existing=True,
+        misfire_grace_time=60,  # 1min grace
+        coalesce=True
+    )
                     
     scheduler.start()
     
