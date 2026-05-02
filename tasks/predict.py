@@ -14,7 +14,8 @@ from utils.one_signal import OneSignal
 from utils.league_config import (
     get_league_tier, 
     BLACKLISTED_LEAGUES, 
-    BET_TYPE_CONFIG
+    BET_TYPE_CONFIG,
+    is_blacklisted
 )
 
 logger = logging.getLogger(__name__)
@@ -73,9 +74,10 @@ class Predict:
         if not markets:
             logger.warning("No markets found for: %s", parent_match_id)
             return None, None
-
-        # Get league-specific thresholds for prompt context
-        tier_config = get_league_tier(league)
+        
+        league = meta.get('category', '')
+        competition = meta.get('competition_name', '')
+        tier_config = get_league_tier(league, competition)
 
         def calc_prob(odd_value):
             try:
@@ -208,7 +210,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
     #  VALIDATION — now league + bet-type aware                           #
     # ------------------------------------------------------------------ #
 
-    def validate_match(self, match: dict, league: str) -> dict | None:
+    def validate_match(self, match: dict, league: str, competition: str = "") -> dict | None:
         if not match:
             return None
 
@@ -217,36 +219,27 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         sub_type_id = int(match.get("sub_type_id", 0))
         bet_pick = match.get("bet_pick", "").lower()
 
-        # --- League tier limits ---
-        tier = get_league_tier(league)
+        tier = get_league_tier(league, competition)
 
-        # --- Bet-type specific limits ---
+        logger.info(
+            "Tier [%s] → %s | min_prob=%d odd=[%.2f-%.2f]",
+            league, tier['tier'], tier['min_prob'],
+            tier['min_odd'], tier['max_odd']
+        )
+
         type_cfg = BET_TYPE_CONFIG.get(sub_type_id, {})
         if sub_type_id == 18:
-            # Match to line-specific config
             line_key = next(
                 (k for k in type_cfg if k in bet_pick.replace(" ", "_")),
                 None
             )
             type_cfg = type_cfg.get(line_key, {}) if line_key else {}
 
-        min_prob = max(
-            tier.get("min_prob", self.min_prob),
-            type_cfg.get("min_prob", self.min_prob)
-        )
-        min_odd = max(
-            tier.get("min_odd", self.min_odd),
-            type_cfg.get("min_odd", self.min_odd)
-        )
-        max_odd = min(
-            tier.get("max_odd", self.max_odd),
-            type_cfg.get("max_odd", self.max_odd)
-        )
+        min_prob = max(tier.get("min_prob", self.min_prob), type_cfg.get("min_prob", self.min_prob))
+        min_odd  = max(tier.get("min_odd",  self.min_odd),  type_cfg.get("min_odd",  self.min_odd))
+        max_odd  = min(tier.get("max_odd",  self.max_odd),  type_cfg.get("max_odd",  self.max_odd))
 
-        passes = (
-            min_odd <= odd <= max_odd
-            and prob >= min_prob
-        )
+        passes = min_odd <= odd <= max_odd and prob >= min_prob
 
         if not passes:
             logger.info(
@@ -354,17 +347,33 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                     "start_time": datetime.strptime(
                         event.get('start_time'), '%Y-%m-%d %H:%M:%S'
                     ),
-                    "parent_match_id": int(event.get('parent_match_id'))
+                    "parent_match_id": int(event.get('parent_match_id')),
+                    # ← grab league info from event directly
+                    "category": event.get('category', ''),
+                    "competition_name": event.get('competition_name', ''),
                 }
                 for event in events
             )
 
         sorted_matches = sorted(matches, key=lambda m: m['start_time'])
-        return [
-            m['parent_match_id']
-            for m in sorted_matches
-            if last_prediction is None or m['start_time'] >= last_prediction
-        ]
+
+        filtered = []
+        skipped = 0
+        for m in sorted_matches:
+            if last_prediction and m['start_time'] < last_prediction:
+                continue
+            # ← blacklist check here before any Gemini/Betika detail call
+            if is_blacklisted(m['category'], m['competition_name']):
+                logger.info(
+                    "Skipping blacklisted event: [%s] %s",
+                    m['category'], m['competition_name']
+                )
+                skipped += 1
+                continue
+            filtered.append(m['parent_match_id'])
+
+        logger.info("Filtered out %d blacklisted matches early", skipped)
+        return filtered
 
     # ------------------------------------------------------------------ #
     #  MAIN                                                                #

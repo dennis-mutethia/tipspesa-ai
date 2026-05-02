@@ -12,4 +12,4 @@ logging.basicConfig(
 )
 
 if __name__ == "__main__":
-    Autobet()()
+    Predict()()

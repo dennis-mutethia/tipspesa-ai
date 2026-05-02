@@ -53,7 +53,7 @@ class Db:
                 'kickoff': m['start_time'],
                 'home_team': m['home_team'].replace("'", "''"),
                 'away_team': m['away_team'].replace("'", "''"),
-                'league': m['category'].replace("'", "''"),
+                'league': f'{m['category'].replace("'", "''")} - {m['competition_name'].replace("'", "''")}',
                 'prediction': m['prediction'],
                 'odd': m['odd'],
                 'overall_prob': m['overall_prob'],
