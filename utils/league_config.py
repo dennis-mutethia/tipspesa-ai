@@ -104,15 +104,18 @@ BET_TYPE_CONFIG = {
         "min_odd": 1.15,
         "max_odd": 1.75,
     },
-    18: {  # TOTAL — split bys line
+    18: {  # TOTAL — split by line
         "over_0.5": {"min_prob": 85, "min_odd": 1.03, "max_odd": 1.15},
         "over_1.5": {"min_prob": 82, "min_odd": 1.15, "max_odd": 1.35},
-        "over_2.5": {"min_prob": 80, "min_odd": 1.25, "max_odd": 1.55},
-        "over_3.5":  {"min_prob": 80, "min_odd": 1.25, "max_odd": 1.55},
-        "under_2.5": {"min_prob": 80, "min_odd": 1.25, "max_odd": 1.55},
-        "under_3.5": {"min_prob": 80, "min_odd": 1.25, "max_odd": 1.55},
+        
+        "over_2.5": {"min_prob": 80, "min_odd": 1.20, "max_odd": 1.45},        
+        "over_3.5":  {"min_prob": 80, "min_odd": 1.20, "max_odd": 1.45},
+        
+        "under_2.5": {"min_prob": 85, "min_odd": 1.15, "max_odd": 1.35},        
+        "under_3.5": {"min_prob": 85, "min_odd": 1.15, "max_odd": 1.35},
+        
         "under_4.5": {"min_prob": 82, "min_odd": 1.15, "max_odd": 1.35},
-        "under_5.5": {"min_prob": 85, "min_odd": 1.15, "max_odd": 1.35},
+        "under_5.5": {"min_prob": 85, "min_odd": 1.15, "max_odd": 1.35}
     },
     29: {  # BTTS
         "min_prob": 80,
