@@ -100,21 +100,22 @@ def get_league_tier(league: str, competition: str = "") -> dict:
 
 BET_TYPE_CONFIG = {
     1: {   # 1X2
-        "min_prob": 78,
+        "min_prob": 80,
         "min_odd": 1.15,
         "max_odd": 1.75,
     },
     18: {  # TOTAL — split bys line
-        "over_0.5": {"min_prob": 89, "min_odd": 1.03, "max_odd": 1.15},
+        "over_0.5": {"min_prob": 85, "min_odd": 1.03, "max_odd": 1.15},
         "over_1.5": {"min_prob": 82, "min_odd": 1.15, "max_odd": 1.35},
-        "over_2.5": {"min_prob": 78, "min_odd": 1.25, "max_odd": 1.55},
-        "over_3.5":  {"min_prob": 75, "min_odd": 1.40, "max_odd": 1.80},
-        "under_3.5": {"min_prob": 75, "min_odd": 1.25, "max_odd": 1.55},
+        "over_2.5": {"min_prob": 80, "min_odd": 1.25, "max_odd": 1.55},
+        "over_3.5":  {"min_prob": 80, "min_odd": 1.25, "max_odd": 1.55},
+        "under_2.5": {"min_prob": 80, "min_odd": 1.25, "max_odd": 1.55},
+        "under_3.5": {"min_prob": 80, "min_odd": 1.25, "max_odd": 1.55},
         "under_4.5": {"min_prob": 82, "min_odd": 1.15, "max_odd": 1.35},
-        "under_5.5": {"min_prob": 82, "min_odd": 1.15, "max_odd": 1.35},
+        "under_5.5": {"min_prob": 85, "min_odd": 1.15, "max_odd": 1.35},
     },
     29: {  # BTTS
-        "min_prob": 78,
+        "min_prob": 80,
         "min_odd": 1.30,
         "max_odd": 1.60,
     },
