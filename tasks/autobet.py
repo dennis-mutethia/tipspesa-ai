@@ -41,9 +41,11 @@ class Autobet:
     def bet(self, profile, min_total_odd=3.0):
         try:
             helper = Helper(phone=profile[0], password=profile[1])
-            max_stake = min(profile[2], helper.betika.balance)
             
-            if helper.betika.balance >= 0:
+            #max_stake = min(profile[2], helper.betika.balance)
+            max_stake = helper.betika.balance / 2
+            
+            if max_stake >= 0:
                 unplaced_matches = self.db.fetch_unplaced_matches(helper.betika.profile_id)
                 
                 available_matches = []
@@ -53,6 +55,11 @@ class Autobet:
                         available_matches.append(match)
                 
                 if available_matches:
+                    available_matches.sort(
+                        key=lambda x: float(x.get("odd", 1.0)), 
+                        reverse=True
+                    )
+                    
                     # ── Group matches into slips where total odd > min_total_odd ──
                     grouped_matches = self._group_by_min_odd(available_matches, min_total_odd)
                     
@@ -141,7 +148,7 @@ class Autobet:
         # Use ThreadPoolExecutor to spawn a thread for each profile
         with concurrent.futures.ThreadPoolExecutor() as executor:
             threads = [
-                executor.submit(self.bet, profile, 3) 
+                executor.submit(self.bet, profile, min_total_odd=2) 
                 for profile in self.db.get_active_profiles()
             ]
 
