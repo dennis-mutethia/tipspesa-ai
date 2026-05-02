@@ -127,6 +127,7 @@ class Helper():
                 code = self.betika.place_bet(betslips, total_odd, stake)
                 if code:
                     self.db.add_bet_slip(self.betika.profile_id, betslips, code)
+                    self.db.update_stake(self.betika.profile_id)
                 
             else:
                 logger.warning("No Betslips Generated")

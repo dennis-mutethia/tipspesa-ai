@@ -184,6 +184,21 @@ class Db:
         except SQLAlchemyError as e:
             logger.error("Error adding bet slips: %s", e)
 
+    def update_stake(self, profile_id: str) -> None:
+        query = text("""
+            UPDATE profiles
+            SET stake = stake*1.5
+            WHERE profile_id = :profile_id 
+        """)
+
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(query, {
+                    'profile_id': profile_id
+                })
+        except SQLAlchemyError as e:
+            logger.error("Error updating stake: %s", e)
+
     def update_match_results(self, match_id: str, home_results: int, away_results: int, status: str) -> None:
         query = text("""
             UPDATE matches
@@ -206,7 +221,7 @@ class Db:
 
     def get_active_profiles(self) -> List[tuple]:
         query = text("""
-            SELECT phone, password
+            SELECT phone, password, stake
             FROM profiles
             WHERE is_active IS TRUE
         """)

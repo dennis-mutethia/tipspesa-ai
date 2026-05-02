@@ -41,6 +41,7 @@ class Autobet:
     def bet(self, profile, min_total_odd=3.0):
         try:
             helper = Helper(phone=profile[0], password=profile[1])
+            max_stake = min(profile[2], helper.betika.balance)
             
             if helper.betika.balance >= 0:
                 unplaced_matches = self.db.fetch_unplaced_matches(helper.betika.profile_id)
@@ -56,8 +57,7 @@ class Autobet:
                     grouped_matches = self._group_by_min_odd(available_matches, min_total_odd)
                     
                     if grouped_matches:
-                        usable_balance = helper.betika.balance / 2
-                        stake = int(usable_balance / len(grouped_matches))
+                        stake = int(max_stake / len(grouped_matches))
                         
                         for matches in grouped_matches:
                             total_odd = self._calc_total_odd(matches)

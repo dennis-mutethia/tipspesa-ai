@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   phone TEXT PRIMARY KEY,
   password TEXT
   is_active BOOLEAN DEFAULT 'TRUE'
+  stake DOUBLE PRECISION,
 );
 
 -- Table structure for table betslips

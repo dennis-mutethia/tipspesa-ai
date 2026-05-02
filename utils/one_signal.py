@@ -44,7 +44,8 @@ class OneSignal():
             response = requests.post(
                 url,                 
                 headers=self.headers,
-                data=json.dumps(payload)
+                data=json.dumps(payload),
+                timeout=10
             )
             logger.info(response.json())
             return response.json()
