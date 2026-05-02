@@ -1,12 +1,15 @@
 # predict.py
 
 from datetime import datetime
+import math
 import os
 import json
 import logging
+import random
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dotenv import load_dotenv
-
+    
 from utils.betika import Betika
 from utils.db import Db
 from utils.gemini import Gemini
@@ -24,8 +27,8 @@ logger = logging.getLogger(__name__)
 class Predict:
     def __init__(self):
         load_dotenv()
+        self.api_keys = os.getenv("GEMINI_API_KEYS").split(",")
         self.betika = Betika()
-        self.gemini = Gemini()
         self.db = Db()
 
         # Global fallback limits (overridden by league tier)
@@ -305,7 +308,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
     #  PREDICT SINGLE MATCH                                                #
     # ------------------------------------------------------------------ #
 
-    def predict_match(self, parent_match_id: int) -> dict | None:
+    def predict_match(self, parent_match_id: int, gemini: Gemini) -> dict | None:
         predicted_match = None
         try:
             prompt, meta = self.prepare_prompt(parent_match_id)
@@ -314,7 +317,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                 return None
 
             logger.info("Predicting match %s — invoking AI...", parent_match_id)
-            response, model = self.gemini.get_response(prompt)
+            response, model = gemini.get_response(prompt)
 
             if response and '```json' in response:
                 predicted_match = self.normalize_response(response, meta)
@@ -326,7 +329,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                     )
                     logger.info("Predicted: %s", predicted_match)
 
-            time.sleep(30)
+                time.sleep(30)
 
         except Exception as e:
             logger.error("predict_match error [%s]: %s", parent_match_id, e)
@@ -376,38 +379,97 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         logger.info("Filtered out %d blacklisted matches early", skipped)
         return filtered
 
+    def chunk_list(self, lst, n):
+        """Split list into n roughly equal chunks."""
+        size = math.ceil(len(lst) / n)
+        return [lst[i:i + size] for i in range(0, len(lst), size)]
+
+    def predict_batch(self, match_ids, api_key):
+        """Process a batch of match IDs using a specific API key."""
+        gemini = Gemini(api_key)
+        
+        count = 0        
+        for match_id in match_ids:
+            if not gemini.models:
+                continue  
+            
+            result = self.predict_match(match_id, gemini=gemini)
+            if result:
+                count += 1
+                
+        return count
+    
     # ------------------------------------------------------------------ #
     #  MAIN                                                                #
     # ------------------------------------------------------------------ #
 
     def __call__(self):
         predictions = 0
+
         try:
             last_prediction = None
             upcoming_ids = self.get_upcoming_match_ids(live=False, last_prediction=last_prediction)
             predicted_ids = self.db.fetch_predicted_match_ids()
             new_ids = [i for i in upcoming_ids if i not in predicted_ids]
+            random.shuffle(new_ids)  # shuffle in-place before chunking
 
             logger.info("Found %d unpredicted matches", len(new_ids))
 
-            for match_id in new_ids:
-                if not self.gemini.clients:
-                    logger.warning("No Gemini clients left — stopping")
-                    break
+            if not new_ids:
+                return
 
-                result = self.predict_match(match_id)
-                if result:                    
-                    predictions += 1
+            # Chunk IDs into equal parts — one chunk per API key
+            chunks = self.chunk_list(new_ids, len(self.api_keys))
+            logger.info("Split into %d chunks for %d API keys", len(chunks), len(self.api_keys))
+
+            with ThreadPoolExecutor(max_workers=len(self.api_keys)) as executor:
+                futures = {
+                    executor.submit(self.predict_batch, chunk, api_key): api_key
+                    for chunk, api_key in zip(chunks, self.api_keys)
+                }
+
+                for future in as_completed(futures):
+                    api_key = futures[future]
+                    try:
+                        count = future.result()
+                        predictions += count
+                        logger.info("API key ...%s completed %d predictions", api_key[-4:], count)
+                    except Exception as e:
+                        logger.error("Batch failed for key ...%s: %s", api_key[-4:], e)
+
+            logger.info("Total predictions made: %d", predictions)
 
         except Exception as e:
             logger.error("Main loop error: %s", e)
+            
+            
+            
+        
+    # def __call__(self):
+    #     predictions = 0
+    #     self.api_keys = os.getenv("GEMINI_API_KEYS").split(",")
+    #     try:
+    #         last_prediction = None
+    #         upcoming_ids = self.get_upcoming_match_ids(live=False, last_prediction=last_prediction)
+    #         predicted_ids = self.db.fetch_predicted_match_ids()
+    #         new_ids = [i for i in upcoming_ids if i not in predicted_ids]
 
-        if predictions > 0:
-            logger.info("Sending push notification for %d predictions", predictions)
-            OneSignal().send_push_notification(
-                heading="🔥 New Predictions Just Dropped! 🔥",
-                message=f"{predictions} New Predictions posted! Open App & Refresh!",
-                image="https://tipspesa.vercel.app/static/puh-notification-image.JPG"
-            )
-        else:
-            logger.warning("No matches predicted this run")
+    #         logger.info("Found %d unpredicted matches", len(new_ids))
+
+    #         for match_id in new_ids:
+    #             result = self.predict_match(match_id)
+    #             if result:                    
+    #                 predictions += 1
+
+    #     except Exception as e:
+    #         logger.error("Main loop error: %s", e)
+
+    #     if predictions > 0:
+    #         logger.info("Sending push notification for %d predictions", predictions)
+    #         OneSignal().send_push_notification(
+    #             heading="🔥 New Predictions Just Dropped! 🔥",
+    #             message=f"{predictions} New Predictions posted! Open App & Refresh!",
+    #             image="https://tipspesa.vercel.app/static/puh-notification-image.JPG"
+    #         )
+    #     else:
+    #         logger.warning("No matches predicted this run")
