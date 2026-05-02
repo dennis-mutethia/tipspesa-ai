@@ -184,16 +184,17 @@ class Db:
         except SQLAlchemyError as e:
             logger.error("Error adding bet slips: %s", e)
 
-    def update_stake(self, profile_id: str) -> None:
+    def update_stake(self, profile_id: str, stake: float) -> None:
         query = text("""
             UPDATE profiles
-            SET stake = stake*1.5
+            SET stake = :stake
             WHERE profile_id = :profile_id 
         """)
 
         try:
             with self.engine.begin() as conn:
                 conn.execute(query, {
+                    'stake': stake*1.5,
                     'profile_id': profile_id
                 })
         except SQLAlchemyError as e:

@@ -65,7 +65,7 @@ class Autobet:
                                 "Placing bet slip: %d matches | total odd=%.2f | stake=%d",
                                 len(matches), total_odd, max(1, stake)
                             )
-                            helper.auto_bet(matches, max(1, stake))
+                            helper.auto_bet(matches, max(1, stake), max(1, max_stake))
                             time.sleep(2)
                     else:
                         logger.info(
