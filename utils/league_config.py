@@ -109,7 +109,7 @@ BET_TYPE_CONFIG = {
         "over_1.5": {"min_prob": 82, "min_odd": 1.15, "max_odd": 1.35},
         "over_2.5": {"min_prob": 78, "min_odd": 1.25, "max_odd": 1.55},
         "over_3.5":  {"min_prob": 75, "min_odd": 1.40, "max_odd": 1.80},
-        "under_3.5": {"min_prob": 75, "min_odd": 1.40, "max_odd": 1.80},
+        "under_3.5": {"min_prob": 75, "min_odd": 1.25, "max_odd": 1.55},
         "under_4.5": {"min_prob": 82, "min_odd": 1.15, "max_odd": 1.35},
         "under_5.5": {"min_prob": 82, "min_odd": 1.15, "max_odd": 1.35},
     },

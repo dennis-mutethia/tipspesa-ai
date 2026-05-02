@@ -324,6 +324,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                     self.db.update_source_model(
                         parent_match_id, model, predicted_match["start_time"]
                     )
+                    logger.info("Predicted: %s", predicted_match)
 
             time.sleep(30)
 
@@ -395,8 +396,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                     break
 
                 result = self.predict_match(match_id)
-                if result:
-                    logger.info("Predicted: %s", result)
+                if result:                    
                     predictions += 1
 
         except Exception as e:

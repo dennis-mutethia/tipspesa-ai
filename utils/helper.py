@@ -108,15 +108,15 @@ class Helper():
             total_odd = 1
             
             for match in matches:  
-                if not any(betslip["parent_match_id"] == match.get("parent_match_id") for betslip in betslips):
+                if not any(betslip["parent_match_id"] == match.parent_match_id for betslip in betslips):
                     betslip = {
-                        "sub_type_id": match.get("sub_type_id"),
-                        "bet_pick": match.get("bet_pick"),
-                        "odd_value": match.get("odd"),
-                        "outcome_id": match.get("outcome_id"),
+                        "sub_type_id": match.sub_type_id,
+                        "bet_pick": match.bet_pick,
+                        "odd_value": match.odd,
+                        "outcome_id": match.outcome_id,
                         "sport_id": 14,
-                        "special_bet_value": match.get("special_bet_value"),
-                        "parent_match_id": match.get("parent_match_id"),
+                        "special_bet_value": match.special_bet_value,
+                        "parent_match_id": match.parent_match_id,
                         "bet_type": 7
                     }
                     betslips.append(betslip)

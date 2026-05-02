@@ -1,8 +1,8 @@
 import logging
 import os
-import uuid
 from typing import List, Dict, Any, Set, Optional
 from datetime import datetime
+from types import SimpleNamespace
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
@@ -93,11 +93,24 @@ class Db:
             logger.error("Error fetching matches: %s", e)
             return []
 
-    def fetch_unplaced_matches(self, profile_id: str) -> List[Dict[str, Any]]:
+    from types import SimpleNamespace
+
+    def fetch_unplaced_matches(self, profile_id: str) -> list[SimpleNamespace]:
         query = text("""
             WITH m AS (
-                SELECT kickoff, home_team, away_team, odd, parent_match_id,
-                       sub_type_id, bet_pick, special_bet_value, outcome_id
+                SELECT 
+                    match_id,
+                    kickoff,
+                    home_team,
+                    away_team,
+                    odd,
+                    parent_match_id,
+                    sub_type_id,
+                    bet_pick,
+                    special_bet_value,
+                    outcome_id,
+                    overall_prob,
+                    league
                 FROM matches
                 WHERE kickoff > CURRENT_TIMESTAMP
             ),
@@ -108,31 +121,46 @@ class Db:
             )
             SELECT m.*
             FROM m
-            WHERE m.parent_match_id NOT IN (SELECT parent_match_id FROM placed WHERE parent_match_id IS NOT NULL)
+            WHERE m.parent_match_id NOT IN (
+                SELECT parent_match_id FROM placed 
+                WHERE parent_match_id IS NOT NULL
+            )
             ORDER BY kickoff
         """)
 
         try:
             with self.engine.connect() as conn:
                 result = conn.execute(query, {'profile_id': profile_id})
-                matches = []
-                for row in result:
-                    matches.append({
-                        'start_time': row[0],
-                        'home_team': row[1],
-                        'away_team': row[2],
-                        'odd': row[3],
-                        'parent_match_id': row[4],
-                        'sub_type_id': row[5],
-                        'bet_pick': row[6],
-                        'special_bet_value': row[7],
-                        'outcome_id': row[8]
-                    })
-                return matches
-        except SQLAlchemyError as e:
-            logger.error("Error fetching unplaced matches: %s", e)
-            return []
+                matches = [
+                    SimpleNamespace(
+                        match_id          = row[0],
+                        kickoff           = row[1],
+                        start_time        = row[1],   # alias — same field
+                        home_team         = row[2],
+                        away_team         = row[3],
+                        odd               = float(row[4]),
+                        parent_match_id   = row[5],
+                        sub_type_id       = row[6],
+                        bet_pick          = row[7],
+                        special_bet_value = row[8],
+                        outcome_id        = row[9],
+                        overall_prob      = int(row[10]),
+                        league            = row[11] or "",
+                    )
+                    for row in result
+                ]
 
+                logger.info(
+                    "Fetched %d unplaced matches for profile %s",
+                    len(matches), profile_id
+                )
+                return matches
+
+        except SQLAlchemyError as e:
+            logger.error("Error fetching unplaced matches for %s: %s", profile_id, e)
+            return []
+    
+    
     def fetch_predicted_match_ids(self) -> Set[str]:
         query = text("""
             SELECT match_id
