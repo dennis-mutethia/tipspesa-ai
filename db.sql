@@ -144,3 +144,28 @@ CREATE TABLE IF NOT EXISTS events (
 	category TEXT,
 	sport TEXT
 );
+
+
+-- View league_performance
+CREATE OR REPLACE VIEW league_performance AS
+SELECT 
+    league,
+    sub_type_id,
+    bet_pick,
+    COUNT(*)  AS total,
+    SUM(
+        CASE WHEN status = 'WON' THEN 1 
+        ELSE 0 END
+    )  AS wins,
+    ROUND(
+        100.0 * SUM(
+            CASE WHEN status = 'WON' THEN 1 
+            ELSE 0 END
+        ) / COUNT(*), 1
+    ) AS win_rate,
+    AVG(odd) AS avg_odd
+FROM matches
+WHERE status IN ('WON', 'LOST')
+GROUP BY league, sub_type_id, bet_pick
+HAVING COUNT(*) >= 3  -- minimum sample size
+ORDER BY win_rate ASC;

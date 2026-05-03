@@ -1,3 +1,5 @@
+# tasks/results.py
+
 import concurrent.futures
 import logging
 import time
@@ -37,6 +39,7 @@ _OU_THRESHOLDS = {
     "over 1.5":  ("over",  1.5),
     "over 2.5":  ("over",  2.5),
     "over 3.5":  ("over",  3.5),
+    "under 2.5": ("under", 2.5),
     "under 3.5": ("under", 3.5),
     "under 4.5": ("under", 4.5),
     "under 5.5": ("under", 5.5),
@@ -184,8 +187,8 @@ class Results:
             )
 
             # Push notification — only once when a match transitions to WON
-            if status == "WON" and match.status != "WON":
-                self._notify_won(match, home, away)
+            # if status == "WON" and match.status != "WON":
+            #     self._notify_won(match, home, away)
 
             return match.match_id, home, away, status
 

@@ -1,4 +1,4 @@
-# predict.py
+# tasks/predict.py
 
 from datetime import datetime
 import math
@@ -13,7 +13,8 @@ from dotenv import load_dotenv
 from utils.betika import Betika
 from utils.db import Db
 from utils.gemini import Gemini
-from utils.one_signal import OneSignal
+from utils.performance_tracker import PerformanceTracker, get_region
+
 from utils.league_config import (
     get_league_tier, 
     BLACKLISTED_LEAGUES, 
@@ -23,18 +24,17 @@ from utils.league_config import (
 
 logger = logging.getLogger(__name__)
 
+MIN_PROB = int(os.getenv('MIN_PROB', '80'))
+MIN_ODD = float(os.getenv('MIN_ODD', '1.15'))
+MAX_ODD = float(os.getenv('MAX_ODD', '1.75'))
+GEMINI_API_KEYS = os.getenv("GEMINI_API_KEYS").split(",")
 
 class Predict:
     def __init__(self):
-        load_dotenv()
-        self.api_keys = os.getenv("GEMINI_API_KEYS").split(",")
+        load_dotenv()        
         self.betika = Betika()
-        self.db = Db()
-
-        # Global fallback limits (overridden by league tier)
-        self.min_prob = int(os.getenv('MIN_PROB', '75'))
-        self.min_odd = float(os.getenv('MIN_ODD', '1.15'))
-        self.max_odd = float(os.getenv('MAX_ODD', '1.75'))
+        self.db = Db()        
+        self.dynamic_cfg = PerformanceTracker().generate_dynamic_config()
 
     # ------------------------------------------------------------------ #
     #  PROMPT                                                              #
@@ -210,47 +210,94 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         return prompt.strip(), meta
 
     # ------------------------------------------------------------------ #
-    #  VALIDATION — now league + bet-type aware                           #
+    #  VALIDATE — extended with learned config                              #
     # ------------------------------------------------------------------ #
 
     def validate_match(self, match: dict, league: str, competition: str = "") -> dict | None:
         if not match:
             return None
 
-        odd = float(match.get("odd", 0))
-        prob = int(match.get("overall_prob", 0))
+        odd         = float(match.get("odd", 0))
+        prob        = int(match.get("overall_prob", 0))
         sub_type_id = int(match.get("sub_type_id", 0))
-        bet_pick = match.get("bet_pick", "").lower()
+        bet_pick    = match.get("bet_pick", "")
+        start_time  = match.get("start_time", "")
 
+        # ── 1. Learned auto-blacklist ─────────────────────────────────
+        for pattern in self.dynamic_cfg["auto_blacklisted"]:
+            if pattern.lower() in league.lower():
+                logger.info(
+                    "Skipped (learned blacklist) [%s] pattern='%s'",
+                    league, pattern
+                )
+                return None
+
+        # ── 2. Learned min_prob boost ─────────────────────────────────
+        boost_key = f"{league}|{bet_pick}"
+        boosted   = self.dynamic_cfg["boosted_min_prob"].get(boost_key)
+        if boosted and prob < boosted:
+            logger.info(
+                "Rejected (learned boost) [%s] prob=%d < boosted=%d",
+                boost_key, prob, boosted
+            )
+            return None
+
+        # ── 3. Learned bad hour filter ────────────────────────────────
+        if start_time:
+            try:
+                dt   = datetime.strptime(start_time, "%Y-%m-%d %H:%M:%S") \
+                       if isinstance(start_time, str) else start_time
+                hour = dt.hour
+                for bad in self.dynamic_cfg["bad_hours"]:
+                    if (bad["hour"] == hour
+                            and bad["bet_pick"].upper() == bet_pick.upper()):
+                        logger.info(
+                            "Skipped (bad hour) %02d:00 EAT | pick=%s | "
+                            "historical win_rate=%.1f%%",
+                            hour, bet_pick, bad["win_rate"]
+                        )
+                        return None
+            except Exception:
+                pass
+
+        # ── 4. Standard tier + bet-type validation (unchanged) ────────
         tier = get_league_tier(league, competition)
-
         logger.info(
             "Tier [%s] → %s | min_prob=%d odd=[%.2f-%.2f]",
-            league, tier['tier'], tier['min_prob'],
-            tier['min_odd'], tier['max_odd']
+            league, tier["tier"], tier["min_prob"],
+            tier["min_odd"], tier["max_odd"]
         )
 
         type_cfg = BET_TYPE_CONFIG.get(sub_type_id, {})
         if sub_type_id == 18:
             line_key = next(
-                (k for k in type_cfg if k in bet_pick.replace(" ", "_")),
+                (k for k in type_cfg if k in bet_pick.lower().replace(" ", "_")),
                 None
             )
             type_cfg = type_cfg.get(line_key, {}) if line_key else {}
 
-        min_prob = max(tier.get("min_prob", self.min_prob), type_cfg.get("min_prob", self.min_prob))
-        min_odd  = max(tier.get("min_odd",  self.min_odd),  type_cfg.get("min_odd",  self.min_odd))
-        max_odd  = min(tier.get("max_odd",  self.max_odd),  type_cfg.get("max_odd",  self.max_odd))
+        min_prob = max(
+            tier.get("min_prob", MIN_PROB),
+            type_cfg.get("min_prob", MIN_PROB)
+        )
+        min_odd = max(
+            tier.get("min_odd", MIN_ODD),
+            type_cfg.get("min_odd", MIN_ODD)
+        )
+        max_odd = min(
+            tier.get("max_odd", MAX_ODD),
+            type_cfg.get("max_odd", MAX_ODD)
+        )
 
         passes = min_odd <= odd <= max_odd and prob >= min_prob
-
         if not passes:
             logger.info(
-                "Rejected [%s] odd=%.2f prob=%d | limits: prob>=%d odd=[%.2f-%.2f]",
+                "Rejected [%s] odd=%.2f prob=%d | "
+                "limits: prob>=%d odd=[%.2f-%.2f]",
                 league, odd, prob, min_prob, min_odd, max_odd
             )
         return match if passes else None
-
+    
     # ------------------------------------------------------------------ #
     #  NORMALIZE                                                           #
     # ------------------------------------------------------------------ #
@@ -419,13 +466,13 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                 return
 
             # Chunk IDs into equal parts — one chunk per API key
-            chunks = self.chunk_list(new_ids, len(self.api_keys))
-            logger.info("Split into %d chunks for %d API keys", len(chunks), len(self.api_keys))
+            chunks = self.chunk_list(new_ids, len(GEMINI_API_KEYS))
+            logger.info("Split into %d chunks for %d API keys", len(chunks), len(GEMINI_API_KEYS))
 
-            with ThreadPoolExecutor(max_workers=len(self.api_keys)) as executor:
+            with ThreadPoolExecutor(max_workers=len(GEMINI_API_KEYS)) as executor:
                 futures = {
                     executor.submit(self.predict_batch, chunk, api_key): api_key
-                    for chunk, api_key in zip(chunks, self.api_keys)
+                    for chunk, api_key in zip(chunks, GEMINI_API_KEYS)
                 }
 
                 for future in as_completed(futures):
@@ -447,7 +494,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         
     # def __call__(self):
     #     predictions = 0
-    #     self.api_keys = os.getenv("GEMINI_API_KEYS").split(",")
+    #     GEMINI_API_KEYS = os.getenv("GEMINI_API_KEYS").split(",")
     #     try:
     #         last_prediction = None
     #         upcoming_ids = self.get_upcoming_match_ids(live=False, last_prediction=last_prediction)
