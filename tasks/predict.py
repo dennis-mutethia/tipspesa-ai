@@ -318,14 +318,16 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             prediction = str(match.get("prediction", "")).strip()
             
             # Normalize bet_pick
-            match["bet_pick"] = prediction.upper()
+            bet_pick = prediction[:prediction.index('[')].strip() if '[' in prediction else prediction
 
             # Fix special_bet_value
-            match["special_bet_value"] = f'total={match["bet_pick"].lower().replace("over", "").replace("under", "").strip()}' if sub_type_id == 18 else ""
+            special_bet_value = f'total={bet_pick.lower().replace("over", "").replace("under", "").strip()}' if sub_type_id == 18 else ""
 
             # Fix outcome_id
             home = meta.get("home_team", "").upper()
             away = meta.get("away_team", "").upper()
+            match["bet_pick"] = bet_pick.upper()
+            match["special_bet_value"] = special_bet_value.lower()
             pick = match["bet_pick"]
 
             match["outcome_id"] = (
