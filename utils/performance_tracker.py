@@ -49,7 +49,7 @@ class PerformanceTracker:
     # ── Time-region performance from matches table ────────────────────
     def get_poor_time_regions(
         self,
-        min_samples: int = 5,
+        min_samples: int = 3,
         max_win_rate: float = 60.0
     ) -> list[dict]:
         """
@@ -129,7 +129,7 @@ class PerformanceTracker:
                 )
 
         # Bad hour/region patterns
-        bad_hours = self.get_poor_time_regions(min_samples=5, max_win_rate=60.0)
+        bad_hours = self.get_poor_time_regions(min_samples=3, max_win_rate=60.0)
         for b in bad_hours:
             hour   = int(b["kickoff_hour"])
             region = get_region(hour)
