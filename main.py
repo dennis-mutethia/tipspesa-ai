@@ -80,7 +80,7 @@ if __name__ == "__main__":
     scheduler.add_job(
         func=predict_task,
         trigger=CronTrigger(
-            hour="2,4,6,8,10,12,14,16,18,20",   # Every 3 hours From 3am to 8pm   
+            hour="6,10,14,18",   # Every 4 hours From 6am to 6pm   
             minute="0", 
             second="0"
         ),
