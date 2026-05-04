@@ -112,25 +112,25 @@ BET_TYPE_CONFIG = {
     },
     18: {  # TOTAL
         # 100% win rate — keep strict, narrow odd range
-        "over_0.5":  {"min_prob": 88, "min_odd": 1.03, "max_odd": 1.15},
+        "over_0.5":  {"min_prob": 89, "min_odd": 1.03, "max_odd": 1.15},
 
         # 68.4% — worst performer, tighten hard
         # losses concentrated in: low odds + americas night + obscure leagues
         # bad_hours filter handles time, here we raise prob floor
-        "over_1.5":  {"min_prob": 85, "min_odd": 1.16, "max_odd": 1.35},
+        "over_1.5":  {"min_prob": 87, "min_odd": 1.16, "max_odd": 1.35},
         # ↑ raised min_prob 82→85, raised min_odd 1.15→1.16
         #   (cuts out the 1.15-1.16 marginal picks that kept losing)
 
         # 88.2% — performing great, slight tighten on min_prob
-        "over_2.5":  {"min_prob": 80, "min_odd": 1.20, "max_odd": 1.50},
+        "over_2.5":  {"min_prob": 85, "min_odd": 1.20, "max_odd": 1.50},
         # ↑ max_odd loosened 1.45→1.50 (more winning picks in 1.45-1.50 range)
 
         # No data yet — keep conservative
-        "over_3.5":  {"min_prob": 82, "min_odd": 1.25, "max_odd": 1.50},
+        "over_3.5":  {"min_prob": 83, "min_odd": 1.25, "max_odd": 1.50},
         # ↑ min_prob raised 80→82 (no samples, be cautious)
 
         # 75% — decent but losses exist, keep tight
-        "under_2.5": {"min_prob": 85, "min_odd": 1.15, "max_odd": 1.50},
+        "under_2.5": {"min_prob": 83, "min_odd": 1.15, "max_odd": 1.50},
         # ↑ max_odd raised 1.35→1.50 (winning picks averaged 1.38, were being blocked)
 
         # 100% — perfect, keep as-is
@@ -138,10 +138,10 @@ BET_TYPE_CONFIG = {
         # ↑ max_odd loosened 1.35→1.40 (give a little room)
 
         # 83% — good, keep
-        "under_4.5": {"min_prob": 82, "min_odd": 1.15, "max_odd": 1.35},
+        "under_4.5": {"min_prob": 87, "min_odd": 1.15, "max_odd": 1.35},
 
         # 100% — perfect, keep
-        "under_5.5": {"min_prob": 85, "min_odd": 1.15, "max_odd": 1.35},
+        "under_5.5": {"min_prob": 89, "min_odd": 1.15, "max_odd": 1.35},
     },
     29: {  # BTTS — 100% win rate, keep as-is
         "min_prob": 80,
