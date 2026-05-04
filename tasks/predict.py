@@ -328,8 +328,13 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             away = meta.get("away_team", "").upper()
             match["bet_pick"] = bet_pick.upper()
             match["special_bet_value"] = special_bet_value.lower()
+            
+            if match["bet_pick"].strip() == "OVER":                
+                match["bet_pick"] = "OVER 1.5" 
+                match["special_bet_value"] ="total=1.5" 
+                
             pick = match["bet_pick"]
-
+            
             match["outcome_id"] = (
                 1  if pick == home else
                 2  if pick == "DRAW" else

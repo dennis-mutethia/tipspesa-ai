@@ -79,71 +79,76 @@ class SmartAutobet:
         return kelly
 
     # =========================================================
-    # 4. OPTIMAL SLIP BUILDER (KNAPSACK + EV)
+    # 4. KICKOFF-ORDERED SLIP BUILDER
     # =========================================================
-    def build_optimal_slips(self, matches, min_odds=2.2, max_legs=4):
+    def build_kickoff_slips(self, matches, legs_per_slip=3):
         """
-        Greedy + knapsack-inspired optimizer:
-        - maximize EV
-        - ensure slip odds >= min_odds
+        Simple slip builder ordered by kickoff time:
+        - Sorts all matches by kickoff time ascending (earliest games first).
+        - Groups them into slips of `legs_per_slip` matches each.
+        - Skips any match whose market is unavailable (odd is None/0).
+
+        Args:
+            matches:       list of match objects with .kickoff, .odd, .match_id
+            legs_per_slip: number of legs per bet slip (configurable)
+
+        Returns:
+            list of slips, where each slip is a list of match objects
         """
         logger.info(
-            "Building optimal slips: %d matches | min_odds=%.2f | max_legs=%d",
-            len(matches), min_odds, max_legs
+            "Building kickoff-ordered slips: %d matches | legs_per_slip=%d",
+            len(matches), legs_per_slip
         )
 
-        matches = sorted(matches, key=lambda x: self.ev(x), reverse=True)
-        logger.debug(
-            "Matches sorted by EV: %s",
-            [(getattr(m, 'match_id', '?'), round(self.ev(m), 4)) for m in matches]
-        )
-
-        slips = []
-        used = set()
-
+        # Filter out matches with unavailable markets (no valid odd)
+        available = []
         for m in matches:
-            if m.match_id in used:
-                continue
-
-            best_slip = None
-            best_ev = -999
-
-            for r in range(2, max_legs + 1):
-                for combo in combinations(matches, r):
-                    if any(c.match_id in used for c in combo):
-                        continue
-
-                    total_odd = math.prod([c.odd for c in combo])
-                    if total_odd < min_odds:
-                        continue
-
-                    ev_score = sum([self.ev(c) for c in combo])
-
-                    if ev_score > best_ev:
-                        best_ev = ev_score
-                        best_slip = combo
-
-            if best_slip:
-                total_odd = math.prod([c.odd for c in best_slip])
-                logger.info(
-                    "Slip found: %d legs | total_odd=%.2f | EV=%.4f | matches=%s",
-                    len(best_slip),
-                    total_odd,
-                    best_ev,
-                    [getattr(c, 'match_id', '?') for c in best_slip]
-                )
-                slips.append(list(best_slip))
-                for c in best_slip:
-                    used.add(c.match_id)
-            else:
+            if not m.odd or m.odd <= 0:
                 logger.debug(
-                    "No valid slip found anchoring match %s",
-                    getattr(m, 'match_id', '?')
+                    "Market unavailable — skipping match %s (odd=%s)",
+                    getattr(m, 'match_id', '?'), m.odd
                 )
+                continue
+            available.append(m)
 
         logger.info(
-            "Slip builder complete: %d slips built from %d matches",
-            len(slips), len(matches)
+            "Market check: %d/%d matches have valid odds",
+            len(available), len(matches)
+        )
+
+        if not available:
+            logger.warning("No matches with available markets.")
+            return []
+
+        # Sort by kickoff time ascending (None kickoffs go to the end)
+        available.sort(key=lambda m: m.kickoff if m.kickoff else float('inf'))
+
+        logger.debug(
+            "Matches sorted by kickoff: %s",
+            [
+                (getattr(m, 'match_id', '?'), str(m.kickoff))
+                for m in available
+            ]
+        )
+
+        # Chunk into slips of `legs_per_slip`
+        slips = []
+        for i in range(0, len(available), legs_per_slip):
+            slip = available[i: i + legs_per_slip]
+            total_odd = math.prod([m.odd for m in slip])
+            logger.info(
+                "Slip %d: %d legs | total_odd=%.2f | kickoffs=%s | matches=%s",
+                len(slips) + 1,
+                len(slip),
+                total_odd,
+                [str(m.kickoff) for m in slip],
+                [getattr(m, 'match_id', '?') for m in slip]
+            )
+            slips.append(slip)
+
+        logger.info(
+            "Slip builder complete: %d slips built from %d available matches",
+            len(slips), len(available)
         )
         return slips
 
@@ -200,7 +205,12 @@ class SmartAutobet:
     # =========================================================
     # 6. MAIN BETTING ENGINE
     # =========================================================
-    def bet(self, profile):
+    def bet(self, profile, legs_per_slip=3):
+        """
+        Args:
+            profile:      (phone, password) tuple
+            legs_per_slip: number of legs per bet slip (default 3)
+        """
         phone = profile[0]
         try:
             logger.info("── Starting bet cycle for profile: %s ──", phone)
@@ -229,12 +239,12 @@ class SmartAutobet:
             # STEP 1: correlation filter (uncomment to enable)
             # matches = self.correlation_filter(matches)
 
-            # STEP 2: build optimal slips
-            slips = self.build_optimal_slips(matches, min_odds=2.2)
+            # STEP 2: build kickoff-ordered slips
+            slips = self.build_kickoff_slips(matches, legs_per_slip=legs_per_slip)
 
             if not slips:
                 logger.info(
-                    "No EV-positive slips found for profile: %s", phone
+                    "No valid slips found for profile: %s", phone
                 )
                 return
 
@@ -270,7 +280,11 @@ class SmartAutobet:
     # =========================================================
     # 7. EXECUTOR
     # =========================================================
-    def __call__(self):
+    def __call__(self, legs_per_slip=3):
+        """
+        Args:
+            legs_per_slip: number of legs per bet slip (default 3)
+        """
         try:
             profiles = self.db.get_active_profiles()
             if not profiles:
@@ -278,12 +292,13 @@ class SmartAutobet:
                 return
 
             logger.info(
-                "SmartAutobet starting — %d profiles", len(profiles)
+                "SmartAutobet starting — %d profiles | legs_per_slip=%d",
+                len(profiles), legs_per_slip
             )
 
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 futures = [
-                    executor.submit(self.bet, profile)
+                    executor.submit(self.bet, profile, legs_per_slip)
                     for profile in profiles
                 ]
                 concurrent.futures.wait(futures)
