@@ -32,10 +32,7 @@ def results_task():
 
 def predict_task():
     predict_instance = Predict()
-    predict_instance()  
-    
-    autobet_task() #autobet
-    
+    predict_instance()     
     
 def results_sofascore_task():
     results_sofascore_instance = ResultsSofascore()
@@ -80,11 +77,24 @@ if __name__ == "__main__":
     scheduler.add_job(
         func=predict_task,
         trigger=CronTrigger(
-            hour="6,10,14,18",   # Every 4 hours From 6am to 6pm   
+            hour="*/2",   # Every 4 hours From 6am to 6pm   
             minute="0", 
             second="0"
         ),
         id="predict_task",
+        replace_existing=True,
+        misfire_grace_time=60,  # 1min grace
+        coalesce=True
+    )
+     
+    scheduler.add_job(
+        func=autobet_task,
+        trigger=CronTrigger(
+            hour="*/2",  # Every 2 hours
+            minute="25",        #2 mins later - after predict
+            second="0"
+        ),
+        id="autobet_task",
         replace_existing=True,
         misfire_grace_time=60,  # 1min grace
         coalesce=True
@@ -102,7 +112,7 @@ if __name__ == "__main__":
         misfire_grace_time=60,  # 1min grace
         coalesce=True
     )
-                    
+                           
     scheduler.start()
     
     # Graceful shutdown handler
