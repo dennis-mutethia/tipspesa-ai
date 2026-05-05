@@ -130,15 +130,15 @@ BET_TYPE_CONFIG = {
         # ↑ min_prob raised 80→82 (no samples, be cautious)
 
         # 75% — decent but losses exist, keep tight
-        "under_2.5": {"min_prob": 83, "min_odd": 1.15, "max_odd": 1.50},
+        "under_2.5": {"min_prob": 89, "min_odd": 1.15, "max_odd": 1.50},
         # ↑ max_odd raised 1.35→1.50 (winning picks averaged 1.38, were being blocked)
 
         # 100% — perfect, keep as-is
-        "under_3.5": {"min_prob": 85, "min_odd": 1.15, "max_odd": 1.40},
+        "under_3.5": {"min_prob": 89, "min_odd": 1.15, "max_odd": 1.40},
         # ↑ max_odd loosened 1.35→1.40 (give a little room)
 
         # 83% — good, keep
-        "under_4.5": {"min_prob": 87, "min_odd": 1.15, "max_odd": 1.35},
+        "under_4.5": {"min_prob": 89, "min_odd": 1.15, "max_odd": 1.35},
 
         # 100% — perfect, keep
         "under_5.5": {"min_prob": 89, "min_odd": 1.15, "max_odd": 1.35},
