@@ -59,7 +59,7 @@ class Predict:
 
         markets = []
         for datum in match_details.get('data', []):
-            if int(datum.get('sub_type_id')) in [1, 29, 18]:
+            if int(datum.get('sub_type_id')) in [1, 18, 29]:
                 market = {
                     "sub_type_id": datum.get('sub_type_id'),
                     "prediction": datum.get('name'),
@@ -222,6 +222,10 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         sub_type_id = int(match.get("sub_type_id", 0))
         bet_pick    = match.get("bet_pick", "")
         start_time  = match.get("start_time", "")
+        
+        # ── 0. Remove bad or out of scope predictions ─────────────────────────────────
+        if sub_type_id not in [1, 18, 29] or "under" in bet_pick.lower()
+            return None
 
         # ── 1. Learned auto-blacklist ─────────────────────────────────
         for pattern in self.dynamic_cfg["auto_blacklisted"]:

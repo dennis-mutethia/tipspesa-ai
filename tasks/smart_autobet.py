@@ -270,6 +270,7 @@ class SmartAutobet:
                     max(1, int(stake)),
                     leg_picks
                 )
+                
                 helper.auto_bet(slip, max(1, int(stake)))
 
             logger.info("── Bet cycle complete for profile: %s ──", phone)

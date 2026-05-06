@@ -122,7 +122,7 @@ class Helper():
                     betslips.append(betslip)
                     total_odd *= float(betslip.get('odd_value'))                     
                 
-            if len(betslips) > 1:    #only multi bets
+            if len(betslips) > 2:    #only multi bets
                 logger.info("Betslips: %s, Total Odds: %s, Stake: %s", betslips, total_odd, stake)
                 code = self.betika.place_bet(betslips, total_odd, stake)
                 if code:
