@@ -28,7 +28,6 @@ MIN_PROB = int(os.getenv('MIN_PROB', '80'))
 MIN_ODD = float(os.getenv('MIN_ODD', '1.15'))
 MAX_ODD = float(os.getenv('MAX_ODD', '1.75'))
 GEMINI_CLIENTS = [Gemini(api_key) for api_key in os.getenv("GEMINI_API_KEYS").split(",")]
-NEW_MATCH_IDS = []
 
 class Predict:
     def __init__(self):
@@ -36,6 +35,7 @@ class Predict:
         self.betika = Betika()
         self.db = Db()        
         self.dynamic_cfg = PerformanceTracker().generate_dynamic_config()
+        self.new_match_ids = []
 
     # ------------------------------------------------------------------ #
     #  PROMPT                                                              #
@@ -301,6 +301,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                 "limits: prob>=%d odd=[%.2f-%.2f]",
                 league, odd, prob, min_prob, min_odd, max_odd
             )
+            
         return match if passes else None
     
     # ------------------------------------------------------------------ #
@@ -357,11 +358,11 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
 
             # Validate with league awareness
             league = meta.get("category", "")
-            return self.validate_match(match, league)
+            return match, league
 
         except (json.JSONDecodeError, KeyError, ValueError) as e:
             logger.error("normalize_response failed: %s", e)
-            return None
+            return None, None
 
     # ------------------------------------------------------------------ #
     #  PREDICT SINGLE MATCH                                                #
@@ -379,18 +380,20 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             response, model = gemini.get_response(prompt)
 
             if response and '```json' in response:
-                predicted_match = self.normalize_response(response, meta)
+                match, league = self.normalize_response(response, meta)
+                if match:
+                    self.db.update_source_model(
+                        parent_match_id, model, match["start_time"]
+                    )
+                    predicted_match = self.validate_match(match, league)
 
                 if predicted_match:
                     self.db.insert_matches([predicted_match])
-                    self.db.update_source_model(
-                        parent_match_id, model, predicted_match["start_time"]
-                    )
-                    logger.info("Predicted: %s", predicted_match)
+                    logger.info("Predicted: %s", predicted_match)                
                 
-                NEW_MATCH_IDS.remove(parent_match_id)
+                self.new_match_ids.remove(parent_match_id)
                 time.sleep(10)
-
+            
         except Exception as e:
             logger.error("predict_match error [%s]: %s", parent_match_id, e)
 
@@ -467,12 +470,12 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             last_prediction = None
             upcoming_ids = self.get_upcoming_match_ids(live=False, last_prediction=last_prediction)
             predicted_ids = self.db.fetch_predicted_match_ids()
-            NEW_MATCH_IDS = [i for i in upcoming_ids if i not in predicted_ids]
+            self.new_match_ids = [i for i in upcoming_ids if i not in predicted_ids]
 
-            logger.info("Found %d unpredicted matches", len(NEW_MATCH_IDS))
+            logger.info("Found %d unpredicted matches", len(self.new_match_ids))
             
-            while NEW_MATCH_IDS and GEMINI_CLIENTS:
-                match_ids = NEW_MATCH_IDS[0:len(GEMINI_CLIENTS)]
+            while self.new_match_ids and GEMINI_CLIENTS:
+                match_ids = self.new_match_ids[0:len(GEMINI_CLIENTS)]
 
                 with ThreadPoolExecutor(max_workers=len(GEMINI_CLIENTS)) as executor:
                     futures = {
@@ -485,7 +488,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                         try:
                             count = future.result()
                             predictions += count
-                            logger.info("Gemini client...%s completed %d predictions", gemini, count)
+                            logger.info("Gemini client: %s completed with %d predictions", gemini.client.get("key"), count)
                         except Exception as e:
                             logger.error("Batch failed for key ...%s: %s", gemini, e)
 
@@ -504,11 +507,11 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
     #         last_prediction = None
     #         upcoming_ids = self.get_upcoming_match_ids(live=False, last_prediction=last_prediction)
     #         predicted_ids = self.db.fetch_predicted_match_ids()
-    #         new_match_ids = [i for i in upcoming_ids if i not in predicted_ids]
+    #         self.new_match_ids = [i for i in upcoming_ids if i not in predicted_ids]
 
-    #         logger.info("Found %d unpredicted matches", len(new_match_ids))
+    #         logger.info("Found %d unpredicted matches", len(self.new_match_ids))
 
-    #         for match_id in new_match_ids:
+    #         for match_id in self.new_match_ids:
     #             result = self.predict_match(match_id)
     #             if result:                    
     #                 predictions += 1
