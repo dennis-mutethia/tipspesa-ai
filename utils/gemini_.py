@@ -35,7 +35,8 @@ class Gemini():
                     content = response.text
                     
                     return content, model
-                except Exception as e:                    
+                except Exception as e: 
+                    logger.error(e)                   
                     if "overloaded" in str(e):
                         return self.get_response(query)
                     elif "RESOURCE_EXHAUSTED" in str(e): 

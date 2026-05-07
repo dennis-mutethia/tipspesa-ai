@@ -163,9 +163,8 @@ class Db:
     
     def fetch_predicted_match_ids(self) -> Set[str]:
         query = text("""
-            SELECT match_id
-            FROM matches
-            WHERE kickoff > CURRENT_TIMESTAMP
+            SELECT parent_match_id
+            FROM source_model
         """)
 
         try:

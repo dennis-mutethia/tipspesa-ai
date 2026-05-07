@@ -77,7 +77,7 @@ if __name__ == "__main__":
     scheduler.add_job(
         func=predict_task,
         trigger=CronTrigger(
-            hour="*/2",   # Every 4 hours From 6am to 6pm   
+            hour="*",   # Every hour
             minute="0", 
             second="0"
         ),
@@ -90,8 +90,8 @@ if __name__ == "__main__":
     scheduler.add_job(
         func=autobet_task,
         trigger=CronTrigger(
-            hour="*/2",  # Every 2 hours
-            minute="25",        #2 mins later - after predict
+            hour="*",  # Every hour
+            minute="25",        #25 mins later - after predict
             second="0"
         ),
         id="autobet_task",

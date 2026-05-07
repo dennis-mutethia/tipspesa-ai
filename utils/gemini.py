@@ -3,6 +3,7 @@ import os
 import time
 from dotenv import load_dotenv
 from google import genai
+from google.genai.types import Tool, GoogleSearch, GenerateContentConfig
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +18,7 @@ class Gemini():
         }
         self.models = os.getenv("GEMINI_MODELS").split(",")         
                         
-    def get_response(self, query, _retries=3): 
+    def get_response(self, query, _retries=0): 
         logger.info("Using Gemini account with key: %s", self.client.get("key"))
         
         if self.models:      
@@ -26,17 +27,22 @@ class Gemini():
                 logger.info("Using Open Gemini model: %s", model)
                 response = self.client.get("client").models.generate_content(
                     model= model,
-                    contents=str(query)
+                    contents=str(query),
+                    config=GenerateContentConfig(
+                        tools=[Tool(google_search=GoogleSearch())] # This enables the search capability
+                    )
                 )
                 content = response.text
-                
+                                
                 return content, model
             
-            except Exception as e:                    
-                if "overloaded" in str(e):
-                    if _retries > 0:
-                        time.sleep(3)
-                        return self.get_response(query, _retries - 1)
+            except Exception as e:     
+                logger.error(e)               
+                if "UNAVAILABLE" in str(e):                    
+                    if _retries < 3:
+                        time.sleep(_retries*4)
+                        logger.info("Retring... x%d", _retries)  
+                        return self.get_response(query, _retries + 1)
                 elif "RESOURCE_EXHAUSTED" in str(e): 
                     self.models.remove(model)             
                     if self.models:                

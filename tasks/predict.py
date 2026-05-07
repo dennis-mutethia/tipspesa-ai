@@ -6,6 +6,7 @@ import os
 import json
 import logging
 import random
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dotenv import load_dotenv
@@ -308,18 +309,20 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
     #  NORMALIZE                                                           #
     # ------------------------------------------------------------------ #
 
-    def normalize_response(self, response: str, meta: dict) -> dict | None:
-        try:
-            marker = '```json'
-            idx = response.find(marker)
-            clean = (
-                response[idx + len(marker):].strip('`').strip()
-                if idx != -1
-                else response.replace(marker, '').strip('`').strip()
-            )
-            match = json.loads(clean)
-            logger.info("Raw AI response: %s", match)
+    def extract_json_from_response(self, response):
+        logger.info("Raw AI response:\n%s", response)
+        
+        pattern = r'```json\s*(.*?)\s*```'
+        match = re.search(pattern, response, re.DOTALL)
+        
+        if match:
+            json_str = match.group(1)
+            return json.loads(json_str)
+                
+        return None
 
+    def normalize_match(self, match: dict, meta: dict) -> dict | None:
+        try:            
             sub_type_id = int(match.get("sub_type_id", 0))
             prediction = str(match.get("prediction", "")).strip()
             
@@ -380,8 +383,9 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             response, model = gemini.get_response(prompt)
 
             if response and '```json' in response:
-                match, league = self.normalize_response(response, meta)
+                match = self.extract_json_from_response(response)                
                 if match:
+                    match, league = self.normalize_match(match, meta)
                     self.db.update_source_model(
                         parent_match_id, model, match["start_time"]
                     )
