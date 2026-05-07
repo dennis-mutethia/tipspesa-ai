@@ -27,7 +27,8 @@ logger = logging.getLogger(__name__)
 MIN_PROB = int(os.getenv('MIN_PROB', '80'))
 MIN_ODD = float(os.getenv('MIN_ODD', '1.15'))
 MAX_ODD = float(os.getenv('MAX_ODD', '1.75'))
-GEMINI_API_KEYS = os.getenv("GEMINI_API_KEYS").split(",")
+GEMINI_CLIENTS = [Gemini(api_key) for api_key in os.getenv("GEMINI_API_KEYS").split(",")]
+NEW_MATCH_IDS = []
 
 class Predict:
     def __init__(self):
@@ -224,7 +225,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         start_time  = match.get("start_time", "")
         
         # ── 0. Remove bad or out of scope predictions ─────────────────────────────────
-        if sub_type_id not in [1, 18, 29] or "under" in bet_pick.lower()
+        if sub_type_id not in [1, 18, 29] or "under" in bet_pick.lower():
             return None
 
         # ── 1. Learned auto-blacklist ─────────────────────────────────
@@ -386,7 +387,8 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                         parent_match_id, model, predicted_match["start_time"]
                     )
                     logger.info("Predicted: %s", predicted_match)
-
+                
+                NEW_MATCH_IDS.remove(parent_match_id)
                 time.sleep(10)
 
         except Exception as e:
@@ -442,20 +444,17 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         size = math.ceil(len(lst) / n)
         return [lst[i:i + size] for i in range(0, len(lst), size)]
 
-    def predict_batch(self, match_ids, api_key):
+    def predict_batch(self, match_id, gemini):
         """Process a batch of match IDs using a specific API key."""
-        gemini = Gemini(api_key)
         
-        count = 0        
-        for match_id in match_ids:
-            if not gemini.models:
-                continue  
-            
-            result = self.predict_match(match_id, gemini=gemini)
-            if result:
-                count += 1
+        if not gemini.models:
+            GEMINI_CLIENTS.remove(gemini) 
+        
+        result = self.predict_match(match_id, gemini=gemini)
+        if result:
+            return 1
                 
-        return count
+        return 0
     
     # ------------------------------------------------------------------ #
     #  MAIN                                                                #
@@ -468,34 +467,29 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             last_prediction = None
             upcoming_ids = self.get_upcoming_match_ids(live=False, last_prediction=last_prediction)
             predicted_ids = self.db.fetch_predicted_match_ids()
-            new_ids = [i for i in upcoming_ids if i not in predicted_ids]
-            random.shuffle(new_ids)  # shuffle in-place before chunking
+            NEW_MATCH_IDS = [i for i in upcoming_ids if i not in predicted_ids]
 
-            logger.info("Found %d unpredicted matches", len(new_ids))
+            logger.info("Found %d unpredicted matches", len(NEW_MATCH_IDS))
+            
+            while NEW_MATCH_IDS and GEMINI_CLIENTS:
+                match_ids = NEW_MATCH_IDS[0:len(GEMINI_CLIENTS)]
 
-            if not new_ids:
-                return
+                with ThreadPoolExecutor(max_workers=len(GEMINI_CLIENTS)) as executor:
+                    futures = {
+                        executor.submit(self.predict_batch, match_id, gemini): gemini
+                        for match_id, gemini in zip(match_ids, GEMINI_CLIENTS)
+                    }
 
-            # Chunk IDs into equal parts — one chunk per API key
-            chunks = self.chunk_list(new_ids, len(GEMINI_API_KEYS))
-            logger.info("Split into %d chunks for %d API keys", len(chunks), len(GEMINI_API_KEYS))
+                    for future in as_completed(futures):
+                        gemini = futures[future]
+                        try:
+                            count = future.result()
+                            predictions += count
+                            logger.info("Gemini client...%s completed %d predictions", gemini, count)
+                        except Exception as e:
+                            logger.error("Batch failed for key ...%s: %s", gemini, e)
 
-            with ThreadPoolExecutor(max_workers=len(GEMINI_API_KEYS)) as executor:
-                futures = {
-                    executor.submit(self.predict_batch, chunk, api_key): api_key
-                    for chunk, api_key in zip(chunks, GEMINI_API_KEYS)
-                }
-
-                for future in as_completed(futures):
-                    api_key = futures[future]
-                    try:
-                        count = future.result()
-                        predictions += count
-                        logger.info("API key ...%s completed %d predictions", api_key[-4:], count)
-                    except Exception as e:
-                        logger.error("Batch failed for key ...%s: %s", api_key[-4:], e)
-
-            logger.info("Total predictions made: %d", predictions)
+                logger.info("Total predictions made: %d", predictions)
 
         except Exception as e:
             logger.error("Main loop error: %s", e)
@@ -510,11 +504,11 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
     #         last_prediction = None
     #         upcoming_ids = self.get_upcoming_match_ids(live=False, last_prediction=last_prediction)
     #         predicted_ids = self.db.fetch_predicted_match_ids()
-    #         new_ids = [i for i in upcoming_ids if i not in predicted_ids]
+    #         new_match_ids = [i for i in upcoming_ids if i not in predicted_ids]
 
-    #         logger.info("Found %d unpredicted matches", len(new_ids))
+    #         logger.info("Found %d unpredicted matches", len(new_match_ids))
 
-    #         for match_id in new_ids:
+    #         for match_id in new_match_ids:
     #             result = self.predict_match(match_id)
     #             if result:                    
     #                 predictions += 1
