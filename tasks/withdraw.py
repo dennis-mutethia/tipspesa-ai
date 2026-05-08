@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 class Withdraw:
     def __init__(self):
         self.db = Db()
-        self.min_balance = 1000   # minimum balance before withdrawal triggers
+        self.min_withdraw = 50    # minimum withdrawal amount
         self.max_withdraw = 300000  # hard cap per withdrawal
 
     def withdraw(self, profile):
@@ -21,34 +21,20 @@ class Withdraw:
             helper = Helper(phone=phone, password=password)
             balance = helper.betika.balance
 
-            if balance < self.min_balance:
-                logger.info(
-                    "Skipping withdrawal for %s — balance %.2f below minimum %d",
-                    phone, balance, self.min_balance
-                )
-                return
-
-            # Tiered withdrawal: every 1000 in balance = 100 withdrawn
-            tier   = int(balance // 1000)
-            amount = tier * 100
-
-            # Safety cap: never withdraw more than 40% of balance or hard max
-            max_allowed = balance * 0.4
-            amount = min(amount, max_allowed, self.max_withdraw)
+            amount = balance * 0.2 # ← 20% of balance as withdrawal amount
+            amount = int(min(amount, self.max_withdraw))
 
             # Never withdraw less than 10 (avoid dust withdrawals)
-            if amount < 50:
+            if amount < self.min_withdraw:
                 logger.info(
                     "Skipping withdrawal for %s — amount %.2f too small",
                     phone, amount
                 )
                 return
 
-            amount = int(amount)  # ensure integer for API
-
             logger.info(
-                "Withdrawing for phone=%s | balance=%.2f | tier=%d | amount=%d",
-                phone, balance, tier, amount
+                "Withdrawing for phone=%s | balance=%.2f | amount=%d",
+                phone, balance, amount
             )
 
             helper.betika.withdraw(amount)  # ← fixed double dot

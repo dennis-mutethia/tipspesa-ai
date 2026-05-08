@@ -7,13 +7,9 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 import pytz 
 
-from tasks.autobet import Autobet
 from tasks.smart_autobet import SmartAutobet
 from tasks.predict import Predict
-from tasks.predict_sofascore import PredictSofascore
-from tasks.predict_jackpot import PredictJackpot
 from tasks.results import Results
-from tasks.results_sofascore import ResultsSofascore
 from tasks.withdraw import Withdraw
 
 # Global logging configuration (applies to all modules)
@@ -32,53 +28,40 @@ def results_task():
 
 def predict_task():
     predict_instance = Predict()
-    predict_instance()     
+    predict_instance()   
     
-def results_sofascore_task():
-    results_sofascore_instance = ResultsSofascore()
-    results_sofascore_instance()  
-
-def predict_sofascore_task():
-    predict_sofascore_instance = PredictSofascore()
-    predict_sofascore_instance()  
-    
-
 def withdraw_task():
     withdraw_instance = Withdraw()
     withdraw_instance()  
-
+    
 def autobet_task():
     autobet_instance = SmartAutobet()   # Autobet()
     autobet_instance() 
     
-
-def predict_jackpot_task():
-    predict_jackpot_instance = PredictJackpot()
-    predict_jackpot_instance()  
 
 if __name__ == "__main__":
     # Start the scheduler with explicit timezone
     scheduler = BackgroundScheduler(timezone=pytz.timezone('Africa/Nairobi'))  # EAT/UTC+3 for Meru, KE
     
     # Add jobs with explicit CronTrigger for absolute wall-clock scheduling
-    scheduler.add_job(
-        func=results_task,
-        trigger=CronTrigger(
-            hour="*",   # Every hour
-            minute="*", # Every minute
-            second="0"  
-        ),
-        id="results_cron",
-        replace_existing=True,
-        misfire_grace_time=30,  # 30s grace for delays
-        coalesce=True           # Skip missed runs if piled up
-    )
+    # scheduler.add_job(
+    #     func=results_task,
+    #     trigger=CronTrigger(
+    #         hour="*",   # Every hour
+    #         minute="*", # Every minute
+    #         second="0"  
+    #     ),
+    #     id="results_cron",
+    #     replace_existing=True,
+    #     misfire_grace_time=30,  # 30s grace for delays
+    #     coalesce=True           # Skip missed runs if piled up
+    # )
         
     scheduler.add_job(
         func=predict_task,
         trigger=CronTrigger(
             hour="*",   # Every hour
-            minute="0", 
+            minute="*/20", # Every 20 mins
             second="0"
         ),
         id="predict_task",
@@ -91,7 +74,7 @@ if __name__ == "__main__":
         func=autobet_task,
         trigger=CronTrigger(
             hour="*",  # Every hour
-            minute="25",        #25 mins later - after predict
+            minute="50",      # At 50th minute of every hour
             second="0"
         ),
         id="autobet_task",
@@ -103,7 +86,7 @@ if __name__ == "__main__":
     scheduler.add_job(
         func=withdraw_task,
         trigger=CronTrigger(
-            hour="1",   # At 1am daily
+            hour="7, 21",   # At 7am and 9pm daily
             minute="0", 
             second="0"
         ),

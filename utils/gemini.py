@@ -18,7 +18,7 @@ class Gemini():
         }
         self.models = os.getenv("GEMINI_MODELS").split(",")         
                         
-    def get_response(self, query, _retries=0): 
+    def get_response(self, query, _retries=1): 
         logger.info("Using Gemini account with key: %s", self.client.get("key"))
         
         if self.models:      
@@ -39,7 +39,7 @@ class Gemini():
             except Exception as e:     
                 logger.error(e)               
                 if "UNAVAILABLE" in str(e):                    
-                    if _retries < 3:
+                    if _retries <= 3:
                         time.sleep(_retries*4)
                         logger.info("Retring... x%d", _retries)  
                         return self.get_response(query, _retries + 1)

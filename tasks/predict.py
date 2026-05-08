@@ -61,7 +61,7 @@ class Predict:
 
         markets = []
         for datum in match_details.get('data', []):
-            if int(datum.get('sub_type_id')) in [1, 18, 29]:
+            if int(datum.get('sub_type_id')) in [1, 18]:
                 market = {
                     "sub_type_id": datum.get('sub_type_id'),
                     "prediction": datum.get('name'),
@@ -93,8 +93,7 @@ class Predict:
         markets_section = ""
         market_labels = {
             "1": "MARKET A — 1X2",
-            "29": "MARKET B — BOTH TEAMS TO SCORE",
-            "18": "MARKET C — TOTAL GOALS",
+            "18": "MARKET B — TOTAL GOALS",
         }
 
         for market in markets:
@@ -226,7 +225,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         start_time  = match.get("start_time", "")
         
         # ── 0. Remove bad or out of scope predictions ─────────────────────────────────
-        if sub_type_id not in [1, 18, 29] or "under" in bet_pick.lower():
+        if sub_type_id not in [1, 18] or "under" in bet_pick.lower():
             return None
 
         # ── 1. Learned auto-blacklist ─────────────────────────────────
@@ -249,22 +248,22 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             return None
 
         # ── 3. Learned bad hour filter ────────────────────────────────
-        if start_time:
-            try:
-                dt   = datetime.strptime(start_time, "%Y-%m-%d %H:%M:%S") \
-                       if isinstance(start_time, str) else start_time
-                hour = dt.hour
-                for bad in self.dynamic_cfg["bad_hours"]:
-                    if (bad["hour"] == hour
-                            and bad["bet_pick"].upper() == bet_pick.upper()):
-                        logger.info(
-                            "Skipped (bad hour) %02d:00 EAT | pick=%s | "
-                            "historical win_rate=%.1f%%",
-                            hour, bet_pick, bad["win_rate"]
-                        )
-                        return None
-            except Exception:
-                pass
+        # if start_time:
+        #     try:
+        #         dt   = datetime.strptime(start_time, "%Y-%m-%d %H:%M:%S") \
+        #                if isinstance(start_time, str) else start_time
+        #         hour = dt.hour
+        #         for bad in self.dynamic_cfg["bad_hours"]:
+        #             if (bad["hour"] == hour
+        #                     and bad["bet_pick"].upper() == bet_pick.upper()):
+        #                 logger.info(
+        #                     "Skipped (bad hour) %02d:00 EAT | pick=%s | "
+        #                     "historical win_rate=%.1f%%",
+        #                     hour, bet_pick, bad["win_rate"]
+        #                 )
+        #                 return None
+        #     except Exception:
+        #         pass
 
         # ── 4. Standard tier + bet-type validation (unchanged) ────────
         tier = get_league_tier(league, competition)
@@ -356,7 +355,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             )
 
             # Fix prediction label
-            prediction_map = {1: "1X2", 18: "TOTAL", 29: "BTTS"}
+            prediction_map = {1: "1X2", 18: "TOTAL"}
             match["prediction"] = prediction_map.get(sub_type_id, prediction)
 
             # Validate with league awareness
@@ -376,6 +375,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         try:
             prompt, meta = self.prepare_prompt(parent_match_id)
             if not prompt:
+                self.new_match_ids.remove(parent_match_id)
                 logger.info("Skipped match: %s", parent_match_id)
                 return None
 
@@ -383,6 +383,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             response, model = gemini.get_response(prompt)
 
             if response and '```json' in response:
+                self.new_match_ids.remove(parent_match_id)
                 match = self.extract_json_from_response(response)                
                 if match:
                     match, league = self.normalize_match(match, meta)
@@ -439,6 +440,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
                     "Skipping blacklisted event: [%s] %s",
                     m['category'], m['competition_name']
                 )
+                
                 skipped += 1
                 continue
             filtered.append(m['parent_match_id'])
@@ -481,7 +483,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             while self.new_match_ids and GEMINI_CLIENTS:
                 match_ids = self.new_match_ids[0:len(GEMINI_CLIENTS)]
 
-                with ThreadPoolExecutor(max_workers=len(GEMINI_CLIENTS)) as executor:
+                with ThreadPoolExecutor() as executor:
                     futures = {
                         executor.submit(self.predict_batch, match_id, gemini): gemini
                         for match_id, gemini in zip(match_ids, GEMINI_CLIENTS)
@@ -502,33 +504,4 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             logger.error("Main loop error: %s", e)
             
             
-            
-        
-    # def __call__(self):
-    #     predictions = 0
-    #     GEMINI_API_KEYS = os.getenv("GEMINI_API_KEYS").split(",")
-    #     try:
-    #         last_prediction = None
-    #         upcoming_ids = self.get_upcoming_match_ids(live=False, last_prediction=last_prediction)
-    #         predicted_ids = self.db.fetch_predicted_match_ids()
-    #         self.new_match_ids = [i for i in upcoming_ids if i not in predicted_ids]
-
-    #         logger.info("Found %d unpredicted matches", len(self.new_match_ids))
-
-    #         for match_id in self.new_match_ids:
-    #             result = self.predict_match(match_id)
-    #             if result:                    
-    #                 predictions += 1
-
-    #     except Exception as e:
-    #         logger.error("Main loop error: %s", e)
-
-    #     if predictions > 0:
-    #         logger.info("Sending push notification for %d predictions", predictions)
-    #         OneSignal().send_push_notification(
-    #             heading="🔥 New Predictions Just Dropped! 🔥",
-    #             message=f"{predictions} New Predictions posted! Open App & Refresh!",
-    #             image="https://tipspesa.vercel.app/static/puh-notification-image.JPG"
-    #         )
-    #     else:
-    #         logger.warning("No matches predicted this run")
+         

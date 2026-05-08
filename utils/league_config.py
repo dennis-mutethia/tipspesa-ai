@@ -122,11 +122,11 @@ BET_TYPE_CONFIG = {
         #   (cuts out the 1.15-1.16 marginal picks that kept losing)
 
         # 88.2% — performing great, slight tighten on min_prob
-        "over_2.5":  {"min_prob": 85, "min_odd": 1.20, "max_odd": 1.50},
+        "over_2.5":  {"min_prob": 87, "min_odd": 1.20, "max_odd": 1.50},
         # ↑ max_odd loosened 1.45→1.50 (more winning picks in 1.45-1.50 range)
 
         # No data yet — keep conservative
-        "over_3.5":  {"min_prob": 83, "min_odd": 1.25, "max_odd": 1.50},
+        "over_3.5":  {"min_prob": 87, "min_odd": 1.25, "max_odd": 1.50},
         # ↑ min_prob raised 80→82 (no samples, be cautious)
 
         # 75% — decent but losses exist, keep tight
@@ -142,10 +142,5 @@ BET_TYPE_CONFIG = {
 
         # 100% — perfect, keep
         "under_5.5": {"min_prob": 89, "min_odd": 1.15, "max_odd": 1.35},
-    },
-    29: {  # BTTS — 100% win rate, keep as-is
-        "min_prob": 80,
-        "min_odd":  1.30,
-        "max_odd":  1.60,
-    },
+    }
 }

@@ -9,6 +9,7 @@ from utils.betika import Betika
 from utils.db import Db
 from utils.helper import Helper
 from utils.one_signal import OneSignal
+from utils.sportybet_client import SportybetClient
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +181,7 @@ class Results:
                 # All other WONs (1x2, draw, under, no) must wait for FT
                 status = f"{mins} mins"
 
-            self.db.update_match_results(match.match_id, home, away, status)
+            self.db.update_match_results(match.parent_match_id, home, away, status)
             logger.info(
                 "%s vs %s [%s] %d:%d → %s",
                 match.home_team, match.away_team, match.bet_pick, home, away, status,
@@ -216,21 +217,13 @@ class Results:
 
     def execute(self, matches) -> List[Tuple]:
         """Process all matches concurrently; return settled results."""
-        results = []
-        with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-            future_to_match = {
-                pool.submit(self.process_match, m): m for m in matches
-            }
-            for future in concurrent.futures.as_completed(future_to_match):
-                try:
-                    result = future.result()
-                    if result is not None:
-                        results.append(result)
-                except Exception:
-                    m = future_to_match[future]
-                    logger.exception("Unhandled error for match %s", m.match_id)
-
-        return results
+        outcomes = SportybetClient().get_results(matches)  # ← fetch all results first to minimize API calls
+        for match in outcomes:
+            self.db.update_match_results(match.get("parent_match_id"), match.get("home"), match.get("away"), match.get("status"))
+            logger.info(
+                "Updated match: %s vs %s [%s] %s:%s → %s",
+                match.get("home_team"), match.get("away_team"), match.get("bet_pick"), match.get("home"), match.get("away"), match.get("status"),
+            )        
 
     # ------------------------------------------------------------------
     # Entry point (called by the async task scheduler)
@@ -241,14 +234,13 @@ class Results:
         matches = self.helper.fetch_matches(
             day='', 
             comparator='=',
-            status="AND kickoff BETWEEN CURRENT_TIMESTAMP - INTERVAL '2 HOURS' AND CURRENT_TIMESTAMP", #only matches in play
+            status="AND (status NOT IN ('WON', 'LOST') OR status IS NULL) AND kickoff BETWEEN CURRENT_TIMESTAMP - INTERVAL '4 HOURS' AND CURRENT_TIMESTAMP", #only matches in play
             limit=1000,
         )
         logger.info("Fetched %d active matches to process", len(matches))
         
         if matches:
-            results = self.execute(matches)
-            logger.info("Updated %d matches this run", len(results))
+            self.execute(matches)
         else:
             logger.info("Sleeping for %d minutes", 60)
             time.sleep(60*60)

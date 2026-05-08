@@ -227,13 +227,13 @@ class Db:
         except SQLAlchemyError as e:
             logger.error("Error updating stake: %s", e)
 
-    def update_match_results(self, match_id: str, home_results: int, away_results: int, status: str) -> None:
+    def update_match_results(self, parent_match_id: str, home_results: int, away_results: int, status: str) -> None:
         query = text("""
             UPDATE matches
             SET home_results = :home_results,
                 away_results = :away_results,
                 status = :status
-            WHERE match_id = :match_id
+            WHERE parent_match_id = :parent_match_id
         """)
 
         try:
@@ -242,7 +242,7 @@ class Db:
                     'home_results': home_results,
                     'away_results': away_results,
                     'status': status,
-                    'match_id': match_id
+                    'parent_match_id': parent_match_id
                 })
         except SQLAlchemyError as e:
             logger.error("Error updating match results: %s", e)
