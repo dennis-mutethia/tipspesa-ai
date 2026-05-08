@@ -28,7 +28,6 @@ logger = logging.getLogger(__name__)
 MIN_PROB = int(os.getenv('MIN_PROB', '80'))
 MIN_ODD = float(os.getenv('MIN_ODD', '1.15'))
 MAX_ODD = float(os.getenv('MAX_ODD', '1.75'))
-GEMINI_CLIENTS = [Gemini(api_key) for api_key in os.getenv("GEMINI_API_KEYS").split(",")]
 
 class Predict:
     def __init__(self):
@@ -37,6 +36,7 @@ class Predict:
         self.db = Db()        
         self.dynamic_cfg = PerformanceTracker().generate_dynamic_config()
         self.new_match_ids = []
+        self.gemini_clients = [Gemini(api_key) for api_key in os.getenv("GEMINI_API_KEYS").split(",")]
 
     # ------------------------------------------------------------------ #
     #  PROMPT                                                              #
@@ -457,7 +457,7 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
         """Process a batch of match IDs using a specific API key."""
         
         if not gemini.models:
-            GEMINI_CLIENTS.remove(gemini) 
+            self.gemini_clients.remove(gemini) 
         
         result = self.predict_match(match_id, gemini=gemini)
         if result:
@@ -480,13 +480,13 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
 
             logger.info("Found %d unpredicted matches", len(self.new_match_ids))
             
-            while self.new_match_ids and GEMINI_CLIENTS:
-                match_ids = self.new_match_ids[0:len(GEMINI_CLIENTS)]
+            while self.new_match_ids and self.gemini_clients:
+                match_ids = self.new_match_ids[0:len(self.gemini_clients)]
 
                 with ThreadPoolExecutor() as executor:
                     futures = {
                         executor.submit(self.predict_batch, match_id, gemini): gemini
-                        for match_id, gemini in zip(match_ids, GEMINI_CLIENTS)
+                        for match_id, gemini in zip(match_ids, self.gemini_clients)
                     }
 
                     for future in as_completed(futures):

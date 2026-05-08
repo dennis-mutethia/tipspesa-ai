@@ -44,18 +44,18 @@ if __name__ == "__main__":
     scheduler = BackgroundScheduler(timezone=pytz.timezone('Africa/Nairobi'))  # EAT/UTC+3 for Meru, KE
     
     # Add jobs with explicit CronTrigger for absolute wall-clock scheduling
-    # scheduler.add_job(
-    #     func=results_task,
-    #     trigger=CronTrigger(
-    #         hour="*",   # Every hour
-    #         minute="*", # Every minute
-    #         second="0"  
-    #     ),
-    #     id="results_cron",
-    #     replace_existing=True,
-    #     misfire_grace_time=30,  # 30s grace for delays
-    #     coalesce=True           # Skip missed runs if piled up
-    # )
+    scheduler.add_job(
+        func=results_task,
+        trigger=CronTrigger(
+            hour="*",   # Every hour
+            minute="*", # Every minute
+            second="0"  
+        ),
+        id="results_cron",
+        replace_existing=True,
+        misfire_grace_time=30,  # 30s grace for delays
+        coalesce=True           # Skip missed runs if piled up
+    )
         
     scheduler.add_job(
         func=predict_task,

@@ -77,7 +77,6 @@ class Db:
             WITH m AS (
                 SELECT * FROM matches
                 WHERE kickoff::date {comparator} CURRENT_TIMESTAMP::date {day} {status}
-                  AND overall_prob >= 80
                 ORDER BY odd DESC, overall_prob DESC
                 LIMIT :limit
             )

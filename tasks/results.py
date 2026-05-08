@@ -84,119 +84,7 @@ class Results:
         self.db       = Db()
         self.onesignal = OneSignal()
 
-    # ------------------------------------------------------------------
-    # Status logic
-    # ------------------------------------------------------------------
-
-    def get_status(self, home: int, away: int, match) -> str:
-        """
-        Return 'LOST' if the bet is already settled as a loss, else 'WON'.
-        All string comparisons are lower-cased once at the call site.
-        """
-        sub  = int(match.sub_type_id)
-        pick = match.bet_pick.lower().strip()
-        total = home + away
-
-        # 1x2
-        if sub == 1:
-            outcome = int(match.outcome_id)
-            if outcome == 1 and home <= away:   return "LOST"   # Home — draw/away
-            if outcome == 2 and home != away:   return "LOST"   # Draw  — any GD
-            if outcome == 3 and home >= away:   return "LOST"   # Away  — draw/home
-
-        # Double chance
-        elif sub == 10:
-            outcome = int(match.outcome_id)
-            checker = _DC_LOSS_MAP.get(outcome)
-            if checker and checker(home, away):
-                return "LOST"
-
-        # Overs / Unders (goals)
-        elif sub == 18:
-            if _ou_lost(total, pick, _OU_THRESHOLDS):
-                return "LOST"
-
-        # Both teams to score
-        elif sub == 29:
-            if pick == "yes" and (home == 0 or away == 0):  return "LOST"
-            if pick == "no"  and (home > 0  and away > 0):  return "LOST"
-
-        # Corners
-        elif sub == 166:
-            if _ou_lost(total, pick, _CORNER_THRESHOLDS):
-                return "LOST"
-
-        return "WON"
-
-    # ------------------------------------------------------------------
-    # Per-match processing
-    # ------------------------------------------------------------------
-
-    def process_match(self, match) -> Optional[Tuple]:
-        """
-        Fetch live details for one match, derive status, persist, notify.
-        Returns (match_id, home, away, status) or None when nothing changed.
-        """
-        # Skip matches already settled — no point re-fetching
-        if match.status in FINALIZED:
-            return None
-
-        try:
-            details = self.betika.get_match_details(match.parent_match_id, live=True)
-            if not details:
-                logger.debug("No details for match %s", match.match_id)
-                return None
-
-            meta         = details.get("meta", {})
-            event_status = meta.get("event_status")
-            match_time   = meta.get("match_time")      # e.g. "90:00"
-            current_score = meta.get("current_score")  # e.g. "2:1"
-
-            # Only process live halves with a valid score
-            if not (match_time and current_score and event_status in ("1st half", "2nd half")):
-                return None
-
-            mins = int(match_time.split(":")[0])
-            h_str, a_str = current_score.split(":")
-            home, away = int(h_str), int(a_str)
-
-            # Swap to corners when relevant
-            if match.sub_type_id == 166:
-                home = int(meta.get("home_corners", 0))
-                away = int(meta.get("away_corners", 0))
-
-            raw_status = self.get_status(home, away, match)
-            pick = match.bet_pick.lower().strip()
-
-            if mins >= 90:
-                # Full time — result is final regardless of market
-                status = raw_status
-            elif raw_status == "LOST":
-                # A loss before 90' is never final (score can't go backwards)
-                status = f"{mins} mins"
-            elif raw_status == "WON" and ("over" in pick or pick == "yes"):
-                # Over/BTTS-yes already guaranteed — goals only increase
-                status = "WON"
-            else:
-                # All other WONs (1x2, draw, under, no) must wait for FT
-                status = f"{mins} mins"
-
-            self.db.update_match_results(match.parent_match_id, home, away, status)
-            logger.info(
-                "%s vs %s [%s] %d:%d → %s",
-                match.home_team, match.away_team, match.bet_pick, home, away, status,
-            )
-
-            # Push notification — only once when a match transitions to WON
-            # if status == "WON" and match.status != "WON":
-            #     self._notify_won(match, home, away)
-
-            return match.match_id, home, away, status
-
-        except Exception:
-            logger.exception("Error processing match %s", match.match_id)
-            return None
-
+  
     def _notify_won(self, match, home: int, away: int) -> None:
         """Fire-and-forget push notification for a newly won prediction."""
         try:
@@ -234,7 +122,7 @@ class Results:
         matches = self.helper.fetch_matches(
             day='', 
             comparator='=',
-            status="AND (status NOT IN ('WON', 'LOST') OR status IS NULL) AND kickoff BETWEEN CURRENT_TIMESTAMP - INTERVAL '4 HOURS' AND CURRENT_TIMESTAMP", #only matches in play
+            status="AND kickoff BETWEEN CURRENT_TIMESTAMP - INTERVAL '4 HOURS' AND CURRENT_TIMESTAMP", #only matches in play
             limit=1000,
         )
         logger.info("Fetched %d active matches to process", len(matches))
