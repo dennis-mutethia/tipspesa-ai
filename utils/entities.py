@@ -17,4 +17,5 @@ class Match():
         self.bet_pick = None
         self.outcome_id = 0
         self.special_bet_value = None
+        self.league = None
      

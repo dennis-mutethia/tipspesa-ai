@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block content %}
+<!-- LIVE SECTION -->
+{% if live_matches %}
+<div class="section-header">
+    <div class="section-title">
+        <span class="dot"></span>
+        LIVE NOW
+    </div>
+</div>
+
+<div class="matches-scroll">
+
+    {% for match in live_matches %}
+    <!-- Live Card {{ loop.index }} -->
+    <div class="match-card">
+        <div class="match-card-header">
+            <span class="live-badge">LIVE</span>
+            <span class="match-time">{{ match.status }}</span>
+            <span class="match-league">🏴󠁧󠁢󠁥󠁮󠁧󠁿 {{ match.league }}</span>
+        </div>
+        <div class="match-teams">
+            <div class="team-row">
+                <span class="team-name">{{ match.home_team }}</span>
+                <span class="team-score">{{ match.home_results }}</span>
+            </div>
+            <div class="team-row">
+                <span class="team-name">{{ match.away_team }}</span>
+                <span class="team-score">{{ match.away_results }}</span>
+            </div>
+        </div>
+        <div class="match-odds">
+            <div class="odd-btn">
+                <span class="odd-label">Prediction</span>
+                <span class="odd-value">{{ match.bet_pick }}</span>
+            </div>
+            <div class="odd-btn">
+                <span class="odd-label">Odds</span>
+                <span class="odd-value">{{ match.odd }}</span>
+            </div>
+            <div class="odd-btn">
+                <span class="odd-label">Probability</span>
+                <span class="odd-value">{{ match.overall_prob }}%</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div><!-- /matches-scroll -->
+{% endif %}
+
+<!-- UPCOMING SECTION -->
+{% if upcoming_matches %}
+<div class="section-header">
+    <div class="section-title">
+        📅 UPCOMING
+    </div>
+    {% if upcoming_matches|length > upcoming_limit %}
+    <a href="{{ url_for('index', upcoming_limit=upcoming_matches|length) }}" class="section-more">See All ({{
+        upcoming_matches|length }}) →</a>
+    {% endif %}
+</div>
+
+<div class="upcoming-list">
+    <!-- Match 1 -->
+    {% for match in upcoming_matches[:upcoming_limit] %}
+    <div class="upcoming-item">
+        <div class="upcoming-header">
+            <div class="upcoming-league"><span class="flag">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span> {{ match.league }}</div>
+            <span class="upcoming-kickoff">
+                {{ 'Today' if
+                match.kickoff.strftime('%A')==today else 'Tomorrow' if
+                match.kickoff.strftime('%A')==tomorrow else match.kickoff.strftime('%A') }} <br />
+                {{ match.kickoff.strftime('%H:%M') }}
+            </span>
+        </div>
+        <div class="upcoming-teams">
+            <span class="upcoming-team">{{ match.home_team }}</span>
+            <span class="vs-badge">VS</span>
+            <span class="upcoming-team right">{{ match.away_team }}</span>
+        </div>
+        <div class="upcoming-odds">
+            <div class="odd-btn">
+                <span class="odd-label">Prediction</span>
+                <span class="odd-value">{{ match.bet_pick }}</span>
+            </div>
+            <div class="odd-btn">
+                <span class="odd-label">Odds</span>
+                <span class="odd-value">{{ match.odd }}</span>
+            </div>
+            <div class="odd-btn">
+                <span class="odd-label">Probability</span>
+                <span class="odd-value">{{ match.overall_prob }}%</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+</div><!-- /upcoming-list -->
+{% endif %}
+
+<!-- COMPLETED SECTION -->
+{% if completed_matches %}
+<div class="section-header">
+    <div class="section-title">
+        ✅ COMPLETED
+    </div>
+    {% if completed_matches|length > completed_limit %}
+    <a href="{{ url_for('index', completed_limit=completed_matches|length) }}" class="section-more">See All ({{
+        completed_matches|length }}) →</a>
+    {% endif %}
+</div>
+
+<div class="upcoming-list">
+    {% for match in completed_matches[:completed_limit] %}
+    <div class="upcoming-item">
+        <div class="upcoming-header">
+            <span class="{{ 'live-badge' if match.status == 'LOST' else 'won-badge' }}">{{ match.status
+                }}</span>
+            <span class="match-time">{{ match.home_results }}:{{ match.away_results }}</span>
+            <span class="upcoming-kickoff">
+                {{ 'Today' if
+                match.kickoff.strftime('%A')==today else 'Tomorrow' if
+                match.kickoff.strftime('%A')==tomorrow else match.kickoff.strftime('%A') }} <br />
+                {{ match.kickoff.strftime('%H:%M') }}
+            </span>
+        </div>
+        <div class="upcoming-teams">
+            <span class="upcoming-team">{{ match.home_team }}</span>
+            <span class="vs-badge">VS</span>
+            <span class="upcoming-team right">{{ match.away_team }}</span>
+        </div>
+        <div class="upcoming-odds">
+            <div class="odd-btn">
+                <span class="odd-label">Prediction</span>
+                <span class="odd-value">{{ match.bet_pick }}</span>
+            </div>
+            <div class="odd-btn">
+                <span class="odd-label">Odds</span>
+                <span class="odd-value">{{ match.odd }}</span>
+            </div>
+            <div class="odd-btn">
+                <span class="odd-label">Probability</span>
+                <span class="odd-value">{{ match.overall_prob }}%</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+</div><!-- /completed-list -->
+{% endif %}
+{% endblock %}

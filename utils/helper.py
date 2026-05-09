@@ -92,6 +92,7 @@ class Helper():
             match.bet_pick = open_match[12]
             match.outcome_id = int(open_match[13])
             match.special_bet_value = open_match[14]
+            match.league = ''.join(word[0] for word in open_match[15].split())
             matches.append(match)
             
         return matches

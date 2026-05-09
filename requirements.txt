@@ -1,11 +1,12 @@
 apscheduler
-azure-ai-inference
 cloudscraper
+Flask
+Flask-Login
+flask-jwt-extended
 google-genai
-openai
 psycopg2-binary
 python-dotenv
 pytz
 requests
 sqlalchemy
-Unidecode
+user-agents

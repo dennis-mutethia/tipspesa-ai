@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="author" content="TipsPesa">
+    <meta name="description"
+        content="TipsPesa is the best free football prediction app that provides you with the most accurate football tips to help you make profits">
+    <meta name="keywords"
+        content="Sure Prediction, TipsPesa prediction, best jackpot prediction site, jackpot predictions, sports fans reviews, sportpesa kenya, sokafans, sokafans prediction, prima tips, sure straight win for today, best midweek football bets, jackpot predictions for today, jackpot prediction, betika games today football, betika best online sports betting in kenya, best jackpot prediction site, mega jackpot prediction, bet 360, sportpesa login, statarea guru prediction, 180bet tip, statarea, free bet tips bet numbers, mega jackpot analysis prediction, betpawa jackpot prediction, betpawa, sportpesa, predictz, mega jackpot analysis, betpawa jackpot predictions, jackpot predictions, football prediction site, soccer prediction site, sure odds, soccer prediction, best football prediction site, free football prediction site, sure jackpot, accurate football prediction website, best VIP prediction website, best football prediction website, accurate football predictions, world's best prediction site, best free soccer prediction website, accurate soccer predictions, accurate football prediction for free, world's best prediction site, best football prediction, TipsPesa correct score, best VIP tips, best soccer prediction website, soccer prediction">
+    <title>TipsPesa | Betting Predictions</title>
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="header-top">
+            <div class="logo">
+                <div class="logo-icon">TP</div>
+                <div class="logo-text">Tips<span>Pesa</span></div>
+            </div>
+            <div class="header-actions">
+                <button class="btn-login">Log In</button>
+                <button class="btn-register">Register</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        {% block content %}
+
+        {% endblock %}
+    </main>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+        <a class="nav-item active" href="{{ url_for('index') }}">
+            <svg viewBox="0 0 24 24">
+                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+            </svg>
+            Home
+        </a>
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z" />
+            </svg>
+            Investment
+        </div>
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24">
+                <path d="M19 3H5c-1.1 0-2 .9-2 2v14l4-4h12c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" />
+            </svg>
+            Bets
+        </div>
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z" />
+            </svg>
+            Account
+        </div>
+    </nav>
+
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>

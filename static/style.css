@@ -1,0 +1,687 @@
+   * {
+       box-sizing: border-box;
+       margin: 0;
+       padding: 0;
+   }
+
+   :root {
+       --red: #E41827;
+       --red-dark: #b8111e;
+       --red-light: #ff2d3e;
+       --black: #111;
+       --navy-blue: #1e3264;
+       --dark: #1a1a1a;
+       --dark2: #222;
+       --dark3: #2c2c2c;
+       --dark4: #353535;
+       --gray: #888;
+       --gray2: #555;
+       --light: #f3f3f3;
+       --white: #fff;
+       --green: #00c853;
+       --orange: #ff6d00;
+       --yellow: #ffd600;
+       --font: 'Segoe UI', sans-serif;
+   }
+
+   body {
+       font-family: var(--font);
+       background: var(--dark);
+       color: var(--white);
+       min-height: 100vh;
+       max-width: 480px;
+       margin: 0 auto;
+       position: relative;
+       overflow-x: hidden;
+   }
+
+   a {
+       text-decoration: none;
+       color: inherit;
+   }
+
+   button {
+       cursor: pointer;
+       border: none;
+       font-family: inherit;
+   }
+
+   /* ── TOP HEADER ── */
+   .header {
+       background: var(--black);
+       position: sticky;
+       top: 0;
+       z-index: 100;
+   }
+
+   .header-top {
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       padding: 0 12px;
+       height: 50px;
+       border-bottom: 1px solid #2a2a2a;
+   }
+
+   .logo {
+       display: flex;
+       align-items: center;
+       gap: 6px;
+   }
+
+   .logo-icon {
+       width: 32px;
+       height: 32px;
+       background: var(--navy-blue);
+       border-radius: 6px;
+       display: flex;
+       align-items: center;
+       justify-content: center;
+       font-size: 18px;
+       font-weight: 900;
+       color: var(--white);
+       letter-spacing: -1px;
+   }
+
+   .logo-text {
+       font-size: 18px;
+       font-weight: 800;
+       color: var(--white);
+   }
+
+   .logo-text span {
+       color: var(--red);
+   }
+
+   .header-actions {
+       display: flex;
+       align-items: center;
+       gap: 8px;
+   }
+
+   .btn-login {
+       background: transparent;
+       border: 1.5px solid var(--white);
+       color: var(--white);
+       border-radius: 4px;
+       padding: 5px 14px;
+       font-size: 13px;
+       font-weight: 600;
+   }
+
+   .btn-register {
+       background: var(--red);
+       color: var(--white);
+       border-radius: 4px;
+       padding: 6px 14px;
+       font-size: 13px;
+       font-weight: 700;
+   }
+
+   /* ── SPORT TABS ── */
+   .sport-tabs {
+       display: flex;
+       overflow-x: auto;
+       background: var(--black);
+       border-bottom: 1px solid #2a2a2a;
+       scrollbar-width: none;
+   }
+
+   .sport-tabs::-webkit-scrollbar {
+       display: none;
+   }
+
+   .sport-tab {
+       flex: 0 0 auto;
+       display: flex;
+       flex-direction: column;
+       align-items: center;
+       gap: 3px;
+       padding: 8px 14px;
+       font-size: 10px;
+       color: var(--gray);
+       cursor: pointer;
+       border-bottom: 2px solid transparent;
+       white-space: nowrap;
+       transition: color 0.15s;
+   }
+
+   .sport-tab.active {
+       color: var(--red);
+       border-bottom-color: var(--red);
+   }
+
+   .sport-tab svg {
+       width: 20px;
+       height: 20px;
+       fill: currentColor;
+   }
+
+   /* ── PROMO BANNER ── */
+   .promo-banner {
+       background: linear-gradient(135deg, #b8111e 0%, #E41827 50%, #ff2d3e 100%);
+       padding: 12px 14px;
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       margin: 8px;
+       border-radius: 8px;
+       overflow: hidden;
+       position: relative;
+   }
+
+   .promo-banner::after {
+       content: '';
+       position: absolute;
+       right: -20px;
+       top: -20px;
+       width: 100px;
+       height: 100px;
+       background: rgba(255, 255, 255, 0.08);
+       border-radius: 50%;
+   }
+
+   .promo-text h2 {
+       font-size: 16px;
+       font-weight: 900;
+       color: var(--white);
+       text-transform: uppercase;
+       line-height: 1.2;
+   }
+
+   .promo-text p {
+       font-size: 11px;
+       color: rgba(255, 255, 255, 0.85);
+       margin-top: 2px;
+   }
+
+   .promo-btn {
+       background: var(--white);
+       color: var(--red);
+       border-radius: 4px;
+       padding: 7px 14px;
+       font-size: 12px;
+       font-weight: 800;
+       white-space: nowrap;
+       z-index: 1;
+   }
+
+   /* ── SECTION HEADER ── */
+   .section-header {
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       padding: 10px 12px 6px;
+   }
+
+   .section-title {
+       display: flex;
+       align-items: center;
+       gap: 6px;
+       font-size: 13px;
+       font-weight: 700;
+       color: var(--white);
+   }
+
+   .section-title .dot {
+       width: 8px;
+       height: 8px;
+       background: var(--red);
+       border-radius: 50%;
+       animation: pulse 1.5s infinite;
+   }
+
+   @keyframes pulse {
+
+       0%,
+       100% {
+           transform: scale(1);
+           opacity: 1;
+       }
+
+       50% {
+           transform: scale(1.4);
+           opacity: 0.6;
+       }
+   }
+
+   .section-more {
+       font-size: 11px;
+       color: var(--red);
+       font-weight: 600;
+   }
+
+   /* ── LIVE MATCH CARDS ── */
+   .matches-scroll {
+       display: flex;
+       overflow-x: auto;
+       gap: 10px;
+       padding: 4px 12px 10px;
+       scrollbar-width: none;
+   }
+
+   .matches-scroll::-webkit-scrollbar {
+       display: none;
+   }
+
+   .match-card {
+       flex: 0 0 210px;
+       background: var(--dark2);
+       border-radius: 8px;
+       overflow: hidden;
+       border: 1px solid #2e2e2e;
+   }
+
+   .match-card-header {
+       background: #1e1e1e;
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       padding: 6px 10px;
+   }
+
+   .live-badge {
+       background: var(--red);
+       color: var(--white);
+       font-size: 9px;
+       font-weight: 800;
+       padding: 2px 6px;
+       border-radius: 3px;
+       letter-spacing: 0.5px;
+   }
+
+   .won-badge {
+       background: var(--green);
+       color: var(--white);
+       font-size: 9px;
+       font-weight: 800;
+       padding: 2px 6px;
+       border-radius: 3px;
+       letter-spacing: 0.5px;
+   }
+
+   .match-time {
+       font-size: 10px;
+       color: var(--green);
+       font-weight: 600;
+   }
+
+   .match-league {
+       font-size: 9px;
+       color: var(--gray);
+   }
+
+   .match-teams {
+       padding: 8px 10px;
+   }
+
+   .team-row {
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       margin-bottom: 5px;
+   }
+
+   .team-row:last-child {
+       margin-bottom: 0;
+   }
+
+   .team-name {
+       font-size: 12px;
+       font-weight: 600;
+       color: var(--white);
+       flex: 1;
+   }
+
+   .team-score {
+       font-size: 16px;
+       font-weight: 900;
+       color: var(--white);
+       min-width: 20px;
+       text-align: right;
+   }
+
+   .match-odds {
+       display: grid;
+       grid-template-columns: 1fr 1fr 1fr;
+       gap: 4px;
+       padding: 6px 10px 8px;
+   }
+
+   .odd-btn {
+       background: var(--dark3);
+       border-radius: 4px;
+       padding: 6px 4px;
+       text-align: center;
+       cursor: pointer;
+       border: 1px solid #3a3a3a;
+       transition: background 0.15s;
+   }
+
+   .odd-btn:active {
+       background: var(--red);
+   }
+
+   .odd-label {
+       font-size: 9px;
+       color: var(--gray);
+       display: block;
+       margin-bottom: 2px;
+   }
+
+   .odd-value {
+       font-size: 12px;
+       font-weight: 700;
+       color: var(--yellow);
+   }
+
+   /* ── UPCOMING MATCHES LIST ── */
+   .upcoming-list {
+       padding: 0 8px;
+   }
+
+   .upcoming-item {
+       background: var(--dark2);
+       border-radius: 8px;
+       margin-bottom: 6px;
+       border: 1px solid #2e2e2e;
+       overflow: hidden;
+   }
+
+   .upcoming-header {
+       background: #1e1e1e;
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       padding: 5px 10px;
+   }
+
+   .upcoming-league {
+       font-size: 10px;
+       color: var(--gray);
+       display: flex;
+       align-items: center;
+       gap: 5px;
+   }
+
+   .flag {
+       font-size: 12px;
+   }
+
+   .upcoming-kickoff {
+       font-size: 10px;
+       color: var(--orange);
+       font-weight: 600;
+   }
+
+   .upcoming-teams {
+       display: flex;
+       align-items: center;
+       padding: 8px 10px;
+       gap: 6px;
+   }
+
+   .upcoming-team {
+       flex: 1;
+       font-size: 12px;
+       font-weight: 700;
+       color: var(--white);
+       white-space: nowrap;
+       overflow: hidden;
+       text-overflow: ellipsis;
+   }
+
+   .upcoming-team.right {
+       text-align: right;
+   }
+
+   .vs-badge {
+       background: var(--dark4);
+       font-size: 9px;
+       color: var(--gray);
+       padding: 2px 6px;
+       border-radius: 3px;
+       font-weight: 700;
+       flex: 0 0 auto;
+   }
+
+   .upcoming-odds {
+       display: grid;
+       grid-template-columns: 1fr 1fr 1fr;
+       gap: 4px;
+       padding: 0 10px 8px;
+   }
+
+   .more-markets {
+       text-align: center;
+       padding: 0 10px 8px;
+       font-size: 10px;
+       color: var(--red);
+       font-weight: 600;
+   }
+
+   /* ── QUICK LINKS ── */
+   .quick-links {
+       display: grid;
+       grid-template-columns: 1fr 1fr;
+       gap: 8px;
+       padding: 4px 12px 12px;
+   }
+
+   .quick-link {
+       background: var(--dark2);
+       border-radius: 8px;
+       padding: 12px;
+       display: flex;
+       align-items: center;
+       gap: 10px;
+       border: 1px solid #2e2e2e;
+   }
+
+   .quick-link-icon {
+       width: 36px;
+       height: 36px;
+       background: rgba(228, 24, 39, 0.15);
+       border-radius: 8px;
+       display: flex;
+       align-items: center;
+       justify-content: center;
+       font-size: 18px;
+   }
+
+   .quick-link-info h4 {
+       font-size: 12px;
+       font-weight: 700;
+       color: var(--white);
+   }
+
+   .quick-link-info p {
+       font-size: 10px;
+       color: var(--gray);
+       margin-top: 1px;
+   }
+
+   /* ── JACKPOT BANNER ── */
+   .jackpot-banner {
+       margin: 0 8px 10px;
+       background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+       border: 1px solid var(--yellow);
+       border-radius: 8px;
+       padding: 12px 14px;
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+   }
+
+   .jackpot-info h3 {
+       font-size: 11px;
+       color: var(--yellow);
+       font-weight: 800;
+       text-transform: uppercase;
+       letter-spacing: 0.5px;
+   }
+
+   .jackpot-info .amount {
+       font-size: 22px;
+       font-weight: 900;
+       color: var(--white);
+       line-height: 1.2;
+   }
+
+   .jackpot-info .amount span {
+       font-size: 13px;
+       color: var(--yellow);
+   }
+
+   .jackpot-info p {
+       font-size: 10px;
+       color: var(--gray);
+       margin-top: 2px;
+   }
+
+   .jackpot-play {
+       background: var(--yellow);
+       color: var(--black);
+       border-radius: 4px;
+       padding: 9px 16px;
+       font-size: 12px;
+       font-weight: 800;
+       text-transform: uppercase;
+   }
+
+   /* ── BETSLIP FLOAT ── */
+   .betslip-float {
+       position: fixed;
+       bottom: 64px;
+       right: 12px;
+       z-index: 200;
+       background: var(--red);
+       color: var(--white);
+       border-radius: 50px;
+       padding: 10px 16px;
+       display: flex;
+       align-items: center;
+       gap: 8px;
+       font-size: 13px;
+       font-weight: 700;
+       box-shadow: 0 4px 16px rgba(228, 24, 39, 0.5);
+   }
+
+   .betslip-count {
+       background: var(--white);
+       color: var(--red);
+       width: 20px;
+       height: 20px;
+       border-radius: 50%;
+       display: flex;
+       align-items: center;
+       justify-content: center;
+       font-size: 11px;
+       font-weight: 900;
+   }
+
+   /* ── BOTTOM NAV ── */
+   .bottom-nav {
+       position: fixed;
+       bottom: 0;
+       left: 50%;
+       transform: translateX(-50%);
+       width: 100%;
+       max-width: 480px;
+       background: var(--black);
+       border-top: 1px solid #2a2a2a;
+       display: flex;
+       z-index: 100;
+   }
+
+   .nav-item {
+       flex: 1;
+       display: flex;
+       flex-direction: column;
+       align-items: center;
+       gap: 3px;
+       padding: 8px 4px 10px;
+       font-size: 10px;
+       color: var(--gray);
+       cursor: pointer;
+   }
+
+   .nav-item.active {
+       color: var(--red);
+   }
+
+   .nav-item svg {
+       width: 22px;
+       height: 22px;
+       fill: currentColor;
+   }
+
+   /* ── SCROLLABLE CONTENT ── */
+   .main-content {
+       padding-bottom: 80px;
+   }
+
+   /* ── SEARCH BAR ── */
+   .search-bar {
+       padding: 8px 12px;
+   }
+
+   .search-input {
+       width: 100%;
+       background: var(--dark3);
+       border: 1px solid #3a3a3a;
+       border-radius: 6px;
+       padding: 9px 12px 9px 36px;
+       color: var(--white);
+       font-size: 13px;
+       position: relative;
+   }
+
+   .search-wrap {
+       position: relative;
+   }
+
+   .search-wrap svg {
+       position: absolute;
+       left: 10px;
+       top: 50%;
+       transform: translateY(-50%);
+       fill: var(--gray);
+       width: 16px;
+       height: 16px;
+   }
+
+   .search-input::placeholder {
+       color: var(--gray2);
+   }
+
+   /* ── HIGHLIGHTS TAB ── */
+   .filter-tabs {
+       display: flex;
+       overflow-x: auto;
+       gap: 6px;
+       padding: 4px 12px 8px;
+       scrollbar-width: none;
+   }
+
+   .filter-tabs::-webkit-scrollbar {
+       display: none;
+   }
+
+   .filter-tab {
+       flex: 0 0 auto;
+       background: var(--dark3);
+       border: 1px solid #3a3a3a;
+       color: var(--gray);
+       border-radius: 20px;
+       padding: 5px 12px;
+       font-size: 11px;
+       font-weight: 600;
+       cursor: pointer;
+   }
+
+   .filter-tab.active {
+       background: var(--red);
+       border-color: var(--red);
+       color: var(--white);
+   }
