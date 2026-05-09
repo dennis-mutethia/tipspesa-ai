@@ -19,7 +19,7 @@ class Withdraw:
             helper   = Helper(phone=phone, password=profile[1], profile_id=profile[2], token=profile[3])
             
             profile_summary = self.db.fetch_profile_summary(profile_id=profile[2], day=1)
-            profit = profile_summary[1] - profile_summary[0]  # profit = winnings - stakes
+            profit = profile_summary[1] - (profile_summary[0] - profile_summary[2])  # profit = winnings - open stakes
             
             if profit <= 0:
                 logger.info(

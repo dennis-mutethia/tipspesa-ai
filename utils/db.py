@@ -245,14 +245,18 @@ class Db:
                     stake,
                     CASE
                         WHEN status='Won' THEN possible_win ELSE 0    
-                    END AS won
+                    END AS won,
+                    CASE
+                        WHEN status='Open' THEN stake ELSE 0    
+                    END AS open
                 FROM bets
                 WHERE profile_id = :profile_id
                   AND created_at::date >= CURRENT_DATE - INTERVAL ':day day'
             )
             SELECT 
             SUM(stake) AS total_stake,
-            SUM(won) AS total_won
+            SUM(won) AS total_won,
+            SUM(open) AS total_open
             FROM summary
         """)
         
