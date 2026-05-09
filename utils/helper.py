@@ -15,11 +15,19 @@ from utils.entities import Match
 logger = logging.getLogger(__name__)
 
 class Helper():   
-    def __init__(self, phone=None, password=None):
+    def __init__(self, phone=None, password=None, profile_id=None, token=None):
         self.betika = Betika()
         self.db = Db()
-        if phone and password:
-            self.betika.login(phone, password)
+        
+        if profile_id and token:
+            self.betika.phone = phone
+            self.betika.profile_id = profile_id
+            self.betika.token = token
+            self.betika.balance, self.betika.bonus = self.betika.get_balance()
+        
+        if phone and (not profile_id or not token or self.betika.balance == -1):  # If token is invalid or expired, re-login
+            profile_id, token = self.betika.login(phone, password)
+            self.db.update_token(phone, profile_id, token)
             
     def fetch_data(self, url, timeout=10):
         """
@@ -126,6 +134,7 @@ class Helper():
                 logger.info("Betslips: %s, Total Odds: %s, Stake: %s", betslips, total_odd, stake)
                 code = self.betika.place_bet(betslips, total_odd, stake)
                 if code:
+                    self.db.add_bet(code, stake, total_odd, stake*total_odd, self.betika.profile_id)
                     self.db.add_bet_slip(self.betika.profile_id, betslips, code)
                 
             else:

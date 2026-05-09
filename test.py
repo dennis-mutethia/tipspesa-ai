@@ -3,6 +3,7 @@ import logging
 from tasks.predict import Predict
 from tasks.results import Results
 from tasks.smart_autobet import SmartAutobet
+from tasks.sync_bets import SyncBets
 from tasks.withdraw import Withdraw
 
 # Global logging configuration (applies to all modules)
@@ -13,8 +14,8 @@ logging.basicConfig(
 )
 
 if __name__ == "__main__":
-    # Withdraw()()
+    # SyncBets()()
+    Withdraw()()
     # Predict()()
-    # SmartAutobet()()
-        
-    Results()()
+    # SmartAutobet()()        
+    # Results()()

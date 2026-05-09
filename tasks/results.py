@@ -122,7 +122,7 @@ class Results:
         matches = self.helper.fetch_matches(
             day='', 
             comparator='=',
-            status="AND kickoff BETWEEN CURRENT_TIMESTAMP - INTERVAL '4 HOURS' AND CURRENT_TIMESTAMP", #only matches in play
+            status="AND kickoff::date = CURRENT_DATE AND (status IS NULL OR status NOT IN ('WON', 'LOST'))", #only matches in play
             limit=1000,
         )
         logger.info("Fetched %d active matches to process", len(matches))

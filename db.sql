@@ -86,10 +86,31 @@ CREATE TABLE IF NOT EXISTS odds (
 -- Table structure for table profiles
 CREATE TABLE IF NOT EXISTS profiles (
   phone TEXT PRIMARY KEY,
-  password TEXT
+  password TEXT,
+  provider TEXT,
+  token TEXT,
   is_active BOOLEAN DEFAULT 'TRUE'
-  stake DOUBLE PRECISION,
 );
+
+-- Table structure for table accounts
+CREATE TABLE IF NOT EXISTS accounts (
+  phone TEXT PRIMARY KEY,
+  name TEXT,
+  is_active BOOLEAN DEFAULT 'TRUE'
+);
+
+-- Table structure for table bets
+CREATE TABLE IF NOT EXISTS bets (
+  code TEXT PRIMARY KEY,
+  stake DOUBLE PRECISION,
+  odds DOUBLE PRECISION,
+  possible_win DOUBLE PRECISION,
+  profile_id INT,
+  status TEXT DEFAULT 'PENDING',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 
 -- Table structure for table betslips
 CREATE TABLE IF NOT EXISTS betslips (

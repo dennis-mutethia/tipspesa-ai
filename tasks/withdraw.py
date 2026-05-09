@@ -16,12 +16,19 @@ class Withdraw:
     def withdraw(self, profile):
         try:
             phone    = profile[0]
-            password = profile[1]
-
-            helper = Helper(phone=phone, password=password)
-            balance = helper.betika.balance
-
-            amount = balance * 0.2 # ← 20% of balance as withdrawal amount
+            helper   = Helper(phone=phone, password=profile[1], profile_id=profile[2], token=profile[3])
+            
+            profile_summary = self.db.fetch_profile_summary(profile_id=profile[2], day=1)
+            profit = profile_summary[1] - profile_summary[0]  # profit = winnings - stakes
+            
+            if profit <= 0:
+                logger.info(
+                    "Skipping withdrawal for %s — No profit (Loss: %.2f)",
+                    phone, abs(profit)
+                )
+                return
+            
+            amount = profit * 0.5  # ← withdraw 50% of profit, not balance
             amount = int(min(amount, self.max_withdraw))
 
             # Never withdraw less than 10 (avoid dust withdrawals)
@@ -33,8 +40,8 @@ class Withdraw:
                 return
 
             logger.info(
-                "Withdrawing for phone=%s | balance=%.2f | amount=%d",
-                phone, balance, amount
+                "Withdrawing for phone=%s | amount=%d",
+                phone, amount
             )
 
             helper.betika.withdraw(amount)  # ← fixed double dot

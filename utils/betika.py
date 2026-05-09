@@ -81,12 +81,15 @@ class Betika():
             self.profile_id = response_json.get('data').get('user').get('id')
             self.balance = float(response_json.get('data').get('user').get('balance'))
             self.bonus = float(response_json.get('data').get('user').get('bonus'))
-            self.token = response_json.get('token')                
+            self.token = response_json.get('token')  
+            return int(self.profile_id), self.token              
             
         except requests.exceptions.RequestException as e:
             logger.error("Error: %s", e)
         except ValueError as e:
             logger.error("JSON Parsing Error: %s", e)
+        
+        return None, None
     
     def get_balance(self):
         url = f'{self.base_url}/v1/balance'
@@ -97,7 +100,9 @@ class Betika():
         }
 
         response = self.post_data(url, payload)
-        logger.info(response)
+        if 'Unauthorized' in str(response):
+            logger.warning("Unauthorized access - token may be invalid or expired.")
+            return -1, -1
 
         data = response.get('data')
         if data:
@@ -169,7 +174,22 @@ class Betika():
         response = self.post_data(url, payload)
         #return response.get("link")
         return response.get("code")
+    
+    def get_bets(self):
+        url = f'{self.base_url}/v1/uo/bethistory'
+        payload = {
+            "page": "1",
+            "limit": "1000",
+            "period": "DATE",
+            "product": "NORMAL",
+            "profile_id": str(self.profile_id),
+            "token": self.token
+        }
 
+        response = self.post_data(url, payload)
+
+        return response.get('bets', [])
+        
     def get_matches(self, limit, page, live=False):
         url = f'{self.live_url if live else self.base_url}/v1/uo/matches?sport_id=14&sort_id=1&esports=false&is_srl=false&limit={limit}&page={page}'
         response = self.get_data(url)

@@ -10,6 +10,7 @@ import pytz
 from tasks.smart_autobet import SmartAutobet
 from tasks.predict import Predict
 from tasks.results import Results
+from tasks.sync_bets import SyncBets
 from tasks.withdraw import Withdraw
 
 # Global logging configuration (applies to all modules)
@@ -30,14 +31,17 @@ def predict_task():
     predict_instance = Predict()
     predict_instance()   
     
-def withdraw_task():
-    withdraw_instance = Withdraw()
-    withdraw_instance()  
-    
 def autobet_task():
     autobet_instance = SmartAutobet()   # Autobet()
-    autobet_instance() 
+    autobet_instance()     
     
+def sync_bets_task():
+    sync_bets_instance = SyncBets()
+    sync_bets_instance()  
+    
+def withdraw_task():
+    withdraw_instance = Withdraw()
+    withdraw_instance()      
 
 if __name__ == "__main__":
     # Start the scheduler with explicit timezone
@@ -73,7 +77,7 @@ if __name__ == "__main__":
     scheduler.add_job(
         func=autobet_task,
         trigger=CronTrigger(
-            hour="*",  # Every hour
+            hour="*",         # Every hour
             minute="50",      # At 50th minute of every hour
             second="0"
         ),
@@ -82,11 +86,24 @@ if __name__ == "__main__":
         misfire_grace_time=60,  # 1min grace
         coalesce=True
     )
+    
+    scheduler.add_job(
+        func=sync_bets_task,
+        trigger=CronTrigger(
+            hour="*",           # Every hour
+            minute="*/10",      # At 10 mins intervals (0, 10, 20, 30, 40, 50)
+            second="0"
+        ),
+        id="sync_bets_task",
+        replace_existing=True,
+        misfire_grace_time=60,  # 1min grace
+        coalesce=True   
+    )
         
     scheduler.add_job(
         func=withdraw_task,
         trigger=CronTrigger(
-            hour="7, 21",   # At 7am and 9pm daily
+            hour="6",   # At 6am daily
             minute="0", 
             second="0"
         ),

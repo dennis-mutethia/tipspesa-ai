@@ -7,6 +7,8 @@ from utils.helper import Helper
 from utils.db import Db
 
 logger = logging.getLogger(__name__)
+MAX_BANKROLL = 1000  # cap bankroll for Kelly calculations to prevent overbetting
+LEGS_PER_SLIP = 3  # default number of legs per bet slip
 
 
 class SmartAutobet:
@@ -81,23 +83,22 @@ class SmartAutobet:
     # =========================================================
     # 4. KICKOFF-ORDERED SLIP BUILDER
     # =========================================================
-    def build_kickoff_slips(self, matches, legs_per_slip=3):
+    def build_kickoff_slips(self, matches):
         """
         Simple slip builder ordered by kickoff time:
         - Sorts all matches by kickoff time ascending (earliest games first).
-        - Groups them into slips of `legs_per_slip` matches each.
+        - Groups them into slips of `LEGS_PER_SLIP` matches each.
         - Skips any match whose market is unavailable (odd is None/0).
 
         Args:
             matches:       list of match objects with .kickoff, .odd, .match_id
-            legs_per_slip: number of legs per bet slip (configurable)
 
         Returns:
             list of slips, where each slip is a list of match objects
         """
         logger.info(
             "Building kickoff-ordered slips: %d matches | legs_per_slip=%d",
-            len(matches), legs_per_slip
+            len(matches), LEGS_PER_SLIP
         )
 
         # Filter out matches with unavailable markets (no valid odd)
@@ -131,10 +132,10 @@ class SmartAutobet:
             ]
         )
 
-        # Chunk into slips of `legs_per_slip`
+        # Chunk into slips of `LEGS_PER_SLIP`
         slips = []
-        for i in range(0, len(available), legs_per_slip):
-            slip = available[i: i + legs_per_slip]
+        for i in range(0, len(available), LEGS_PER_SLIP):
+            slip = available[i: i + LEGS_PER_SLIP]
             total_odd = math.prod([m.odd for m in slip])
             logger.info(
                 "Slip %d: %d legs | total_odd=%.2f | kickoffs=%s | matches=%s",
@@ -157,6 +158,8 @@ class SmartAutobet:
     # =========================================================
     def calculate_stake(self, bankroll, slips):
         """Kelly + drawdown control hybrid."""
+        bankrup = min(bankroll, MAX_BANKROLL)  # cap bankroll for Kelly to prevent overbetting
+        
         logger.info(
             "Calculating stakes: bankroll=%.2f | %d slips",
             bankroll, len(slips)
@@ -205,17 +208,16 @@ class SmartAutobet:
     # =========================================================
     # 6. MAIN BETTING ENGINE
     # =========================================================
-    def bet(self, profile, legs_per_slip=3):
+    def bet(self, profile):
         """
         Args:
             profile:      (phone, password) tuple
-            legs_per_slip: number of legs per bet slip (default 3)
         """
         phone = profile[0]
         try:
             logger.info("── Starting bet cycle for profile: %s ──", phone)
 
-            helper   = Helper(phone=phone, password=profile[1])
+            helper   = Helper(phone=phone, password=profile[1], profile_id=profile[2], token=profile[3])
             bankroll = helper.betika.balance
 
             logger.info("Profile %s | balance=%.2f", phone, bankroll)
@@ -240,7 +242,7 @@ class SmartAutobet:
             # matches = self.correlation_filter(matches)
 
             # STEP 2: build kickoff-ordered slips
-            slips = self.build_kickoff_slips(matches, legs_per_slip=legs_per_slip)
+            slips = self.build_kickoff_slips(matches)
 
             if not slips:
                 logger.info(
@@ -281,25 +283,18 @@ class SmartAutobet:
     # =========================================================
     # 7. EXECUTOR
     # =========================================================
-    def __call__(self, legs_per_slip=3):
-        """
-        Args:
-            legs_per_slip: number of legs per bet slip (default 3)
-        """
+    def __call__(self):
         try:
             profiles = self.db.get_active_profiles()
             if not profiles:
                 logger.warning("No active profiles found — nothing to bet")
                 return
 
-            logger.info(
-                "SmartAutobet starting — %d profiles | legs_per_slip=%d",
-                len(profiles), legs_per_slip
-            )
+            logger.info("SmartAutobet starting — %d profiles", len(profiles))
 
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 futures = [
-                    executor.submit(self.bet, profile, legs_per_slip)
+                    executor.submit(self.bet, profile)
                     for profile in profiles
                 ]
                 concurrent.futures.wait(futures)

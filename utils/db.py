@@ -188,7 +188,34 @@ class Db:
         except SQLAlchemyError as e:
             logger.error("Error fetching last prediction: %s", e)
             return None
+    
+    def update_bets(self, profile_id: str, bets: List[Dict[str, Any]]) -> None:
+        query = text("""
+            INSERT INTO bets(code, stake, odds, possible_win, profile_id, status, created_at)
+            VALUES(:code, :stake, :odds, :possible_win, :profile_id, :status, :created_at)
+            ON CONFLICT(code) DO UPDATE SET
+                status = EXCLUDED.status
+        """)
 
+        values = [
+            {
+                'code': bet.get('short_bet_id'),
+                'profile_id': profile_id,
+                'stake': bet.get('bet_amount'),
+                'odds': bet.get('total_odd'),
+                'possible_win': bet.get('possible_win'),         
+                'status': bet.get('betStatus', {}).get('text'),
+                'created_at': bet.get('created')
+            }
+            for bet in bets
+        ]
+
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(query, values)
+        except SQLAlchemyError as e:
+            logger.error("Error adding bet slips: %s", e)
+            
     def add_bet_slip(self, profile_id: str, slips: List[Dict[str, Any]], code: str) -> None:
         query = text("""
             INSERT INTO betslips(code, profile_id, parent_match_id)
@@ -210,6 +237,36 @@ class Db:
         except SQLAlchemyError as e:
             logger.error("Error adding bet slips: %s", e)
 
+
+    def fetch_profile_summary(self, profile_id: str, day: int) -> Optional[datetime]:
+        query = text("""
+            WITH summary AS(
+                SELECT 
+                    stake,
+                    CASE
+                        WHEN status='Won' THEN possible_win ELSE 0    
+                    END AS won
+                FROM bets
+                WHERE profile_id = :profile_id
+                  AND created_at::date >= CURRENT_DATE - INTERVAL ':day day'
+            )
+            SELECT 
+            SUM(stake) AS total_stake,
+            SUM(won) AS total_won
+            FROM summary
+        """)
+        
+        try:
+            with self.engine.connect() as conn:
+                return conn.execute(query, {
+                    'profile_id': profile_id,
+                    'day': day
+                }).fetchone()
+        except SQLAlchemyError as e:
+            logger.error("Error fetching profile summary: %s", e)
+            return None
+    
+    
     def update_stake(self, profile_id: str, stake: float) -> None:
         query = text("""
             UPDATE profiles
@@ -248,7 +305,7 @@ class Db:
 
     def get_active_profiles(self) -> List[tuple]:
         query = text("""
-            SELECT phone, password, stake
+            SELECT phone, password, profile_id, token
             FROM profiles
             WHERE is_active IS TRUE
         """)
@@ -261,6 +318,25 @@ class Db:
             logger.error("Error fetching active profiles: %s", e)
             return []
 
+    def update_token(self, phone: str, profile_id: str, token: str) -> None:
+        query = text("""
+            UPDATE profiles
+            SET 
+                profile_id = :profile_id,
+                token = :token
+            WHERE phone = :phone
+        """)
+
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(query, {
+                    'profile_id': profile_id,
+                    'token': token,
+                    'phone': phone
+                })
+        except SQLAlchemyError as e:
+            logger.error("Error updating token for %s: %s", phone, e)
+    
     def update_source_model(self, parent_match_id: str, model: str, kickoff: datetime) -> None:
         query = text("""
             INSERT INTO source_model(parent_match_id, model, kickoff)

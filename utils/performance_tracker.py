@@ -49,7 +49,7 @@ class PerformanceTracker:
     # ── Time-region performance from matches table ────────────────────
     def get_poor_time_regions(
         self,
-        min_samples: int = 5,
+        min_samples: int = 10,
         max_win_rate: float = 60.0
     ) -> list[dict]:
         """
@@ -112,7 +112,7 @@ class PerformanceTracker:
             total    = int(p["total"] or 0)
             key      = f"{league}|{bet_pick}"
 
-            if win_rate < 50.0 and total >= 5:
+            if win_rate < 50.0 and total >= 10:
                 # Auto-blacklist — consistently terrible
                 config["auto_blacklisted"].add(league)
                 logger.warning(
@@ -120,7 +120,7 @@ class PerformanceTracker:
                     league, bet_pick, win_rate, total
                 )
 
-            elif win_rate < 65.0 and total >= 5:
+            elif win_rate < 65.0 and total >= 10:
                 # Raise min_prob to 90 for this league+pick combo
                 config["boosted_min_prob"][key] = 90
                 logger.info(
@@ -129,7 +129,7 @@ class PerformanceTracker:
                 )
 
         # Bad hour/region patterns
-        bad_hours = self.get_poor_time_regions(min_samples=5, max_win_rate=60.0)
+        bad_hours = self.get_poor_time_regions(min_samples=10, max_win_rate=60.0)
         for b in bad_hours:
             hour   = int(b["kickoff_hour"])
             region = get_region(hour)

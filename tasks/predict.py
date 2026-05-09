@@ -248,22 +248,22 @@ Return ONLY the JSON. No prose, no markdown fences, no explanation.
             return None
 
         # ── 3. Learned bad hour filter ────────────────────────────────
-        # if start_time:
-        #     try:
-        #         dt   = datetime.strptime(start_time, "%Y-%m-%d %H:%M:%S") \
-        #                if isinstance(start_time, str) else start_time
-        #         hour = dt.hour
-        #         for bad in self.dynamic_cfg["bad_hours"]:
-        #             if (bad["hour"] == hour
-        #                     and bad["bet_pick"].upper() == bet_pick.upper()):
-        #                 logger.info(
-        #                     "Skipped (bad hour) %02d:00 EAT | pick=%s | "
-        #                     "historical win_rate=%.1f%%",
-        #                     hour, bet_pick, bad["win_rate"]
-        #                 )
-        #                 return None
-        #     except Exception:
-        #         pass
+        if start_time:
+            try:
+                dt   = datetime.strptime(start_time, "%Y-%m-%d %H:%M:%S") \
+                       if isinstance(start_time, str) else start_time
+                hour = dt.hour
+                for bad in self.dynamic_cfg["bad_hours"]:
+                    if (bad["hour"] == hour
+                            and bad["bet_pick"].upper() == bet_pick.upper()):
+                        logger.info(
+                            "Skipped (bad hour) %02d:00 EAT | pick=%s | "
+                            "historical win_rate=%.1f%%",
+                            hour, bet_pick, bad["win_rate"]
+                        )
+                        return None
+            except Exception:
+                pass
 
         # ── 4. Standard tier + bet-type validation (unchanged) ────────
         tier = get_league_tier(league, competition)
