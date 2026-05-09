@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 import pytz
 
 from flask import Flask, render_template, request, redirect, url_for, flash
-from flask_login import current_user
+from flask_login import current_user, logout_user
 
 from utils.db import Db
 from utils.helper import Helper
@@ -153,6 +153,14 @@ def forgot_password():
 
     return render_template('forgot-password.html', page='forgot-password')
 
+@app.route('/account', methods=['GET'])
+def account():
+    return render_template('account.html', page='account')
+
+@app.route('/logout', methods=['GET'])
+def logout():
+    logout_user()
+    return redirect(url_for('index'))
 
 if __name__ == '__main__':
     debug_mode = os.getenv('IS_DEBUG', 'False') in ['True', '1', 't']
