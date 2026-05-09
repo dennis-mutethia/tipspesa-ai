@@ -315,6 +315,18 @@
        font-weight: 600;
    }
 
+   .match-time-won {
+       font-size: 10px;
+       color: var(--green);
+       font-weight: 600;
+   }
+
+   .match-time-lost {
+       font-size: 10px;
+       color: var(--red);
+       font-weight: 600;
+   }
+
    .match-league {
        font-size: 9px;
        color: var(--gray);

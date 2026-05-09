@@ -115,7 +115,9 @@
         <div class="upcoming-header">
             <span class="{{ 'live-badge' if match.status == 'LOST' else 'won-badge' }}">{{ match.status
                 }}</span>
-            <span class="match-time">{{ match.home_results }}:{{ match.away_results }}</span>
+            <span class="match-time-{{ 'won' if match.status == 'WON' else 'lost' }}">
+                {{ match.home_results }}:{{ match.away_results }}
+            </span>
             <span class="upcoming-kickoff">
                 {{ 'Today' if
                 match.kickoff.strftime('%A')==today else 'Yesterday' if
