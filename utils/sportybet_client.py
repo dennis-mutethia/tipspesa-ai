@@ -178,28 +178,31 @@ class SportybetClient:
             }
             for match in matches
         ]
-        data = self.post(endpoint, payload)
+        
+        try:
+            data = self.post(endpoint, payload)
+            if data and "data" in data:
+                outcomes = [] 
+                for item in data["data"]:
+                    set_score = item.get("setScore")
+                    status = "WON" if item.get("markets", [{}])[0].get("outcomes", [{}])[0].get("isWinning") == 1 else "LOST"
+                    status = status if item.get("matchStatus") == "Ended" else item.get("playedSeconds").split(":")[0] + " mins" if item.get("playedSeconds") else None
+                    if status:
+                        outcomes.append({
+                            "parent_match_id": item.get("eventId", "").replace("sr:match:", ""),
+                            "home_team": item.get("homeTeamName"),
+                            "away_team": item.get("awayTeamName"),
+                            "bet_pick": item.get("markets", [{}])[0].get("outcomes", [{}])[0].get("desc") if item.get("markets") else None,
+                            "home":set_score.split(":")[0] if set_score else None,
+                            "away": set_score.split(":")[1] if set_score else None,
+                            "status": status
+                        })
+                    
+                return outcomes
+            
+        except Exception as e:
+            logger.error("Error fetching results: %s", e)
 
-        if data and "data" in data:
-            outcomes = [] 
-            for item in data["data"]:
-                set_score = item.get("setScore")
-                status = "WON" if item.get("markets", [{}])[0].get("outcomes", [{}])[0].get("isWinning") == 1 else "LOST"
-                status = status if item.get("matchStatus") == "Ended" else item.get("playedSeconds").split(":")[0] + " mins" if item.get("playedSeconds") else None
-                if status:
-                    outcomes.append({
-                        "parent_match_id": item.get("eventId", "").replace("sr:match:", ""),
-                        "home_team": item.get("homeTeamName"),
-                        "away_team": item.get("awayTeamName"),
-                        "bet_pick": item.get("markets", [{}])[0].get("outcomes", [{}])[0].get("desc") if item.get("markets") else None,
-                        "home":set_score.split(":")[0] if set_score else None,
-                        "away": set_score.split(":")[1] if set_score else None,
-                        "status": status
-                    })
-                
-            return outcomes
-
-        logger.error("Failed to fetch results, response: %s", data)
         return []
     
     

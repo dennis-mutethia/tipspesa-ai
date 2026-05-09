@@ -5,7 +5,6 @@ import math
 import os
 import json
 import logging
-import random
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -14,7 +13,7 @@ from dotenv import load_dotenv
 from utils.betika import Betika
 from utils.db import Db
 from utils.gemini import Gemini
-from utils.performance_tracker import PerformanceTracker, get_region
+from utils.performance_tracker import PerformanceTracker
 
 from utils.league_config import (
     get_league_tier, 

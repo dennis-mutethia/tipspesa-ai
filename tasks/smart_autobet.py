@@ -1,12 +1,12 @@
 import concurrent.futures
 import logging
 import math
-from itertools import combinations
 
 from utils.helper import Helper
 from utils.db import Db
 
 logger = logging.getLogger(__name__)
+
 MAX_BANKROLL = 1000  # cap bankroll for Kelly calculations to prevent overbetting
 LEGS_PER_SLIP = 3  # default number of legs per bet slip
 
