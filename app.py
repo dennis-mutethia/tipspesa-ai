@@ -105,16 +105,13 @@ def login():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        first_name = request.form.get('first_name', '').strip()
-        last_name = request.form.get('last_name', '').strip()
-        email = request.form.get('email', '').strip()
         phone = request.form.get('phone', '').strip()
         password = request.form.get('password', '')
         confirm_password = request.form.get('confirm_password', '')
         referral = request.form.get('referral', '').strip()
 
         # Basic server-side validation
-        if not all([first_name, last_name, email, phone, password]):
+        if not all([phone, password]):
             flash('Please fill in all required fields.', 'error')
             return render_template('register.html', page='register')
 
@@ -143,24 +140,27 @@ def register():
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():
     if request.method == 'POST':
-        email = request.form.get('email', '').strip()
-        if not email:
-            flash('Please enter your email address.', 'error')
+        phone = request.form.get('phone', '').strip()
+        if not phone:
+            flash('Please enter your phone number.', 'error')
         else:
             # TODO: send reset email
-            flash('If that email exists, a reset link has been sent.', 'success')
+            flash('If that phone number exists, a reset link has been sent.', 'success')
             return redirect(url_for('login'))
 
     return render_template('forgot-password.html', page='forgot-password')
+
 
 @app.route('/account', methods=['GET'])
 def account():
     return render_template('account.html', page='account')
 
+
 @app.route('/logout', methods=['GET'])
 def logout():
     logout_user()
     return redirect(url_for('index'))
+
 
 if __name__ == '__main__':
     debug_mode = os.getenv('IS_DEBUG', 'False') in ['True', '1', 't']
