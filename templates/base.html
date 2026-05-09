@@ -24,8 +24,8 @@
                 <div class="logo-text">Tips<span>Pesa</span></div>
             </div>
             <div class="header-actions">
-                <button class="btn-login">Log In</button>
-                <button class="btn-register">Register</button>
+                <a class="btn-login" href="{{ url_for('login') }}">Log In</a>
+                <a class="btn-register" href="{{ url_for('register') }}">Register</a>
             </div>
         </div>
     </header>
@@ -39,30 +39,32 @@
 
     <!-- BOTTOM NAV -->
     <nav class="bottom-nav">
-        <a class="nav-item active" href="{{ url_for('index') }}">
+        <a class="nav-item {{ 'active' if request.endpoint == 'index' }}" href="{{ url_for('index') }}">
             <svg viewBox="0 0 24 24">
                 <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
             </svg>
             Home
         </a>
-        <div class="nav-item">
+        <a class="nav-item {{ 'active' if request.endpoint == 'investment' }}" href="{{ url_for('investment') }}">
             <svg viewBox="0 0 24 24">
                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z" />
             </svg>
             Investment
-        </div>
-        <div class="nav-item">
+        </a>
+        {% if current_user and current_user.is_authenticated %}
+        <a class="nav-item {{ 'active' if request.endpoint == 'bets' }}" href="{{ url_for('bets') }}">
             <svg viewBox="0 0 24 24">
                 <path d="M19 3H5c-1.1 0-2 .9-2 2v14l4-4h12c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" />
             </svg>
             Bets
-        </div>
-        <div class="nav-item">
+        </a>
+        <a class="nav-item {{ 'active' if request.endpoint == 'account' }}" href="{{ url_for('account') }}">
             <svg viewBox="0 0 24 24">
                 <path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z" />
             </svg>
             Account
-        </div>
+        </a>
+        {% endif %}
     </nav>
 
 
