@@ -54,12 +54,6 @@
     <div class="section-title">
         📅 UPCOMING MATCHES
     </div>
-    {% if upcoming_matches|length > upcoming_limit %}
-    {% set remaining = upcoming_matches|length - upcoming_limit %}
-    <a href="{{ url_for('index', upcoming_limit=upcoming_limit + [remaining, 10]|min) }}" class="section-more">
-        See More ({{ remaining }}) →
-    </a>
-    {% endif %}
 </div>
 
 <div class="upcoming-list">
@@ -100,18 +94,19 @@
 </div><!-- /upcoming-list -->
 {% endif %}
 
+{% if upcoming_matches|length > upcoming_limit %}
+{% set remaining = upcoming_matches|length - upcoming_limit %}
+<a href="{{ url_for('index', upcoming_limit=upcoming_limit + [remaining, 10]|min) }}" class="section-more">
+    See More ({{ remaining }}) →
+</a>
+{% endif %}
+
 <!-- COMPLETED SECTION -->
 {% if completed_matches %}
 <div class="section-header">
     <div class="section-title">
         ✅ COMPLETED MATCHES
     </div>
-    {% if completed_matches|length > completed_limit %}
-    {% set remaining = completed_matches|length - completed_limit %}
-    <a href="{{ url_for('index', completed_limit=completed_limit + [remaining, 10]|min) }}" class="section-more">
-        See More ({{ remaining }}) →
-    </a>
-    {% endif %}
 </div>
 
 <div class="upcoming-list">
@@ -151,5 +146,12 @@
     {% endfor %}
 
 </div><!-- /completed-list -->
+
+{% if completed_matches|length > completed_limit %}
+{% set remaining = completed_matches|length - completed_limit %}
+<a href="{{ url_for('index', completed_limit=completed_limit + [remaining, 10]|min) }}" class="section-more">
+    See More ({{ remaining }}) →
+</a>
+{% endif %}
 {% endif %}
 {% endblock %}

@@ -257,6 +257,7 @@
        font-size: 11px;
        color: var(--red);
        font-weight: 600;
+       float: right;  /* Replaces the comment */
    }
 
    /* ── LIVE MATCH CARDS ── */
