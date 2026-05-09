@@ -38,7 +38,7 @@ def index():
     tomorrow = (current_time + timedelta(days=1)).strftime("%A")
 
     matches = helper.fetch_matches(
-        day='',
+        day='-1',
         comparator='>=',
         status="",
         limit=1000,
