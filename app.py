@@ -35,6 +35,7 @@ def index():
     upcoming_limit = request.args.get('upcoming_limit', 5, type=int)
     current_time = datetime.now(pytz.timezone('Africa/Nairobi'))
     today = current_time.strftime("%A")
+    yesterday = (current_time - timedelta(days=1)).strftime("%A")
     tomorrow = (current_time + timedelta(days=1)).strftime("%A")
 
     matches = helper.fetch_matches(
@@ -68,6 +69,7 @@ def index():
         live_matches=live_matches,
         completed_matches=completed_matches,
         upcoming_matches=upcoming_matches,
+        yesterday=yesterday,
         today=today,
         tomorrow=tomorrow,
         completed_limit=completed_limit,

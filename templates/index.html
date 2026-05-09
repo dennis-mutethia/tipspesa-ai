@@ -123,8 +123,8 @@
             <span class="match-time">{{ match.home_results }}:{{ match.away_results }}</span>
             <span class="upcoming-kickoff">
                 {{ 'Today' if
-                match.kickoff.strftime('%A')==today else 'Tomorrow' if
-                match.kickoff.strftime('%A')==tomorrow else match.kickoff.strftime('%A') }} <br />
+                match.kickoff.strftime('%A')==today else 'Yesterday' if
+                match.kickoff.strftime('%A')==yesterday else match.kickoff.strftime('%A') }} <br />
                 {{ match.kickoff.strftime('%H:%M') }}
             </span>
         </div>
