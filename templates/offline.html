@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#1a2d5a" />
+    <title>TipsPesa – You're Offline</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --navy: #1a2d5a;
+            --navy-dark: #111e3d;
+            --navy-light: #1e3470;
+            --silver: #c8d0e0;
+            --silver-light: #e8ecf4;
+            --white: #ffffff;
+            --gray: #8a96b0;
+            --accent: #3d5aad;
+            --font: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--navy-dark);
+            color: var(--white);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Background pattern */
+        body::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(61, 90, 173, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(26, 45, 90, 0.4) 0%, transparent 50%);
+            z-index: 0;
+        }
+
+        /* Grid lines */
+        body::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        /* LOGO */
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 40px;
+        }
+
+        .logo-icon {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, var(--navy-light), var(--navy));
+            border: 2px solid rgba(200, 208, 224, 0.3);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--silver-light);
+            letter-spacing: -1px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .logo-text {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--white);
+        }
+
+        .logo-text span {
+            color: var(--silver);
+        }
+
+        /* WIFI ANIMATION */
+        .wifi-wrap {
+            margin: 0 auto 32px;
+            width: 90px;
+            height: 90px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wifi-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(61, 90, 173, 0.3);
+            animation: ripple 2.5s ease-out infinite;
+        }
+
+        .wifi-ring:nth-child(1) {
+            width: 90px;
+            height: 90px;
+            animation-delay: 0s;
+        }
+
+        .wifi-ring:nth-child(2) {
+            width: 65px;
+            height: 65px;
+            animation-delay: 0.6s;
+        }
+
+        .wifi-ring:nth-child(3) {
+            width: 40px;
+            height: 40px;
+            animation-delay: 1.2s;
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        .wifi-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--navy-light);
+            border: 1.5px solid rgba(200, 208, 224, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
+        .wifi-icon svg {
+            width: 22px;
+            height: 22px;
+            fill: var(--silver);
+        }
+
+        /* SLASH across wifi */
+        .wifi-slash {
+            position: absolute;
+            width: 2px;
+            height: 52px;
+            background: linear-gradient(to bottom, transparent, #e74c3c, transparent);
+            transform: rotate(45deg);
+            border-radius: 2px;
+            z-index: 2;
+        }
+
+        /* TEXT */
+        h1 {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--white);
+            margin-bottom: 10px;
+            letter-spacing: -0.3px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--gray);
+            line-height: 1.6;
+            margin-bottom: 36px;
+        }
+
+        /* TIPS CARD */
+        .offline-card {
+            background: rgba(30, 52, 112, 0.4);
+            border: 1px solid rgba(200, 208, 224, 0.12);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 28px;
+            text-align: left;
+        }
+
+        .offline-card h3 {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--silver);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .tip-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 13px;
+            color: var(--gray);
+        }
+
+        .tip-row:last-child {
+            border-bottom: none;
+        }
+
+        .tip-icon {
+            width: 28px;
+            height: 28px;
+            background: rgba(61, 90, 173, 0.3);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex: 0 0 auto;
+        }
+
+        /* RETRY BUTTON */
+        .btn-retry {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent), var(--navy-light));
+            color: var(--white);
+            border: none;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: opacity 0.2s, transform 0.15s;
+            margin-bottom: 12px;
+        }
+
+        .btn-retry:active {
+            opacity: 0.85;
+            transform: scale(0.98);
+        }
+
+        .btn-retry svg {
+            width: 18px;
+            height: 18px;
+            fill: var(--white);
+            transition: transform 0.4s;
+        }
+
+        .btn-retry.spinning svg {
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .status-text {
+            font-size: 12px;
+            color: var(--gray);
+            margin-top: 4px;
+        }
+
+        /* STATUS DOT */
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 20px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #e74c3c;
+            animation: blink 1.5s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .status-label {
+            font-size: 11px;
+            color: var(--gray);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <!-- Logo -->
+        <div class="logo">
+            <div class="logo-icon">TP</div>
+            <div class="logo-text">Tips<span>Pesa</span></div>
+        </div>
+
+        <!-- Animated wifi off icon -->
+        <div class="wifi-wrap">
+            <div class="wifi-ring"></div>
+            <div class="wifi-ring"></div>
+            <div class="wifi-ring"></div>
+            <div class="wifi-icon">
+                <svg viewBox="0 0 24 24">
+                    <path
+                        d="M1 1L23 23M16.72 11.06A10.94 10.94 0 0 1 19 12.55M5 12.55a10.94 10.94 0 0 1 5.17-2.8M10.71 5.05A16 16 0 0 1 22.56 9M1.42 9a15.91 15.91 0 0 1 4.7-2.88M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"
+                        stroke="#c8d0e0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                </svg>
+            </div>
+            <div class="wifi-slash"></div>
+        </div>
+
+        <h1>You're Offline</h1>
+        <p class="subtitle">No internet connection detected.<br />Check your network and try again.</p>
+
+        <!-- Tips -->
+        <div class="offline-card">
+            <h3>Things to try</h3>
+            <div class="tip-row">
+                <div class="tip-icon">📶</div>
+                Enable mobile data or connect to Wi-Fi
+            </div>
+            <div class="tip-row">
+                <div class="tip-icon">✈️</div>
+                Turn off airplane mode if it's on
+            </div>
+            <div class="tip-row">
+                <div class="tip-icon">🔄</div>
+                Restart your router or hotspot
+            </div>
+        </div>
+
+        <!-- Retry -->
+        <button class="btn-retry" id="retryBtn" onclick="retryConnection()">
+            <svg viewBox="0 0 24 24">
+                <path
+                    d="M17.65 6.35A7.96 7.96 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+            </svg>
+            Try Again
+        </button>
+        <p class="status-text" id="statusText">Waiting for connection...</p>
+
+        <!-- Status -->
+        <div class="status-row">
+            <div class="status-dot" id="statusDot"></div>
+            <span class="status-label" id="statusLabel">No connection</span>
+        </div>
+
+    </div>
+
+    <script>
+        function retryConnection() {
+            const btn = document.getElementById('retryBtn');
+            const statusText = document.getElementById('statusText');
+            const statusDot = document.getElementById('statusDot');
+            const statusLabel = document.getElementById('statusLabel');
+
+            btn.classList.add('spinning');
+            statusText.textContent = 'Checking connection...';
+
+            setTimeout(() => {
+                btn.classList.remove('spinning');
+                if (navigator.onLine) {
+                    statusDot.style.background = '#2ecc71';
+                    statusDot.style.animation = 'none';
+                    statusLabel.textContent = 'Connected!';
+                    statusText.textContent = 'Connection restored. Redirecting...';
+                    setTimeout(() => { window.location.reload(); }, 800);
+                } else {
+                    statusText.textContent = 'Still offline. Please check your connection.';
+                }
+            }, 1500);
+        }
+
+        // Auto-detect when connection is restored
+        window.addEventListener('online', () => {
+            document.getElementById('statusDot').style.background = '#2ecc71';
+            document.getElementById('statusLabel').textContent = 'Connected!';
+            document.getElementById('statusText').textContent = 'Connection restored. Redirecting...';
+            setTimeout(() => { window.location.reload(); }, 800);
+        });
+    </script>
+</body>
+
+</html>

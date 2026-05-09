@@ -52,11 +52,13 @@
 {% if upcoming_matches %}
 <div class="section-header">
     <div class="section-title">
-        📅 UPCOMING
+        📅 UPCOMING MATCHES
     </div>
     {% if upcoming_matches|length > upcoming_limit %}
-    <a href="{{ url_for('index', upcoming_limit=upcoming_matches|length) }}" class="section-more">See All ({{
-        upcoming_matches|length }}) →</a>
+    {% set remaining = upcoming_matches|length - upcoming_limit %}
+    <a href="{{ url_for('index', upcoming_limit=upcoming_limit + [remaining, 10]|min) }}" class="section-more">
+        See More ({{ remaining }}) →
+    </a>
     {% endif %}
 </div>
 
@@ -102,11 +104,13 @@
 {% if completed_matches %}
 <div class="section-header">
     <div class="section-title">
-        ✅ COMPLETED
+        ✅ COMPLETED MATCHES
     </div>
     {% if completed_matches|length > completed_limit %}
-    <a href="{{ url_for('index', completed_limit=completed_matches|length) }}" class="section-more">See All ({{
-        completed_matches|length }}) →</a>
+    {% set remaining = completed_matches|length - completed_limit %}
+    <a href="{{ url_for('index', completed_limit=completed_limit + [remaining, 10]|min) }}" class="section-more">
+        See More ({{ remaining }}) →
+    </a>
     {% endif %}
 </div>
 

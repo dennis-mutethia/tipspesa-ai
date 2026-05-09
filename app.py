@@ -52,8 +52,8 @@ def index():
     
     matches = helper.fetch_matches(
         day='', 
-        comparator='=',
-        status="AND kickoff::date >= CURRENT_DATE",
+        comparator='>=',
+        status="",
         limit=1000,
     )
     logger.info("Fetched %d today matches", len(matches))
