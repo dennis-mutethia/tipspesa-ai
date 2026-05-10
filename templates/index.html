@@ -83,20 +83,15 @@
         return `
     <div class="match-card">
         <div class="match-card-header">
-            <span class="live-dot">${(match.status ?? '').replace(' mins', "'")} </span>
-            <span class="match-league"> ${match.league ?? ''}</span>
+            <span class="live-dot">${(match.status ?? '').replace(' mins', "'")}</span>
+            <span class="match-league">${match.league ?? ''}</span>
         </div>
-        <div class="match-teams">
-            <div class="team-row">
-                <span class="team-name">${match.home_team ?? ''}</span>
-                <span class="team-score">${match.home_results ?? ''}</span>
-            </div>
-            <div class="team-row">
-                <span class="team-name">${match.away_team ?? ''}</span>
-                <span class="team-score">${match.away_results ?? ''}</span>
-            </div>
+        <div class="upcoming-teams">
+            <span class="upcoming-team">${match.home_team ?? ''}</span>
+            <span class="vs-badge">VS</span>
+            <span class="upcoming-team right">${match.away_team ?? ''}</span>
         </div>
-        <div class="match-odds">
+        <div class="upcoming-odds">
             <div class="odd-btn">
                 <span class="odd-label">Prediction</span>
                 <span class="odd-value">${match.bet_pick ?? ''}</span>
@@ -110,6 +105,7 @@
                 <span class="odd-value">${match.overall_prob ?? ''}%</span>
             </div>
         </div>
+        
     </div>
 `;
     }

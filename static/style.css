@@ -282,7 +282,7 @@
    }
 
    .match-card {
-       flex: 0 0 210px;
+       flex: 0 0 310px;
        background: var(--dark2);
        border-radius: 8px;
        overflow: hidden;
@@ -294,7 +294,8 @@
        display: flex;
        align-items: center;
        justify-content: space-between;
-       padding: 6px 10px;
+       padding: 8px 10px;
+       gap: 6px;
    }
 
    .live-badge {
