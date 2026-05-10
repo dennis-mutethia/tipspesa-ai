@@ -27,9 +27,9 @@ class Results:
     def __call__(self) -> None:
         # Fetch only unsettled matches — avoids reprocessing WON/LOST rows
         matches = self.helper.fetch_matches(
-            day='', 
-            comparator='=',
-            status="AND kickoff > CURRENT_TIMESTAMP - INTERVAL '4 hour'", #only matches in play
+            day='-1', 
+            comparator='>=',
+            status="AND kickoff > CURRENT_TIMESTAMP - INTERVAL '12 hour' AND status NOT IN ('WON', 'LOST')", #only matches in play
             limit=1000,
         )
         logger.info("Fetched %d active matches to process", len(matches))

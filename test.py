@@ -17,5 +17,5 @@ if __name__ == "__main__":
     # SyncBets()()
     # Withdraw()()
     #Predict()()
-    Autobet()()        
-    #Results()()
+    #Autobet()()        
+    Results()()

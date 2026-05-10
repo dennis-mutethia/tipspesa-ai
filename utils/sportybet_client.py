@@ -186,12 +186,12 @@ class SportybetClient:
             if data and "data" in data:
                 results = [] 
                 for item in data["data"]:                    
-                    if item.get("status") > 0:  # Only consider matches that have started
+                    if item.get("status") > 0:  # Only consider matches that have started                        
                         outcomes = item.get("markets", [{}])[0].get("outcomes", [{}]) if item.get("markets") else None
                         if outcomes:
                             set_score = item.get("setScore")
                             status = "WON" if outcomes[0].get("isWinning") == 1 else "LOST"
-                            status = status if item.get("status") == 3 else item.get("playedSeconds").split(":")[0] + " mins" if item.get("playedSeconds") else None
+                            status = status if item.get("status") >= 3 else item.get("playedSeconds").split(":")[0] + " mins" if item.get("playedSeconds") else None                            
                             if status:                                                          
                                 results.append({
                                     "parent_match_id": item.get("eventId", "").replace("sr:match:", ""),
