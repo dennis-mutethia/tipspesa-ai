@@ -438,6 +438,16 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
                 "UNDER":  "UNDER 3.5",
                 "GG":     "YES",
                 "NG":     "NO",
+                "1": match.get("home_team"),
+                "X": "DRAW",
+                "2": match.get("away_team"),
+                "OVER_1.5": "OVER 1.5",
+                "OVER_2.5": "OVER 2.5",
+                "OVER_3.5": "OVER 3.5",
+                "UNDER_5.5": "UNDER 5.5",
+                "UNDER_4.5": "UNDER 4.5",
+                "UNDER_3.5": "UNDER 3.5",
+                "UNDER_2.5": "UNDER 2.5",
             }
             bet_pick = PICK_ALIASES.get(bet_pick, bet_pick)
 
@@ -456,13 +466,13 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
             away = meta.get("away_team", "").upper()
 
             outcome_id = (
-                1  if bet_pick == home      else
-                2  if bet_pick == "DRAW"    else
-                3  if bet_pick == away      else
-                12 if "OVER"  in bet_pick   else
-                13 if "UNDER" in bet_pick   else
-                74 if bet_pick in ("YES", "GG") else
-                76 if bet_pick in ("NO",  "NG") else
+                1  if bet_pick.upper() == home      else
+                2  if bet_pick.upper() == "DRAW"    else
+                3  if bet_pick.upper() == away      else
+                12 if "OVER"  in bet_pick.upper()   else
+                13 if "UNDER" in bet_pick.upper()   else
+                74 if bet_pick.upper() in ("YES", "GG") else
+                76 if bet_pick.upper() in ("NO",  "NG") else
                 0
             )
 
