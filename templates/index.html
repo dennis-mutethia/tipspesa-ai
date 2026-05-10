@@ -233,12 +233,12 @@
     }
 
     function showMoreUpcoming() {
-        upcomingLimit += 10;
+        upcomingLimit *= 2;
         renderUpcoming();
     }
 
     function showMoreCompleted() {
-        completedLimit += 10;
+        completedLimit *= 2;
         renderCompleted();
     }
 
