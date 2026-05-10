@@ -134,14 +134,26 @@ def matches():
         'completed_matches': [m.to_dict() for m in completed_matches],
         'upcoming_matches': [m.to_dict() for m in upcoming_matches],
     })
-
+    
+    
 @app.route("/api/bets")
 def api_bets():
-    day    = request.args.get("day", 0)
+    day    = request.args.get("day", "today")
     status = request.args.get("status", "")
-    
-    bets = db.fetch_bets(int(day), status)
-    return jsonify([dict(row._mapping) for row in bets])
+
+    day_map = {"today": 0, "yesterday": 1, "week": 7, "month": 30}
+    day = day_map.get(day, 0)
+
+    rows = db.fetch_bets(day, status)
+
+    bets = []
+    for row in rows:
+        bet = dict(row._mapping)
+        if bet.get("created_at"):
+            bet["created_at"] = bet["created_at"].replace(tzinfo=NAIROBI_TZ).isoformat()
+        bets.append(bet)
+
+    return jsonify(bets)
     
 @app.route('/', methods=['GET'])
 def index():    

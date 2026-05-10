@@ -25,7 +25,14 @@
     <!-- Bets List -->
     <p class="bets-list-label" id="list-label"></p>
     <div id="bets-list">
-        <div class="loading-state">Loading your bets...</div>
+        <div class="auth-logo">
+            <div class="logo-icon">TP</div>
+            <h2>Tips<span>Pesa</span></h2><br>
+            <div class="invest-badge">🤖 AI-Powered Predictions</div>
+            <div class="disclaimer">
+                <p>Loading your bets...</p>
+            </div>
+        </div>
     </div>
 
 </div>
@@ -129,8 +136,7 @@
             renderSummary(data);
             renderList(data);
         } catch (err) {
-            document.getElementById('bets-list').innerHTML =
-                `<div class="empty-state"><p>Failed to load bets. Try again.</p></div>`;
+            console.error("Error loading bets:", err);
         }
     }
 
