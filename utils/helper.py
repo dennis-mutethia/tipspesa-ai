@@ -12,7 +12,8 @@ from utils.entities import Match
 
 
 logger = logging.getLogger(__name__)
-MIN_ODD = 1.7  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
+LEGS_PER_SLIP = 2  # default number of legs per bet slip
+MIN_ODD = 1.3  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
 
 class Helper():   
     def __init__(self, phone=None, password=None, profile_id=None, token=None, user_id=None):
@@ -132,7 +133,7 @@ class Helper():
                     betslips.append(betslip)
                     total_odd *= float(betslip.get('odd_value'))                     
                 
-            if len(betslips) > 2 or total_odd >= MIN_ODD:    #only multi bets
+            if len(betslips) >= LEGS_PER_SLIP or total_odd >= MIN_ODD:    #only multi bets
                 logger.info("Betslips: %s, Total Odds: %s, Stake: %s", betslips, total_odd, stake)
                 code, ticket_id = self.betika.place_bet(betslips, total_odd, stake)
                 if code:

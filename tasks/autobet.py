@@ -8,7 +8,7 @@ from utils.db import Db
 logger = logging.getLogger(__name__)
 
 MAX_BANKROLL = 1000  # cap bankroll for Kelly calculations to prevent overbetting
-LEGS_PER_SLIP = 3  # default number of legs per bet slipMIN_ODD = 1.7  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
+LEGS_PER_SLIP = 2  # default number of legs per bet slipMIN_ODD = 1.7  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
 
 class Autobet:
     def __init__(self):
