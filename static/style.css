@@ -239,6 +239,13 @@
        animation: pulse 1.5s infinite;
    }
 
+   .live-dot {
+       font-size: 8px;
+       font-weight: bold;
+       color: var(--red);
+       animation: pulse 1.5s infinite;
+   }
+
    @keyframes pulse {
 
        0%,
