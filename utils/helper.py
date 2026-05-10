@@ -1,7 +1,6 @@
 
 import json
 import logging
-import time
 from datetime import datetime
 
 import pytz
@@ -13,6 +12,7 @@ from utils.entities import Match
 
 
 logger = logging.getLogger(__name__)
+MIN_ODD = 1.7  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
 
 class Helper():   
     def __init__(self, phone=None, password=None, profile_id=None, token=None, user_id=None):
@@ -132,7 +132,7 @@ class Helper():
                     betslips.append(betslip)
                     total_odd *= float(betslip.get('odd_value'))                     
                 
-            if len(betslips) > 2:    #only multi bets
+            if len(betslips) > 2 or total_odd >= MIN_ODD:    #only multi bets
                 logger.info("Betslips: %s, Total Odds: %s, Stake: %s", betslips, total_odd, stake)
                 code, ticket_id = self.betika.place_bet(betslips, total_odd, stake)
                 if code:

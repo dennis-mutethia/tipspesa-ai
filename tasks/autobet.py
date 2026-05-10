@@ -8,10 +8,9 @@ from utils.db import Db
 logger = logging.getLogger(__name__)
 
 MAX_BANKROLL = 1000  # cap bankroll for Kelly calculations to prevent overbetting
-LEGS_PER_SLIP = 3  # default number of legs per bet slip
+LEGS_PER_SLIP = 3  # default number of legs per bet slipMIN_ODD = 1.7  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
 
-
-class SmartAutobet:
+class Autobet:
     def __init__(self):
         self.db = Db()
 
@@ -290,7 +289,7 @@ class SmartAutobet:
                 logger.warning("No active profiles found — nothing to bet")
                 return
 
-            logger.info("SmartAutobet starting — %d profiles", len(profiles))
+            logger.info("Autobet starting — %d profiles", len(profiles))
 
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 futures = [
@@ -299,7 +298,7 @@ class SmartAutobet:
                 ]
                 concurrent.futures.wait(futures)
 
-            logger.info("SmartAutobet complete — all profiles processed")
+            logger.info("Autobet complete — all profiles processed")
 
         except Exception as e:
-            logger.error("SmartAutobet executor error: %s", e)
+            logger.error("Autobet executor error: %s", e)

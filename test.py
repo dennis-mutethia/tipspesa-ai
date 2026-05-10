@@ -2,7 +2,7 @@
 import logging
 from tasks.predict import Predict
 from tasks.results import Results
-from tasks.smart_autobet import SmartAutobet
+from tasks.autobet import Autobet
 from tasks.sync_bets import SyncBets
 from tasks.withdraw import Withdraw
 
@@ -16,6 +16,6 @@ logging.basicConfig(
 if __name__ == "__main__":
     # SyncBets()()
     # Withdraw()()
-    Predict()()
-    SmartAutobet()()        
+    #Predict()()
+    Autobet()()        
     #Results()()

@@ -7,7 +7,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 import pytz 
 
-from tasks.smart_autobet import SmartAutobet
+from tasks.autobet import Autobet
 from tasks.predict import Predict
 from tasks.results import Results
 from tasks.sync_bets import SyncBets
@@ -35,7 +35,7 @@ def predict_task():
     sync_bets_task()  # Trigger sync bets immediately after predictions are made
     
 def autobet_task():
-    autobet_instance = SmartAutobet()   # Autobet()
+    autobet_instance = Autobet() 
     autobet_instance()     
     
 def sync_bets_task():
