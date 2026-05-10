@@ -97,8 +97,8 @@
         return `
     <div class="match-row">
         <div class="match-row-header">
-            <span class="match-league">${m.league}</span>
-            <span class="match-kickoff">${new Date(m.kickoff).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+            <span class="match-league-left">${m.league}</span>
+            <span class="match-kickoff">${fmtDate(m.kickoff)}</span>
             ${mBadge}
         </div>
         <div class="match-teams">

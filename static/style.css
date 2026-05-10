@@ -340,6 +340,11 @@
        color: var(--gray);
        text-align: right;
    }
+   .match-league-left {
+       font-size: 9px;
+       color: var(--gray);
+       text-align: right;
+   }
 
    .match-teams {
        padding: 8px 10px;
