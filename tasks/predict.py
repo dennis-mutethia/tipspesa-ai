@@ -39,9 +39,9 @@ from utils.league_config import (
 
 logger = logging.getLogger(__name__)
 
-MIN_PROB = int(os.getenv('MIN_PROB', '80'))
-MIN_ODD  = float(os.getenv('MIN_ODD', '1.15'))
-MAX_ODD  = float(os.getenv('MAX_ODD', '1.75'))
+MIN_PROB = 80
+MIN_ODD  = 1.15
+MAX_ODD  = 1.75
 
 # Picks that are explicitly excluded regardless of odds/prob.
 # Under 4.5 stays blocked (68.4 % win rate).

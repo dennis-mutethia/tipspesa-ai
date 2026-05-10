@@ -1,21 +1,24 @@
-#Use small python alpine base
+# Use small python alpine base
 FROM python:3.13-alpine
 
-# Set Local Timezone
+# Set timezone (combined to reduce layers)
 RUN apk add --no-cache tzdata ca-certificates && \
     cp /usr/share/zoneinfo/Africa/Nairobi /etc/localtime && \
-    echo "Africa/Nairobi" > /etc/timezone 
+    echo "Africa/Nairobi" > /etc/timezone
 
-#set local timezone
 ENV TZ=Africa/Nairobi
 
-#install dependencies
-COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip install -r requirements.txt
+# Create working directory
+WORKDIR /app
 
-#copy rest of the code
+# Install dependencies first (best caching)
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
 COPY . .
 
-#Run application
+# Run application
 ENTRYPOINT ["python", "main.py"]
