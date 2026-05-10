@@ -68,7 +68,7 @@ if __name__ == "__main__":
         func=predict_task,
         trigger=CronTrigger(
             hour="*",   # Every hour
-            minute="0/30", # At minute 0 and 30 of every hour
+            minute="0/20", # Every 20 mins (0, 20, 40)
             second="0"
         ),
         id="predict_task",
