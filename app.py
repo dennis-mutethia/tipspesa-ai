@@ -136,7 +136,8 @@ def matches():
     })
     
     
-@app.route("/api/bets")
+@app.route("/api/bets", methods=["GET"])
+@login_required
 def api_bets():
     day    = request.args.get("day", "0")
     status = request.args.get("status", "")
@@ -151,6 +152,21 @@ def api_bets():
         bets.append(bet)
 
     return jsonify(bets)
+
+@app.route("/api/betslip/<code>", methods=['GET'])
+@login_required
+def api_betslip(code):
+
+    rows = db.fetch_betslip(code)
+
+    matches = []
+    for row in rows:
+        match = dict(row._mapping)
+        if match.get("created_at"):
+            match["created_at"] = match["created_at"].replace(tzinfo=NAIROBI_TZ).isoformat()
+        matches.append(match)
+
+    return jsonify(matches)
     
 @app.route('/', methods=['GET'])
 def index():    

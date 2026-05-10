@@ -84,6 +84,67 @@
     `;
     }
 
+    const expandState = {}; // tracks which slips have been loaded
+
+    function renderMatchRow(m) {
+        const hasScore = m.home_results !== null && m.away_results !== null;
+        const mst = (m.status || '').toLowerCase();
+        const mBadge = m.status
+            ? `<span class="match-status-badge ${mst === 'won' ? 'won' : mst === 'lost' ? 'lost' : 'pending'}">${m.status}</span>`
+            : `<span class="match-status-badge pending">Upcoming</span>`;
+
+        return `
+    <div class="match-row">
+        <div class="match-row-header">
+            <span class="match-league">${m.league}</span>
+            <span class="match-kickoff">${new Date(m.kickoff).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+            ${mBadge}
+        </div>
+        <div class="match-teams">
+            <span class="match-team">${m.home_team}</span>
+            ${hasScore
+                ? `<span class="score-box">${m.home_results} - ${m.away_results}</span>`
+                : `<span class="score-box score-vs">vs</span>`}
+            <span class="match-team right">${m.away_team}</span>
+        </div>
+        <div class="match-pick-row">
+            <div class="pick-pill"><span class="pick-label">Pick</span><span class="pick-value white">${m.bet_pick}</span></div>
+            <div class="pick-pill"><span class="pick-label">Odds</span><span class="pick-value">${Number(m.odd).toFixed(2)}</span></div>
+            <div class="pick-pill"><span class="pick-label">Probability</span><span class="pick-value green">${m.overall_prob}%</span></div>
+        </div>
+    </div>`;
+    }
+
+    async function toggleSlip(code) {
+        const panel = document.getElementById(`panel-${code}`);
+        const chevron = document.getElementById(`chevron-${code}`);
+        const toggle = document.getElementById(`toggle-${code}`);
+        const isOpen = panel.classList.contains('expanded');
+
+        if (isOpen) {
+            panel.classList.remove('expanded');
+            chevron.classList.remove('open');
+            toggle.querySelector('span').textContent = 'View Matches';
+            return;
+        }
+
+        panel.classList.add('expanded');
+        chevron.classList.add('open');
+        toggle.querySelector('span').textContent = 'Hide Matches';
+
+        if (expandState[code]) return; // already fetched, don't refetch
+        expandState[code] = true;
+
+        try {
+            const res = await fetch(`/api/betslip/${code}`);
+            const data = await res.json();
+            panel.innerHTML = data.map(renderMatchRow).join('');
+        } catch (err) {
+            panel.innerHTML = `<div class="betslip-loading">⚠️ Failed to load matches</div>`;
+            expandState[code] = false; // allow retry
+        }
+    }
+
     function renderList(bets) {
         document.getElementById('list-label').textContent =
             bets.length + ' bet' + (bets.length !== 1 ? 's' : '') + ' found';
@@ -95,36 +156,32 @@
         }
 
         document.getElementById('bets-list').innerHTML = bets.map(b => {
-            const st = (b.status ?? '').toLowerCase();
+            const st = (b.status || '').toLowerCase();
             const badgeCls = st === 'open' ? 'pending' : st === 'won' ? 'won' : 'lost';
-            const badgeLbl = b.status ?? '';
             return `
-        <div class="bet-card">
-            <div class="bet-card-header">
+        <div class="bet-card" id="card-${b.code}">
+            <div class="bet-card-header" onclick="toggleSlip('${b.code}')">
                 <span class="bet-code">${b.code}</span>
                 <span class="bet-date">${fmtDate(b.created_at)}</span>
-                <span class="badge ${badgeCls}">${badgeLbl}</span>
+                <span class="badge ${badgeCls}">${b.status}</span>
             </div>
             <div class="bet-card-body">
                 <div class="bet-odds-row">
-                    <div class="odd-btn">
-                        <span class="odd-label">Stake</span>
-                        <span class="odd-value white">${fmt(b.stake)}</span>
-                    </div>
-                    <div class="odd-btn">
-                        <span class="odd-label">Odds</span>
-                        <span class="odd-value">${Number(b.odds).toFixed(2)}</span>
-                    </div>
-                    <div class="odd-btn">
-                        <span class="odd-label">Possible Win</span>
-                        <span class="odd-value">${fmt(b.possible_win)}</span>
-                    </div>
+                    <div class="odd-btn"><span class="odd-label">Stake</span><span class="odd-value white">${fmt(b.stake)}</span></div>
+                    <div class="odd-btn"><span class="odd-label">Odds</span><span class="odd-value">${Number(b.odds).toFixed(2)}</span></div>
+                    <div class="odd-btn"><span class="odd-label">Possible Win</span><span class="odd-value">${fmt(b.possible_win)}</span></div>
                 </div>
+            </div>
+            <div class="bet-expand-toggle" onclick="toggleSlip('${b.code}')" id="toggle-${b.code}">
+                <span>View Matches</span>
+                <span class="chevron" id="chevron-${b.code}">▼</span>
+            </div>
+            <div class="betslip-panel" id="panel-${b.code}">
+                <div class="betslip-loading">Loading matches...</div>
             </div>
         </div>`;
         }).join('');
     }
-
     async function loadBets() {
         const day = document.getElementById('filter-day').value;
         const status = document.getElementById('filter-status').value;

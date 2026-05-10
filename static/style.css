@@ -1765,3 +1765,193 @@
        color: var(--gray);
        font-size: 13px;
    }
+
+   /* ── BETSLIP EXPAND ── */
+   .bet-card-header {
+       cursor: pointer;
+       user-select: none;
+       transition: background 0.15s;
+   }
+
+   .bet-card-header:active {
+       background: #1a2235;
+   }
+
+   .bet-expand-toggle {
+       display: flex;
+       align-items: center;
+       justify-content: center;
+       gap: 5px;
+       padding: 7px 10px;
+       cursor: pointer;
+       border-top: 1px solid #1e2d4a;
+       font-size: 11px;
+       color: var(--gray);
+       font-weight: 600;
+       transition: color 0.15s;
+       user-select: none;
+   }
+
+   .bet-expand-toggle:hover {
+       color: var(--white);
+   }
+
+   .chevron {
+       font-size: 10px;
+       transition: transform 0.2s;
+       display: inline-block;
+   }
+
+   .chevron.open {
+       transform: rotate(180deg);
+   }
+
+   .betslip-panel {
+       border-top: 1px solid #1e2d4a;
+       max-height: 0;
+       overflow: hidden;
+       transition: max-height 0.3s ease;
+   }
+
+   .betslip-panel.expanded {
+       max-height: 2000px;
+   }
+
+   .betslip-loading {
+       text-align: center;
+       padding: 20px;
+       color: var(--gray);
+       font-size: 12px;
+   }
+
+   /* ── MATCH ROWS ── */
+   .match-row {
+       padding: 10px;
+       border-bottom: 1px solid #1a2540;
+   }
+
+   .match-row:last-child {
+       border-bottom: none;
+   }
+
+   .match-row-header {
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       margin-bottom: 6px;
+       gap: 6px;
+   }
+
+   .match-league {
+       font-size: 9px;
+       color: var(--gray);
+       flex: 1;
+   }
+
+   .match-kickoff {
+       font-size: 9px;
+       color: var(--orange);
+       font-weight: 600;
+       white-space: nowrap;
+   }
+
+   .match-status-badge {
+       font-size: 9px;
+       font-weight: 800;
+       padding: 1px 6px;
+       border-radius: 3px;
+       text-transform: uppercase;
+       letter-spacing: 0.5px;
+   }
+
+   .match-status-badge.won {
+       background: rgba(0, 200, 83, 0.15);
+       color: var(--green);
+       border: 1px solid rgba(0, 200, 83, 0.3);
+   }
+
+   .match-status-badge.lost {
+       background: rgba(228, 24, 39, 0.15);
+       color: #ff6b7a;
+       border: 1px solid rgba(228, 24, 39, 0.3);
+   }
+
+   .match-status-badge.pending {
+       background: rgba(255, 214, 0, 0.10);
+       color: var(--yellow);
+       border: 1px solid rgba(255, 214, 0, 0.25);
+   }
+
+   .match-teams {
+       display: flex;
+       align-items: center;
+       gap: 6px;
+       margin-bottom: 6px;
+   }
+
+   .match-team {
+       flex: 1;
+       font-size: 12px;
+       font-weight: 700;
+       color: var(--white);
+       white-space: nowrap;
+       overflow: hidden;
+       text-overflow: ellipsis;
+   }
+
+   .match-team.right {
+       text-align: right;
+   }
+
+   .score-box {
+       background: var(--dark4);
+       border-radius: 4px;
+       padding: 3px 8px;
+       font-size: 13px;
+       font-weight: 900;
+       color: var(--white);
+       flex: 0 0 auto;
+       min-width: 36px;
+       text-align: center;
+   }
+
+   .score-vs {
+       font-size: 10px;
+       color: var(--gray2);
+       padding: 4px 6px;
+   }
+
+   .match-pick-row {
+       display: grid;
+       grid-template-columns: 1fr 1fr 1fr;
+       gap: 5px;
+   }
+
+   .pick-pill {
+       background: var(--dark3);
+       border-radius: 5px;
+       padding: 5px 4px;
+       text-align: center;
+       border: 1px solid #253560;
+   }
+
+   .pick-label {
+       font-size: 9px;
+       color: var(--gray);
+       display: block;
+       margin-bottom: 1px;
+   }
+
+   .pick-value {
+       font-size: 11px;
+       font-weight: 700;
+       color: var(--yellow);
+   }
+
+   .pick-value.white {
+       color: var(--white);
+   }
+
+   .pick-value.green {
+       color: var(--green);
+   }

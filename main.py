@@ -91,7 +91,7 @@ if __name__ == "__main__":
         func=sync_bets_task,
         trigger=CronTrigger(
             hour="*",           # Every hour
-            minute="*/10",      # At 10 mins intervals (0, 10, 20, 30, 40, 50)
+            minute="*/5",      # At 5 mins intervals (0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)
             second="0"
         ),
         id="sync_bets_task",

@@ -18,6 +18,13 @@ class SyncBets:
             if bets:
                 self.db.update_bets(profile[2], bets)
                 logger.info("Synced %d bets for profile %s", len(bets), profile[0])   
+            
+            missing_betslips = self.db.fetch_missing_betslips(profile[2])
+            if missing_betslips:
+                logger.info("Found %d missing betslips for profile %s", len(missing_betslips), profile[0])
+                for slip in missing_betslips:
+                    slips = helper.betika.get_betslip(slip[0])
+                    self.db.add_bet_slip(profile[2], slips, slip[0])
 
         except Exception as e:
             logger.error("Sync bets failed for %s: %s", profile[0], e)

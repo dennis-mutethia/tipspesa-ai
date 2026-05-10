@@ -179,7 +179,7 @@ class Db:
             logger.error("Error fetching predicted match IDs: %s", e)
             return set()
 
-    def fetch_last_prediction(self) -> Optional[datetime]:
+    def fetch_last_prediction(self) -> None:
         query = text("""
             SELECT MAX(kickoff)
             FROM source_model
@@ -243,7 +243,7 @@ class Db:
             logger.error("Error adding bet slips: %s", e)
 
 
-    def fetch_profile_summary(self, profile_id: str, day: int) -> Optional[datetime]:
+    def fetch_profile_summary(self, profile_id: str, day: int) -> None:
         query = text("""
             WITH summary AS(
                 SELECT 
@@ -276,7 +276,7 @@ class Db:
             return None
         
     
-    def fetch_bets(self, day: int, status: str) -> Optional[datetime]:   
+    def fetch_bets(self, day: int, status: str) -> None:   
         profile_id = 23744798
          
         query = text("""
@@ -295,7 +295,48 @@ class Db:
                     'status': f'%{status}%'
                 }).fetchall()
         except SQLAlchemyError as e:
-            logger.error("Error fetching profile summary: %s", e)
+            logger.error("Error fetching bets: %s", e)
+            return []
+        
+        
+    def fetch_missing_betslips(self, profile_id: str) -> None:                  
+        query = text("""
+            SELECT b.code
+            FROM bets b
+            LEFT JOIN betslips bs 
+                ON bs.code = b.code 
+                AND bs.profile_id = :profile_id
+            WHERE b.profile_id = :profile_id
+                AND bs.code IS NULL
+        """)        
+        
+        try:
+            with self.engine.connect() as conn:
+                return conn.execute(query, {
+                    'profile_id': profile_id
+                }).fetchall()
+        except SQLAlchemyError as e:
+            logger.error("Error fetching betslip: %s", e)
+            return []
+        
+        
+    def fetch_betslip(self, code: str) -> None:            
+        query = text("""
+            SELECT matches.* 
+            FROM bets 
+            JOIN betslips ON bets.code = betslips.code
+            JOIN matches ON betslips.parent_match_id = matches.parent_match_id
+            WHERE bets.code = :code
+            ORDER BY matches.kickoff
+        """)        
+        
+        try:
+            with self.engine.connect() as conn:
+                return conn.execute(query, {
+                    'code': code
+                }).fetchall()
+        except SQLAlchemyError as e:
+            logger.error("Error fetching betslip: %s", e)
             return []
     
     

@@ -133,10 +133,7 @@ class Helper():
                 
             if len(betslips) > 2:    #only multi bets
                 logger.info("Betslips: %s, Total Odds: %s, Stake: %s", betslips, total_odd, stake)
-                code = self.betika.place_bet(betslips, total_odd, stake)
-                if code:
-                    self.db.add_bet(code, stake, total_odd, stake*total_odd, self.betika.profile_id)
-                    self.db.add_bet_slip(self.betika.profile_id, betslips, code)
+                self.betika.place_bet(betslips, total_odd, stake)
                 
             else:
                 logger.warning("No Betslips Generated")

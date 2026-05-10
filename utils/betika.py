@@ -189,6 +189,21 @@ class Betika():
         response = self.post_data(url, payload)
 
         return response.get('bets', [])
+    
+    def get_betslip(self, code):
+        url = f'{self.base_url}/v1/mybet'
+        payload = {
+            "page": "1",
+            "limit": "20",
+            "profile_id": str(self.profile_id),
+            "short_bet_id": code,
+            "token": self.token,
+            "category": "normal_bet"
+        }
+
+        response = self.post_data(url, payload)
+        
+        return response.get('data', [])
         
     def get_matches(self, limit, page, live=False):
         url = f'{self.live_url if live else self.base_url}/v1/uo/matches?sport_id=14&sort_id=1&esports=false&is_srl=false&limit={limit}&page={page}'
