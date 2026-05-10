@@ -57,14 +57,15 @@ CREATE TABLE IF NOT EXISTS safaricom_callback (
 
 -- Table structure for transactions
 CREATE TABLE IF NOT EXISTS transactions (
-  id TEXT PRIMARY KEY,
-  subscriber_id TEXT,
+  id SERIAL PRIMARY KEY,
+  ref_id TEXT,
+  user_id TEXT,
+  phone TEXT,
   amount INT DEFAULT 0,
-  payment_method TEXT,
-  payment_account TEXT,
-  confirmation_code TEXT,
-  status TEXT,
-  created_at TIMESTAMP,
+  status TEXT DEFAULT 'pending',
+  mpesa_code TEXT,
+  type TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP
 );
 

@@ -301,6 +301,49 @@ class Db:
             return None
         
     
+    def fetch_user_summary(self, user_id: int) -> None:
+        query = text("""
+           WITH transactions_summary AS (
+                SELECT
+                    COALESCE(SUM(CASE WHEN type = 'deposit'    THEN amount ELSE 0 END), 0) AS total_deposits,
+                    COALESCE(SUM(CASE WHEN type = 'withdrawal' THEN amount ELSE 0 END), 0) AS total_withdrawals,
+                    COUNT(CASE WHEN type = 'deposit'    THEN 1 END) AS deposits_count,
+                    COUNT(CASE WHEN type = 'withdrawal' THEN 1 END) AS withdrawals_count
+                FROM transactions
+                WHERE user_id = :user_id
+                AND status = 'success'
+            ),
+            bets_summary AS (
+                SELECT
+                    COALESCE(SUM(stake), 0) AS total_stake,
+                    COALESCE(SUM(CASE WHEN status = 'Won' THEN possible_win ELSE 0 END), 0) AS total_won
+                FROM bets
+                WHERE user_id = :user_id
+            )
+
+            SELECT
+                t.total_deposits,
+                t.deposits_count,     
+                t.total_withdrawals,
+                t.withdrawals_count,  
+                t.total_deposits + b.total_won - t.total_withdrawals - b.total_stake AS balance,
+                b.total_stake,
+                b.total_won,
+                b.total_won - b.total_stake AS net_profit
+            FROM transactions_summary t
+            CROSS JOIN bets_summary b;
+        """)
+        
+        try:
+            with self.engine.connect() as conn:
+                return conn.execute(query, {
+                    'user_id': user_id
+                }).fetchone()
+        except SQLAlchemyError as e:
+            logger.error("Error fetching profile summary: %s", e)
+            return None
+       
+       
     def fetch_bets(self, user_id, day: int, status: str) -> None:            
         query = text("""
             SELECT * FROM bets 
@@ -319,6 +362,27 @@ class Db:
                 }).fetchall()
         except SQLAlchemyError as e:
             logger.error("Error fetching bets: %s", e)
+            return []
+        
+        
+    def fetch_transactions(self, user_id, type: str, limit: int=5) -> None:            
+        query = text("""
+            SELECT * FROM transactions 
+            WHERE user_id = :user_id 
+            AND type = :type
+            ORDER BY created_at DESC
+            LIMIT :limit
+        """)        
+        
+        try:
+            with self.engine.connect() as conn:
+                return conn.execute(query, {
+                    'user_id': user_id,
+                    'type': type,
+                    'limit': limit
+                }).fetchall()
+        except SQLAlchemyError as e:
+            logger.error("Error fetching transactions: %s", e)
             return []
         
         

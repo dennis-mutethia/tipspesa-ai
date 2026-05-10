@@ -167,6 +167,36 @@ def api_betslip(code):
         matches.append(match)
 
     return jsonify(matches)
+
+
+@app.route("/api/transactions/summary", methods=['GET'])
+@login_required
+def api_summary():
+    summary = db.fetch_user_summary(current_user.id)
+    
+    summary_dict = dict(summary._mapping) if summary else {}
+    return jsonify(summary_dict)
+    
+
+@app.route("/api/transactions/<type>", methods=['GET'])
+@login_required
+def api_transactions(type):
+    limit = request.args.get("limit", "5")
+    
+    print(type[:-1], limit)
+
+    rows = db.fetch_transactions(current_user.id, type=type[:-1], limit=int(limit))
+
+    transactions = []
+    for row in rows:
+        transaction = dict(row._mapping)
+        if transaction.get("created_at"):
+            transaction["status"] = transaction["status"].upper()
+            transaction["created_at"] = transaction["created_at"].replace(tzinfo=NAIROBI_TZ).isoformat()
+        transactions.append(transaction)
+
+    return jsonify(transactions)
+
     
 @app.route('/', methods=['GET'])
 def index():    
