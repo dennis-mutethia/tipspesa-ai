@@ -8,9 +8,7 @@ from utils.db import Db
 logger = logging.getLogger(__name__)
 
 MAX_BANKROLL = 1000  # cap bankroll for Kelly calculations to prevent overbetting
-LEGS_PER_SLIP = 2  # default number of legs per bet slip
-MIN_ODD = 1.3  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
-
+MIN_ODD = 1.6  # minimum odd threshold for a slip (single or combined) to be considered for betting
 class Autobet:
     def __init__(self):
         self.db = Db()
@@ -87,7 +85,6 @@ class Autobet:
         """
         Simple slip builder ordered by kickoff time:
         - Sorts all matches by kickoff time ascending (earliest games first).
-        - Groups them into slips of `LEGS_PER_SLIP` matches each.
         - Skips any match whose market is unavailable (odd is None/0).
 
         Args:
@@ -97,8 +94,8 @@ class Autobet:
             list of slips, where each slip is a list of match objects
         """
         logger.info(
-            "Building kickoff-ordered slips: %d matches | legs_per_slip=%d",
-            len(matches), LEGS_PER_SLIP
+            "Building kickoff-ordered slips: %d matches | MIN_ODD=%d",
+            len(matches), MIN_ODD
         )
 
         # Filter out matches with unavailable markets (no valid odd)

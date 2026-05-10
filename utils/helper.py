@@ -12,8 +12,6 @@ from utils.entities import Match
 
 
 logger = logging.getLogger(__name__)
-LEGS_PER_SLIP = 2  # default number of legs per bet slip
-MIN_ODD = 1.3  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
 
 class Helper():   
     def __init__(self, phone=None, password=None, profile_id=None, token=None, user_id=None):
