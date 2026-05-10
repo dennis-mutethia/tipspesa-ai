@@ -31,6 +31,8 @@ def predict_task():
     predict_instance = Predict()
     predict_instance()   
     
+    autobet_task()  # Trigger autobet immediately after predictions are made    
+    
 def autobet_task():
     autobet_instance = SmartAutobet()   # Autobet()
     autobet_instance()     
@@ -74,18 +76,18 @@ if __name__ == "__main__":
         coalesce=True
     )
      
-    scheduler.add_job(
-        func=autobet_task,
-        trigger=CronTrigger(
-            hour="*",         # Every hour
-            minute="15, 45",      # At 15th minute of every hour
-            second="0"
-        ),
-        id="autobet_task",
-        replace_existing=True,
-        misfire_grace_time=60,  # 1min grace
-        coalesce=True
-    )
+    # scheduler.add_job(
+    #     func=autobet_task,
+    #     trigger=CronTrigger(
+    #         hour="*",         # Every hour
+    #         minute="15, 45",      # At 15th minute of every hour
+    #         second="0"
+    #     ),
+    #     id="autobet_task",
+    #     replace_existing=True,
+    #     misfire_grace_time=60,  # 1min grace
+    #     coalesce=True
+    # )
     
     scheduler.add_job(
         func=sync_bets_task,
