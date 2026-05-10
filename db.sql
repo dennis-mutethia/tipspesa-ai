@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS bets (
   possible_win DOUBLE PRECISION,
   profile_id INT,
   user_id INT,
-  status TEXT DEFAULT 'PENDING',
+  status TEXT DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

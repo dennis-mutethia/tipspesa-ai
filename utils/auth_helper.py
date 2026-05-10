@@ -124,8 +124,6 @@ class AuthHelper:
                 logger.warning("Login failed - user not found: %s", formatted_phone)
                 return None
             
-            # Verify password
-            print(user)
             if not self.verify_password(password, user[1]):
                 logger.warning("Login failed - invalid password for: %s", formatted_phone)
                 return None
