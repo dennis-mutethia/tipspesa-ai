@@ -26,7 +26,7 @@ from utils.league_config import (
 
 logger = logging.getLogger(__name__)
 
-MIN_PROB = 80
+MIN_PROB = 85
 MIN_ODD  = 1.15
 MAX_ODD  = 1.75
 

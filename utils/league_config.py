@@ -21,7 +21,7 @@ LEAGUE_TIERS = {
             # Baltic
             "Latvia", "Lithuania",
         ],
-        "min_prob": 78,
+        "min_prob": 85,
         "min_odd": 1.15,
         "max_odd": 1.55,
     },
@@ -33,7 +33,7 @@ LEAGUE_TIERS = {
             "Serbia", "Bulgaria", "Greece", "Cyprus",
             "Nicaragua",
         ],
-        "min_prob": 80,
+        "min_prob": 85,
         "min_odd": 1.15,
         "max_odd": 1.45,
     },
@@ -124,7 +124,7 @@ BET_TYPE_CONFIG = {
     1: {   # 1X2
         # Data shows 78% actual across all probs; raising floor to 80 gave no
         # improvement — keep at 78 to allow more picks in high-confidence slots.
-        "min_prob": 78,
+        "min_prob": 85,
         "min_odd":  1.15,
         "max_odd":  1.55,
     },
