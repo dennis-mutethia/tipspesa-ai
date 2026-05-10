@@ -434,6 +434,8 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
                 "UNDER_4.5": "UNDER 4.5",
                 "UNDER_3.5": "UNDER 3.5",
                 "UNDER_2.5": "UNDER 2.5",
+                "TOTAL=1.5": "OVER 1.5",
+                "TOTAL=2.5": "OVER 2.5",
             }
             bet_pick = PICK_ALIASES.get(bet_pick, bet_pick)
 
