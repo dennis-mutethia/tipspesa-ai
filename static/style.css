@@ -282,7 +282,7 @@
    }
 
    .match-card {
-       flex: 0 0 310px;
+       flex: 0 0 280px;
        background: var(--dark2);
        border-radius: 8px;
        overflow: hidden;
