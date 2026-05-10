@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="bets-page">
+
+    <!-- Filters -->
+    <div class="filters-row">
+        <select id="filter-day" onchange="loadBets()">
+            <option value="0">Today</option>
+            <option value="1">Yesterday</option>
+            <option value="7">This Week</option>
+            <option value="30">This Month</option>
+        </select>
+        <select id="filter-status" onchange="loadBets()">
+            <option value="">All Statuses</option>
+            <option value="Open">Open</option>
+            <option value="Won">Won</option>
+            <option value="Lost">Lost</option>
+        </select>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-grid" id="summary"></div>
+
+    <!-- Bets List -->
+    <p class="bets-list-label" id="list-label"></p>
+    <div id="bets-list">
+        <div class="loading-state">Loading your bets...</div>
+    </div>
+
+</div>
+
+<script>
+    const now = new Date();
+
+    function inRange(dateStr, range) {
+        const d = new Date(dateStr);
+        const tod = new Date(now); tod.setHours(0, 0, 0, 0);
+        const yes = new Date(tod); yes.setDate(yes.getDate() - 1);
+        const wk = new Date(tod); wk.setDate(wk.getDate() - wk.getDay());
+        const mon = new Date(now.getFullYear(), now.getMonth(), 1);
+        if (range === 'today') return d >= tod;
+        if (range === 'yesterday') return d >= yes && d < tod;
+        if (range === 'week') return d >= wk;
+        if (range === 'month') return d >= mon;
+        return true;
+    }
+
+    function fmt(n) {
+        return 'KSh ' + Number(n).toLocaleString('en-KE', { maximumFractionDigits: 0 });
+    }
+
+    function fmtDate(dateStr) {
+        const dt = new Date(dateStr);
+        const tod = new Date(now); tod.setHours(0, 0, 0, 0);
+        const yes = new Date(tod); yes.setDate(yes.getDate() - 1);
+        const day = dt >= tod ? 'Today' : dt >= yes ? 'Yesterday'
+            : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+        return day + ' · ' + dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderSummary(bets) {
+        const stake = bets.reduce((s, b) => s + b.stake, 0);
+        const won = bets.filter(b => b.status === 'Won').reduce((s, b) => s + b.possible_win, 0);
+        const wonCost = bets.filter(b => b.status === 'Won').reduce((s, b) => s + b.stake, 0);
+        const lost = bets.filter(b => b.status === 'Lost').reduce((s, b) => s + b.stake, 0);
+        const profit = won - wonCost - lost;
+        const pending = bets.filter(b => b.status === 'Open').reduce((s, b) => s + b.possible_win, 0);
+
+        document.getElementById('summary').innerHTML = `
+      <div class="metric"><div class="metric-label">Total Stake</div><div class="metric-value">${fmt(stake)}</div></div>
+      <div class="metric"><div class="metric-label">Total Won</div><div class="metric-value green">${fmt(won)}</div></div>
+      <div class="metric"><div class="metric-label">Total Lost</div><div class="metric-value red">${fmt(lost)}</div></div>
+      <div class="metric"><div class="metric-label">Net Profit/Loss</div><div class="metric-value ${profit >= 0 ? 'green' : 'red'}">${profit >= 0 ? '+' : ''}${fmt(profit)}</div></div>
+      <div class="metric"><div class="metric-label">Bets</div><div class="metric-value">${bets.length}</div></div>
+      <div class="metric"><div class="metric-label">Potential</div><div class="metric-value yellow">${fmt(pending)}</div></div>
+    `;
+    }
+
+    function renderList(bets) {
+        document.getElementById('list-label').textContent =
+            bets.length + ' bet' + (bets.length !== 1 ? 's' : '') + ' found';
+
+        if (!bets.length) {
+            document.getElementById('bets-list').innerHTML =
+                `<div class="empty-state"><div class="empty-icon">🎟️</div><p>No bets found for this period</p></div>`;
+            return;
+        }
+
+        document.getElementById('bets-list').innerHTML = bets.map(b => {
+            const st = b.status.toLowerCase();
+            const badgeCls = st === 'pending' ? 'pending' : st === 'won' ? 'won' : 'lost';
+            const badgeLbl = b.status === 'PENDING' ? 'Open'
+                : b.status.charAt(0) + b.status.slice(1).toLowerCase();
+            return `
+      <div class="bet-card">
+        <div class="bet-card-header">
+          <span class="bet-code">${b.code}</span>
+          <span class="bet-date">${fmtDate(b.created_at)}</span>
+          <span class="badge ${badgeCls}">${badgeLbl}</span>
+        </div>
+        <div class="bet-card-body">
+          <div class="bet-odds-row">
+            <div class="odd-btn">
+              <span class="odd-label">Stake</span>
+              <span class="odd-value white">${fmt(b.stake)}</span>
+            </div>
+            <div class="odd-btn">
+              <span class="odd-label">Odds</span>
+              <span class="odd-value">${Number(b.odds).toFixed(2)}</span>
+            </div>
+            <div class="odd-btn">
+              <span class="odd-label">Possible Win</span>
+              <span class="odd-value">${fmt(b.possible_win)}</span>
+            </div>
+          </div>
+        </div>
+      </div>`;
+        }).join('');
+    }
+
+    async function loadBets() {
+        const day = document.getElementById('filter-day').value;
+        const status = document.getElementById('filter-status').value;
+
+        try {
+            const res = await fetch(`/api/bets?day=${day}&status=${status}`);
+            const data = await res.json();  // [{code, stake, odds, possible_win, status, created_at}, ...]
+            renderSummary(data);
+            renderList(data);
+        } catch (err) {
+            document.getElementById('bets-list').innerHTML =
+                `<div class="empty-state"><p>Failed to load bets. Try again.</p></div>`;
+        }
+    }
+
+    loadBets();
+</script>
+
+{% endblock %}

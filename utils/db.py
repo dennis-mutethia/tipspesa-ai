@@ -4,7 +4,7 @@ import os
 import re
 import secrets
 from typing import List, Dict, Any, Set, Optional
-from datetime import datetime
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 from sqlalchemy import create_engine, text
@@ -274,6 +274,28 @@ class Db:
         except SQLAlchemyError as e:
             logger.error("Error fetching profile summary: %s", e)
             return None
+        
+    
+    def fetch_bets(self, day: int, status: str) -> Optional[datetime]:   
+        profile_id = 23744798
+         
+        query = text("""
+            SELECT * FROM bets 
+            WHERE profile_id = :profile_id 
+            AND created_at::date >= CURRENT_DATE - INTERVAL ':day day'
+            AND status LIKE (:status)
+        """)        
+        
+        try:
+            with self.engine.connect() as conn:
+                return conn.execute(query, {
+                    'profile_id': profile_id,
+                    'day': day,
+                    'status': f'%{status}%'
+                }).fetchall()
+        except SQLAlchemyError as e:
+            logger.error("Error fetching profile summary: %s", e)
+            return []
     
     
     def update_stake(self, profile_id: str, stake: float) -> None:

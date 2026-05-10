@@ -1587,3 +1587,181 @@
        color: #8a96b0;
        line-height: 1.4;
    }
+
+   /* ── BETS PAGE ── */
+   .bets-page {
+       padding: 10px 10px 24px;
+   }
+
+   .filters-row {
+       display: flex;
+       gap: 8px;
+       margin-bottom: 12px;
+   }
+
+   .filters-row select {
+       flex: 1;
+       background: var(--dark2);
+       border: 1px solid #253560;
+       border-radius: 8px;
+       padding: 9px 10px;
+       color: var(--white);
+       font-size: 12px;
+       font-family: var(--font);
+       outline: none;
+       appearance: none;
+       cursor: pointer;
+       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a96b0'/%3E%3C/svg%3E");
+       background-repeat: no-repeat;
+       background-position: right 10px center;
+       padding-right: 28px;
+   }
+
+   .filters-row select:focus {
+       border-color: var(--dark4);
+   }
+
+   .summary-grid {
+       display: grid;
+       grid-template-columns: 1fr 1fr;
+       gap: 8px;
+       margin-bottom: 14px;
+   }
+
+   .metric {
+       background: var(--dark2);
+       border: 1px solid #1e2d4a;
+       border-radius: 10px;
+       padding: 12px 12px 10px;
+   }
+
+   .metric-label {
+       font-size: 10px;
+       color: var(--gray);
+       text-transform: uppercase;
+       letter-spacing: 0.5px;
+       margin-bottom: 4px;
+   }
+
+   .metric-value {
+       font-size: 17px;
+       font-weight: 800;
+       color: var(--white);
+   }
+
+   .metric-value.green {
+       color: var(--green);
+   }
+
+   .metric-value.red {
+       color: var(--red);
+   }
+
+   .metric-value.yellow {
+       color: var(--yellow);
+   }
+
+   .bets-list-label {
+       font-size: 11px;
+       color: var(--gray);
+       font-weight: 600;
+       text-transform: uppercase;
+       letter-spacing: 0.5px;
+       margin-bottom: 8px;
+       padding: 0 2px;
+   }
+
+   .bet-card {
+       background: var(--dark2);
+       border: 1px solid #1e2d4a;
+       border-radius: 10px;
+       margin-bottom: 8px;
+       overflow: hidden;
+   }
+
+   .bet-card-header {
+       background: #111827;
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       padding: 6px 10px;
+       gap: 8px;
+   }
+
+   .bet-code {
+       font-size: 11px;
+       font-weight: 700;
+       color: var(--gray);
+       font-family: monospace;
+       letter-spacing: 0.5px;
+   }
+
+   .bet-date {
+       font-size: 10px;
+       color: var(--gray2);
+       flex: 1;
+       text-align: center;
+   }
+
+   .badge {
+       font-size: 9px;
+       font-weight: 800;
+       padding: 2px 8px;
+       border-radius: 3px;
+       letter-spacing: 0.5px;
+       text-transform: uppercase;
+   }
+
+   .badge.pending {
+       background: rgba(255, 214, 0, 0.15);
+       color: var(--yellow);
+       border: 1px solid rgba(255, 214, 0, 0.3);
+   }
+
+   .badge.won {
+       background: rgba(0, 200, 83, 0.15);
+       color: var(--green);
+       border: 1px solid rgba(0, 200, 83, 0.3);
+   }
+
+   .badge.lost {
+       background: rgba(228, 24, 39, 0.15);
+       color: #ff6b7a;
+       border: 1px solid rgba(228, 24, 39, 0.3);
+   }
+
+   .bet-card-body {
+       padding: 10px 10px 8px;
+   }
+
+   .bet-odds-row {
+       display: grid;
+       grid-template-columns: 1fr 1fr 1fr;
+       gap: 6px;
+   }
+
+   .odd-value.white {
+       color: var(--white);
+   }
+
+   .empty-state {
+       text-align: center;
+       padding: 48px 16px;
+       color: var(--gray);
+   }
+
+   .empty-icon {
+       font-size: 40px;
+       margin-bottom: 10px;
+   }
+
+   .empty-state p {
+       font-size: 13px;
+   }
+
+   .loading-state {
+       text-align: center;
+       padding: 32px;
+       color: var(--gray);
+       font-size: 13px;
+   }

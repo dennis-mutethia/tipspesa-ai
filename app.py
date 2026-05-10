@@ -125,7 +125,7 @@ def get_matches():
     return live_matches, completed_matches, upcoming_matches
 
 
-@app.route('/get-matches', methods=['GET'])
+@app.route('/api/matches', methods=['GET'])
 def matches():    
     live_matches, completed_matches, upcoming_matches = get_matches()  # use your actual class name
     
@@ -134,6 +134,14 @@ def matches():
         'completed_matches': [m.to_dict() for m in completed_matches],
         'upcoming_matches': [m.to_dict() for m in upcoming_matches],
     })
+
+@app.route("/api/bets")
+def api_bets():
+    day    = request.args.get("day", 0)
+    status = request.args.get("status", "")
+    
+    bets = db.fetch_bets(int(day), status)
+    return jsonify([dict(row._mapping) for row in bets])
     
 @app.route('/', methods=['GET'])
 def index():    

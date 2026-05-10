@@ -261,7 +261,7 @@
     }
 
     function fetchAndUpdate() {
-        fetch('/get-matches')
+        fetch('/api/matches')
             .then(r => r.json())
             .then(data => {
                 saveToStorage(data);
