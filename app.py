@@ -4,7 +4,7 @@ import os
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
-from flask import Flask, make_response, render_template, request, redirect, url_for, flash
+from flask import Flask, jsonify, make_response, render_template, request, redirect, url_for, flash
 from flask_login import LoginManager, login_user, login_required, logout_user
 from flask_jwt_extended import JWTManager, create_access_token, create_refresh_token, get_jwt, get_jwt_identity, set_access_cookies, set_refresh_cookies
 
@@ -95,15 +95,9 @@ def load_user(user_id):
     return db.get_user_by_id(user_id)
 
 
-@app.route('/', methods=['GET'])
-def index():
-    completed_limit = request.args.get('completed_limit', 5, type=int)
-    upcoming_limit = request.args.get('upcoming_limit', 5, type=int)
+def get_matches():
     current_time = datetime.now(NAIROBI_TZ)
-    today = current_time.strftime("%A")
-    yesterday = (current_time - timedelta(days=1)).strftime("%A")
-    tomorrow = (current_time + timedelta(days=1)).strftime("%A")
-
+    
     matches = helper.fetch_matches(
         day='-1',
         comparator='>=',
@@ -128,24 +122,27 @@ def index():
         if m.kickoff.replace(tzinfo=NAIROBI_TZ) > current_time
     ]
     
-    return render_template(
-        'index.html',
-        matches=matches,
-        live_matches=live_matches,
-        completed_matches=completed_matches,
-        upcoming_matches=upcoming_matches,
-        yesterday=yesterday,
-        today=today,
-        tomorrow=tomorrow,
-        completed_limit=completed_limit,
-        upcoming_limit=upcoming_limit,
-        page='home'
-    )
+    return live_matches, completed_matches, upcoming_matches
+
+
+@app.route('/get-matches', methods=['GET'])
+def matches():    
+    live_matches, completed_matches, upcoming_matches = get_matches()  # use your actual class name
+    
+    return jsonify({
+        'live_matches': [m.to_dict() for m in live_matches],
+        'completed_matches': [m.to_dict() for m in completed_matches],
+        'upcoming_matches': [m.to_dict() for m in upcoming_matches],
+    })
+    
+@app.route('/', methods=['GET'])
+def index():    
+    return render_template('index.html')
 
 
 @app.route('/investment', methods=['GET'])
 def investment():
-    return render_template('investment.html', page='investment')
+    return render_template('investment.html')
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -156,7 +153,7 @@ def login():
 
         if not phone or not password:
             flash('Please fill in all fields.', 'error')
-            return render_template('login.html', page='login')
+            return render_template('login.html')
 
         # Authenticate user using helper
         user = db.authenticate_user(phone, password)
@@ -172,7 +169,7 @@ def login():
         else:
             flash('Invalid phone number or password.', 'error')
 
-    return render_template('login.html', page='login')
+    return render_template('login.html')
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -185,15 +182,15 @@ def register():
         # Basic server-side validation
         if not all([phone, password]):
             flash('Please fill in all required fields.', 'error')
-            return render_template('register.html', page='register')
+            return render_template('register.html')
 
         if password != confirm_password:
             flash('Passwords do not match.', 'error')
-            return render_template('register.html', page='register')
+            return render_template('register.html')
 
         if not auth_helper.validate_password_strength(password):
             flash('Password must be at least 8 characters with uppercase, lowercase, numbers and special characters.', 'error')
-            return render_template('register.html', page='register')
+            return render_template('register.html')
 
         # Create user using helper
         if db.create_user(phone, password):
@@ -211,7 +208,7 @@ def register():
         else:
             flash('An account with that phone number already exists or invalid phone number.', 'error')
 
-    return render_template('register.html', page='register')
+    return render_template('register.html')
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():

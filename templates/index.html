@@ -1,158 +1,253 @@
 {% extends 'base.html' %}
 {% block content %}
+
 <!-- LIVE SECTION -->
-{% if live_matches %}
-<div class="section-header">
+<div class="section-header" id="live_section" style="display:none">
     <div class="section-title">
         <span class="dot"></span>
         LIVE NOW
     </div>
 </div>
-
-<div class="matches-scroll">
-
-    {% for match in live_matches %}
-    <!-- Live Card {{ loop.index }} -->
-    <div class="match-card">
-        <div class="match-card-header">
-            <span class="live-dot"> {{ match.status | replace(" mins", "'") }}</span>
-            <span class="match-league">{{ match.league }}</span>
-        </div>
-        <div class="match-teams">
-            <div class="team-row">
-                <span class="team-name">{{ match.home_team }}</span>
-                <span class="team-score">{{ match.home_results }}</span>
-            </div>
-            <div class="team-row">
-                <span class="team-name">{{ match.away_team }}</span>
-                <span class="team-score">{{ match.away_results }}</span>
-            </div>
-        </div>
-        <div class="match-odds">
-            <div class="odd-btn">
-                <span class="odd-label">Prediction</span>
-                <span class="odd-value">{{ match.bet_pick }}</span>
-            </div>
-            <div class="odd-btn">
-                <span class="odd-label">Odds</span>
-                <span class="odd-value">{{ match.odd }}</span>
-            </div>
-            <div class="odd-btn">
-                <span class="odd-label">Probability</span>
-                <span class="odd-value">{{ match.overall_prob }}%</span>
-            </div>
-        </div>
-    </div>
-    {% endfor %}
-</div><!-- /matches-scroll -->
-{% endif %}
+<div class="matches-scroll" id="live_matches_div"></div>
 
 <!-- UPCOMING SECTION -->
-{% if upcoming_matches %}
-<div class="section-header">
+<div class="section-header" id="upcoming_section" style="display:none">
     <div class="section-title">
         📅 UPCOMING MATCHES
     </div>
 </div>
-
-<div class="upcoming-list">
-    <!-- Match 1 -->
-    {% for match in upcoming_matches[:upcoming_limit] %}
-    <div class="upcoming-item">
-        <div class="upcoming-header">
-            <div class="upcoming-league">{{ match.league }}</div>
-            <span class="upcoming-kickoff">
-                {{ 'Today' if
-                match.kickoff.strftime('%A')==today else 'Tomorrow' if
-                match.kickoff.strftime('%A')==tomorrow else match.kickoff.strftime('%A') }} <br />
-                {{ match.kickoff.strftime('%H:%M') }}
-            </span>
-        </div>
-        <div class="upcoming-teams">
-            <span class="upcoming-team">{{ match.home_team }}</span>
-            <span class="vs-badge">VS</span>
-            <span class="upcoming-team right">{{ match.away_team }}</span>
-        </div>
-        <div class="upcoming-odds">
-            <div class="odd-btn">
-                <span class="odd-label">Prediction</span>
-                <span class="odd-value">{{ match.bet_pick }}</span>
-            </div>
-            <div class="odd-btn">
-                <span class="odd-label">Odds</span>
-                <span class="odd-value">{{ match.odd }}</span>
-            </div>
-            <div class="odd-btn">
-                <span class="odd-label">Probability</span>
-                <span class="odd-value">{{ match.overall_prob }}%</span>
-            </div>
-        </div>
-    </div>
-    {% endfor %}
-
-</div><!-- /upcoming-list -->
-{% endif %}
-
-{% if upcoming_matches|length > upcoming_limit %}
-{% set remaining = upcoming_matches|length - upcoming_limit %}
-<a href="{{ url_for('index', upcoming_limit=upcoming_limit + [remaining, 10]|min) }}" class="section-more">
-    See More ({{ remaining }}) →
-</a>
-{% endif %}
+<div class="upcoming-list" id="upcoming_matches_div"></div>
+<div id="upcoming_more"></div>
 
 <!-- COMPLETED SECTION -->
-{% if completed_matches %}
-<div class="section-header">
+<div class="section-header" id="completed_section" style="display:none">
     <div class="section-title">
         ✅ COMPLETED MATCHES
     </div>
 </div>
-
-<div class="upcoming-list">
-    {% for match in completed_matches[:completed_limit] %}
-    <div class="upcoming-item">
-        <div class="upcoming-header">
-            <span class="{{ 'live-badge' if match.status == 'LOST' else 'won-badge' }}">{{ match.status
-                }}</span>
-            <span class="match-time-{{ 'won' if match.status == 'WON' else 'lost' }}">
-                {{ match.home_results }}:{{ match.away_results }}
-            </span>
-            <span class="upcoming-kickoff">
-                {{ 'Today' if
-                match.kickoff.strftime('%A')==today else 'Yesterday' if
-                match.kickoff.strftime('%A')==yesterday else match.kickoff.strftime('%A') }} <br />
-                {{ match.kickoff.strftime('%H:%M') }}
-            </span>
-        </div>
-        <div class="upcoming-teams">
-            <span class="upcoming-team">{{ match.home_team }}</span>
-            <span class="vs-badge">VS</span>
-            <span class="upcoming-team right">{{ match.away_team }}</span>
-        </div>
-        <div class="upcoming-odds">
-            <div class="odd-btn">
-                <span class="odd-label">Prediction</span>
-                <span class="odd-value">{{ match.bet_pick }}</span>
-            </div>
-            <div class="odd-btn">
-                <span class="odd-label">Odds</span>
-                <span class="odd-value">{{ match.odd }}</span>
-            </div>
-            <div class="odd-btn">
-                <span class="odd-label">Probability</span>
-                <span class="odd-value">{{ match.overall_prob }}%</span>
-            </div>
+<div class="upcoming-list" id="completed_matches_div">
+    <!-- Logo -->
+    <div class="auth-logo">
+        <div class="logo-icon">TP</div>
+        <h2>Tips<span>Pesa</span></h2><br>
+        <div class="invest-badge">🤖 AI-Powered Predictions</div>
+        <div class="disclaimer">
+            <p>Betting predictions powered by AI. Check back regularly for the latest updates!</p>
         </div>
     </div>
-    {% endfor %}
+</div>
+<div id="completed_more"></div>
 
-</div><!-- /completed-list -->
+<script>
+    let upcomingLimit = 5;
+    let completedLimit = 5;
+    let matchData = { live_matches: [], upcoming_matches: [], completed_matches: [] };
 
-{% if completed_matches|length > completed_limit %}
-{% set remaining = completed_matches|length - completed_limit %}
-<a href="{{ url_for('index', completed_limit=completed_limit + [remaining, 10]|min) }}" class="section-more">
-    See More ({{ remaining }}) →
-</a>
-{% endif %}
-{% endif %}
+    function getDayLabel(kickoff, mode) {
+        const today = new Date();
+        const d = new Date(kickoff);
+        const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+        const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
+
+        if (d.toDateString() === today.toDateString()) return 'Today';
+        if (mode === 'upcoming' && d.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
+        if (mode === 'completed' && d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+        return d.toLocaleDateString('en-GB', { weekday: 'long' });
+    }
+
+    function formatTime(kickoff) {
+        const d = new Date(kickoff);
+        return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderLiveMatch(match) {
+        return `
+        <div class="match-card">
+            <div class="match-card-header">
+                <span class="live-dot">${(match.status ?? '').replace(' mins', "'")}</span>
+                <span class="match-league">${match.league ?? ''}</span>
+            </div>
+            <div class="match-teams">
+                <div class="team-row">
+                    <span class="team-name">${match.home_team ?? ''}</span>
+                    <span class="team-score">${match.home_results ?? ''}</span>
+                </div>
+                <div class="team-row">
+                    <span class="team-name">${match.away_team ?? ''}</span>
+                    <span class="team-score">${match.away_results ?? ''}</span>
+                </div>
+            </div>
+            <div class="match-odds">
+                <div class="odd-btn">
+                    <span class="odd-label">Prediction</span>
+                    <span class="odd-value">${match.bet_pick ?? ''}</span>
+                </div>
+                <div class="odd-btn">
+                    <span class="odd-label">Odds</span>
+                    <span class="odd-value">${match.odd ?? ''}</span>
+                </div>
+                <div class="odd-btn">
+                    <span class="odd-label">Probability</span>
+                    <span class="odd-value">${match.overall_prob ?? ''}%</span>
+                </div>
+            </div>
+        </div>
+    `;
+    }
+
+    function renderUpcomingMatch(match) {
+        const dayLabel = match.kickoff ? getDayLabel(match.kickoff, 'upcoming') : '';
+        const timeLabel = match.kickoff ? formatTime(match.kickoff) : '';
+        return `
+        <div class="upcoming-item">
+            <div class="upcoming-header">
+                <div class="upcoming-league">${match.league ?? ''}</div>
+                <span class="upcoming-kickoff">
+                    ${dayLabel} <br /> ${timeLabel}
+                </span>
+            </div>
+            <div class="upcoming-teams">
+                <span class="upcoming-team">${match.home_team ?? ''}</span>
+                <span class="vs-badge">VS</span>
+                <span class="upcoming-team right">${match.away_team ?? ''}</span>
+            </div>
+            <div class="upcoming-odds">
+                <div class="odd-btn">
+                    <span class="odd-label">Prediction</span>
+                    <span class="odd-value">${match.bet_pick ?? ''}</span>
+                </div>
+                <div class="odd-btn">
+                    <span class="odd-label">Odds</span>
+                    <span class="odd-value">${match.odd ?? ''}</span>
+                </div>
+                <div class="odd-btn">
+                    <span class="odd-label">Probability</span>
+                    <span class="odd-value">${match.overall_prob ?? ''}%</span>
+                </div>
+            </div>
+        </div>
+    `;
+    }
+
+    function renderCompletedMatch(match) {
+        const dayLabel = match.kickoff ? getDayLabel(match.kickoff, 'completed') : '';
+        const timeLabel = match.kickoff ? formatTime(match.kickoff) : '';
+        const isLost = (match.status ?? '').toUpperCase() === 'LOST';
+        const badgeClass = isLost ? 'live-badge' : 'won-badge';
+        const scoreClass = isLost ? 'match-time-lost' : 'match-time-won';
+        return `
+        <div class="upcoming-item">
+            <div class="upcoming-header">
+                <span class="${badgeClass}">${match.status ?? ''}</span>
+                <span class="${scoreClass}">
+                    ${match.home_results ?? ''}:${match.away_results ?? ''}
+                </span>
+                <span class="upcoming-kickoff">
+                    ${dayLabel} <br /> ${timeLabel}
+                </span>
+            </div>
+            <div class="upcoming-teams">
+                <span class="upcoming-team">${match.home_team ?? ''}</span>
+                <span class="vs-badge">VS</span>
+                <span class="upcoming-team right">${match.away_team ?? ''}</span>
+            </div>
+            <div class="upcoming-odds">
+                <div class="odd-btn">
+                    <span class="odd-label">Prediction</span>
+                    <span class="odd-value">${match.bet_pick ?? ''}</span>
+                </div>
+                <div class="odd-btn">
+                    <span class="odd-label">Odds</span>
+                    <span class="odd-value">${match.odd ?? ''}</span>
+                </div>
+                <div class="odd-btn">
+                    <span class="odd-label">Probability</span>
+                    <span class="odd-value">${match.overall_prob ?? ''}%</span>
+                </div>
+            </div>
+        </div>
+    `;
+    }
+
+    function renderUpcoming() {
+        const upcomingSection = document.getElementById('upcoming_section');
+        const upcomingDiv = document.getElementById('upcoming_matches_div');
+        const upcomingMore = document.getElementById('upcoming_more');
+
+        if (matchData.upcoming_matches.length > 0) {
+            upcomingSection.style.display = 'block';
+            upcomingDiv.innerHTML = matchData.upcoming_matches
+                .slice(0, upcomingLimit)
+                .map(renderUpcomingMatch).join('');
+
+            const remaining = matchData.upcoming_matches.length - upcomingLimit;
+            upcomingMore.innerHTML = remaining > 0
+                ? `<a class="section-more" onclick="showMoreUpcoming()"> See More (${remaining}) → </a>`
+                : '';
+        } else {
+            upcomingSection.style.display = 'none';
+            upcomingDiv.innerHTML = '';
+            upcomingMore.innerHTML = '';
+        }
+    }
+
+    function renderCompleted() {
+        const completedSection = document.getElementById('completed_section');
+        const completedDiv = document.getElementById('completed_matches_div');
+        const completedMore = document.getElementById('completed_more');
+
+        if (matchData.completed_matches.length > 0) {
+            completedSection.style.display = 'block';
+            completedDiv.innerHTML = matchData.completed_matches
+                .slice(0, completedLimit)
+                .map(renderCompletedMatch).join('');
+
+            const remaining = matchData.completed_matches.length - completedLimit;
+            completedMore.innerHTML = remaining > 0
+                ? `<a class="section-more" onclick="showMoreCompleted()"> See More (${remaining}) → </a>`
+                : '';
+        } else {
+            completedSection.style.display = 'none';
+            completedDiv.innerHTML = '';
+            completedMore.innerHTML = '';
+        }
+    }
+
+    function showMoreUpcoming() {
+        upcomingLimit += 10;
+        renderUpcoming();
+    }
+
+    function showMoreCompleted() {
+        completedLimit += 10;
+        renderCompleted();
+    }
+
+    function renderMatches() {
+        fetch('/get-matches')
+            .then(r => r.json())
+            .then(data => {
+                matchData = data;
+
+                // Live
+                const liveSection = document.getElementById('live_section');
+                const liveDiv = document.getElementById('live_matches_div');
+                if (data.live_matches.length > 0) {
+                    liveSection.style.display = 'block';
+                    liveDiv.innerHTML = data.live_matches.map(renderLiveMatch).join('');
+                } else {
+                    liveSection.style.display = 'none';
+                    liveDiv.innerHTML = '';
+                }
+
+                renderUpcoming();
+                renderCompleted();
+            })
+            .catch(err => console.error('Error fetching matches:', err));
+    }
+
+    document.addEventListener('DOMContentLoaded', renderMatches);
+    setInterval(renderMatches, 60000);
+</script>
+
 {% endblock %}
