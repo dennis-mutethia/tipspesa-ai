@@ -37,7 +37,7 @@ class Gemini():
                 return content, model
             
             except Exception as e:     
-                logger.error(e)               
+                #logger.error(e)               
                 if "UNAVAILABLE" in str(e):                    
                     if _retries <= 3:
                         time.sleep(_retries*4)
