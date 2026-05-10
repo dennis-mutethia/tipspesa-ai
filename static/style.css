@@ -80,7 +80,7 @@
    .logo-icon {
        width: 32px;
        height: 32px;
-       background: var(--navy-blue);
+       background: var(--dark4);
        border-radius: 6px;
        display: flex;
        align-items: center;
@@ -734,7 +734,7 @@
    .auth-logo .logo-icon {
        width: 56px;
        height: 56px;
-       background: var(--navy-blue);
+       background: var(--dark4);
        border-radius: 14px;
        display: flex;
        align-items: center;
@@ -798,7 +798,7 @@
    }
 
    .form-input:focus {
-       border-color: var(--navy-blue);
+       border-color: var(--dark4);
    }
 
    .form-input::placeholder {
@@ -899,7 +899,7 @@
    }
 
    .btn-mpesa:active {
-       border-color: var(--navy-blue);
+       border-color: var(--dark4);
    }
 
    .mpesa-dot {
@@ -959,7 +959,7 @@
    .auth-logo .logo-icon {
        width: 56px;
        height: 56px;
-       background: var(--navy-blue);
+       background: var(--dark4);
        border-radius: 14px;
        display: flex;
        align-items: center;
@@ -1023,7 +1023,7 @@
    }
 
    .form-input:focus {
-       border-color: var(--navy-blue);
+       border-color: var(--dark4);
    }
 
    .form-input::placeholder {
