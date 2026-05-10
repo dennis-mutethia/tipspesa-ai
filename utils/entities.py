@@ -1,4 +1,14 @@
 
+from flask_login import UserMixin
+
+
+class User(UserMixin):
+    def __init__(self, id, phone, password, referral_code):  
+        self.id = id
+        self.phone = phone
+        self.password = password
+        self.referral_code = referral_code
+        
 class Match():     
     def __init__(self):
         self.match_id = None

@@ -93,9 +93,11 @@ CREATE TABLE IF NOT EXISTS profiles (
 );
 
 -- Table structure for table accounts
-CREATE TABLE IF NOT EXISTS accounts (
-  phone TEXT PRIMARY KEY,
-  name TEXT,
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  phone TEXT UNIQUE,
+  password TEXT,
+  referral_code TEXT,
   is_active BOOLEAN DEFAULT 'TRUE'
 );
 

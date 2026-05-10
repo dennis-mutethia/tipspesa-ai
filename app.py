@@ -1,13 +1,19 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import logging
 import os
 from dotenv import load_dotenv
 import pytz
 
-from flask import Flask, render_template, request, redirect, url_for, flash
-from flask_login import current_user, logout_user
+from flask import Flask, make_response, render_template, request, redirect, url_for, flash
+from flask_login import LoginManager, current_user, login_user, login_required, logout_user
+from flask_jwt_extended import JWTManager, create_access_token, create_refresh_token, get_jwt, get_jwt_identity, set_access_cookies, set_refresh_cookies, unset_jwt_cookies
+
+
+# Add these imports
+from utils.auth_helper import AuthHelper 
 
 from utils.db import Db
+from utils.entities import User
 from utils.helper import Helper
 
 app = Flask(__name__)
@@ -24,10 +30,70 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 helper = Helper()
+auth_helper = AuthHelper()
 
 
 # Jinja2 globals
 app.jinja_env.globals.update(min=min, max=max)
+
+
+# Load environment variables from .env file
+load_dotenv()
+# JWT Configuration
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')
+app.config['JWT_SECRET_KEY'] = os.getenv('JWT_SECRET_KEY', os.getenv('SECRET_KEY'))
+app.config['JWT_TOKEN_LOCATION'] = ['cookies']
+app.config['JWT_COOKIE_SECURE'] = True          # HTTPS only (Vercel uses HTTPS)
+app.config['JWT_COOKIE_HTTPONLY'] = True         # No JS access to cookie
+app.config['JWT_COOKIE_SAMESITE'] = 'Lax'
+app.config['JWT_COOKIE_CSRF_PROTECT'] = True     # CSRF protection for cookie-based JWT
+app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(minutes=30)
+app.config['JWT_REFRESH_TOKEN_EXPIRES'] = timedelta(days=7)
+
+jwt = JWTManager(app)
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+db = Db()
+
+
+def _redirect_with_jwt(user, endpoint):
+    access_token  = create_access_token(identity=str(user.id))
+    refresh_token = create_refresh_token(identity=str(user.id))
+    response = make_response(redirect(url_for(endpoint)))
+    set_access_cookies(response, access_token)
+    set_refresh_cookies(response, refresh_token)
+    return response
+    
+@app.after_request
+def refresh_token_if_expiring_soon(response):
+    try:
+        jwt_data = get_jwt()
+        exp_timestamp = jwt_data.get("exp")
+        if not exp_timestamp:
+            return response
+
+        now = datetime.now(timezone.utc)
+        expire_time = datetime.fromtimestamp(exp_timestamp, timezone.utc)
+        time_remaining = expire_time - now
+
+        if time_remaining < timedelta(minutes=10):
+            identity = get_jwt_identity()
+            new_token = create_access_token(identity=identity)
+            set_access_cookies(response, new_token)
+
+    except (RuntimeError, KeyError):
+        pass
+
+    return response
+
+
+# Callback to reload the user object
+@login_manager.user_loader
+def load_user(user_id):
+    return db.get_user_by_id(user_id)
+
 
 @app.route('/', methods=['GET'])
 def index():
@@ -86,23 +152,28 @@ def investment():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        email = request.form.get('email', '').strip()
+        phone = request.form.get('phone', '').strip()
         password = request.form.get('password', '')
 
-        if not email or not password:
+        if not phone or not password:
             flash('Please fill in all fields.', 'error')
             return render_template('login.html', page='login')
 
-        # TODO: authenticate user
-        # user = helper.get_user_by_email(email)
-        # if user and user.check_password(password):
-        #     login_user(user)
-        #     return redirect(url_for('index'))
-
-        flash('Invalid email or password.', 'error')
+        # Authenticate user using helper
+        user = db.authenticate_user(phone, password)
+        
+        if user:
+            login_user(user)
+            
+            # Redirect to next page or index
+            next_page = request.args.get('next')
+            if next_page:
+                return _redirect_with_jwt(user, next_page)
+            return _redirect_with_jwt(user, 'index')
+        else:
+            flash('Invalid phone number or password.', 'error')
 
     return render_template('login.html', page='login')
-
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -121,44 +192,107 @@ def register():
             flash('Passwords do not match.', 'error')
             return render_template('register.html', page='register')
 
-        if len(password) < 8:
-            flash('Password must be at least 8 characters.', 'error')
+        if not auth_helper.validate_password_strength(password):
+            flash('Password must be at least 8 characters with uppercase, lowercase, numbers and special characters.', 'error')
             return render_template('register.html', page='register')
 
-        # TODO: create user
-        # user = helper.create_user(first_name, last_name, email, f'+254{phone}', password, referral)
-        # if user:
-        #     flash('Account created! Please log in.', 'success')
-        #     return redirect(url_for('login'))
-        # else:
-        #     flash('An account with that email already exists.', 'error')
-
-        flash('Account created! Please log in.', 'success')
-        return redirect(url_for('login'))
+        # Create user using helper
+        if db.create_user(phone, password):
+            user = db.authenticate_user(phone, password)
+        
+            if user:
+                login_user(user)
+                
+                # Redirect to next page or index
+                next_page = request.args.get('next')
+                if next_page:
+                    return _redirect_with_jwt(user, next_page)
+                return _redirect_with_jwt(user, 'index')
+        
+        else:
+            flash('An account with that phone number already exists or invalid phone number.', 'error')
 
     return render_template('register.html', page='register')
-
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():
     if request.method == 'POST':
         phone = request.form.get('phone', '').strip()
+        
         if not phone:
             flash('Please enter your phone number.', 'error')
         else:
-            # TODO: send reset email
-            flash('If that phone number exists, a reset link has been sent.', 'success')
-            return redirect(url_for('login'))
-
+            # Generate reset token
+            token = auth_helper.generate_password_reset_token(phone)
+            
+            if token:
+                # Here you would send the reset link via WhatsApp/SMS
+                # For now, we'll just show the token (in production, send via WhatsApp)
+                reset_link = url_for('reset_password', token=token, _external=True)
+                logger.info(f"Reset link for {phone}: {reset_link}")
+                
+                # TODO: Send reset link via WhatsApp using your WhatsApp API
+                # send_whatsapp_message(phone, f"Reset your password: {reset_link}")
+                
+                flash('Password reset link has been sent to your phone number.', 'success')
+                return redirect(url_for('login'))
+            else:
+                # Don't reveal if user exists or not for security
+                flash('If that phone number exists, a reset link has been sent.', 'success')
+                return redirect(url_for('login'))
+    
     return render_template('forgot-password.html', page='forgot-password')
 
+@app.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    """Handle password reset with token"""
+    if request.method == 'POST':
+        new_password = request.form.get('password', '')
+        confirm_password = request.form.get('confirm_password', '')
+        
+        if not new_password or not confirm_password:
+            flash('Please fill in all fields.', 'error')
+            return render_template('reset-password.html', token=token)
+        
+        if new_password != confirm_password:
+            flash('Passwords do not match.', 'error')
+            return render_template('reset-password.html', token=token)
+        
+        if not auth_helper.validate_password_strength(new_password):
+            flash('Password must be at least 8 characters with uppercase, lowercase, and numbers.', 'error')
+            return render_template('reset-password.html', token=token)
+        
+        # Reset password
+        if auth_helper.reset_password(token, new_password):
+            flash('Password reset successfully! Please log in with your new password.', 'success')
+            return redirect(url_for('login'))
+        else:
+            flash('Invalid or expired reset link. Please request a new one.', 'error')
+            return redirect(url_for('forgot_password'))
+    
+    # Verify token is valid before showing form
+    user = auth_helper.verify_reset_token(token)
+    if not user:
+        flash('Invalid or expired reset link. Please request a new one.', 'error')
+        return redirect(url_for('forgot_password'))
+    
+    return render_template('reset-password.html', token=token, page='reset-password')
 
-@app.route('/account', methods=['GET'])
+
+@app.route('/bets', methods=['GET'])
+@login_required
+def bets():
+    return render_template('bets.html', page='bets')
+
+
+@app.route('/account', methods=['GET', 'POST'])
+@login_required
 def account():
     return render_template('account.html', page='account')
 
 
 @app.route('/logout', methods=['GET'])
+@login_required
 def logout():
     logout_user()
     return redirect(url_for('index'))
