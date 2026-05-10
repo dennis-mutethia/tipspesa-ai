@@ -162,8 +162,8 @@ def api_betslip(code):
     matches = []
     for row in rows:
         match = dict(row._mapping)
-        if match.get("created_at"):
-            match["created_at"] = match["created_at"].replace(tzinfo=NAIROBI_TZ).isoformat()
+        if match.get("kickoff"):
+            match["kickoff"] = match["kickoff"].replace(tzinfo=NAIROBI_TZ).isoformat()
         matches.append(match)
 
     return jsonify(matches)
