@@ -217,7 +217,7 @@ class SmartAutobet:
         try:
             logger.info("── Starting bet cycle for profile: %s ──", phone)
 
-            helper   = Helper(phone=phone, password=profile[1], profile_id=profile[2], token=profile[3])
+            helper   = Helper(phone=phone, password=profile[1], profile_id=profile[2], token=profile[3], user_id=profile[4])
             bankroll = helper.betika.balance
 
             logger.info("Profile %s | balance=%.2f", phone, bankroll)

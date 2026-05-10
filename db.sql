@@ -103,11 +103,13 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- Table structure for table bets
 CREATE TABLE IF NOT EXISTS bets (
-  code TEXT PRIMARY KEY,
+  ticket_id TEXT PRIMARY KEY,
+  code TEXT UNIQUE,
   stake DOUBLE PRECISION,
   odds DOUBLE PRECISION,
   possible_win DOUBLE PRECISION,
   profile_id INT,
+  user_id INT,
   status TEXT DEFAULT 'PENDING',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

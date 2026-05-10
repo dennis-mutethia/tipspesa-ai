@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
 from flask import Flask, jsonify, make_response, render_template, request, redirect, url_for, flash
-from flask_login import LoginManager, login_user, login_required, logout_user
+from flask_login import LoginManager, current_user, login_user, login_required, logout_user
 from flask_jwt_extended import JWTManager, create_access_token, create_refresh_token, get_jwt, get_jwt_identity, set_access_cookies, set_refresh_cookies
 
 
@@ -142,7 +142,7 @@ def api_bets():
     day    = request.args.get("day", "0")
     status = request.args.get("status", "")
 
-    rows = db.fetch_bets(int(day), status)
+    rows = db.fetch_bets(current_user.id, int(day), status)
 
     bets = []
     for row in rows:

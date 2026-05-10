@@ -25,6 +25,7 @@ class Betika():
         self.balance = 0.0
         self.bonus = 0.0
         self.token = None
+        self.user_id = None
               
     def get_data(self, url):   
         try:
@@ -155,9 +156,9 @@ class Betika():
         response = self.post_data(url, payload)
         logger.info(response)
         if "params" in response:
-            return response.get("params").get("short_bet_id")
+            return response.get("params").get("short_bet_id"), response.get("ticketId")
         elif "ref" in response:
-            return response.get("ref")
+            return response.get("ref"), response.get("ticketId")
         else:
             return None
      

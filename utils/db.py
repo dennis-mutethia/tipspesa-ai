@@ -193,17 +193,40 @@ class Db:
         except SQLAlchemyError as e:
             logger.error("Error fetching last prediction: %s", e)
             return None
+        
+    def add_bet(self, code: str, ticket_id: str, profile_id: str, user_id: int) -> None:
+        query = text("""
+            INSERT INTO bets(ticket_id, code, profile_id, user_id)
+            VALUES(:ticket_id, :code, :profile_id, :user_id)
+        """)
+
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(query, {
+                    'ticket_id': ticket_id,
+                    'code': code,
+                    'profile_id': profile_id,
+                    'user_id': user_id
+                })
+        except SQLAlchemyError as e:
+            logger.error("Error adding bet: %s", e)
     
     def update_bets(self, profile_id: str, bets: List[Dict[str, Any]]) -> None:
         query = text("""
-            INSERT INTO bets(code, stake, odds, possible_win, profile_id, status, created_at)
-            VALUES(:code, :stake, :odds, :possible_win, :profile_id, :status, :created_at)
-            ON CONFLICT(code) DO UPDATE SET
-                status = EXCLUDED.status
+            INSERT INTO bets(ticket_id, code, stake, odds, possible_win, profile_id, status, created_at)
+            VALUES(:ticket_id, :code, :stake, :odds, :possible_win, :profile_id, :status, :created_at)
+            ON CONFLICT(ticket_id) DO UPDATE SET
+                code         = EXCLUDED.code,
+                stake        = EXCLUDED.stake,
+                odds         = EXCLUDED.odds,
+                possible_win = EXCLUDED.possible_win,
+                status       = EXCLUDED.status,
+                created_at   = EXCLUDED.created_at
         """)
 
         values = [
             {
+                'ticket_id': bet.get('bet_message').split("#")[0],
                 'code': bet.get('short_bet_id'),
                 'profile_id': profile_id,
                 'stake': bet.get('bet_amount'),
@@ -243,7 +266,7 @@ class Db:
             logger.error("Error adding bet slips: %s", e)
 
 
-    def fetch_profile_summary(self, profile_id: str, day: int) -> None:
+    def fetch_profile_summary(self, profile_id: str, user_id: int, day: int) -> None:
         query = text("""
             WITH summary AS(
                 SELECT 
@@ -256,6 +279,7 @@ class Db:
                     END AS open
                 FROM bets
                 WHERE profile_id = :profile_id
+                    AND user_id = :user_id
                   AND created_at::date >= CURRENT_DATE - INTERVAL ':day day'
             )
             SELECT 
@@ -269,6 +293,7 @@ class Db:
             with self.engine.connect() as conn:
                 return conn.execute(query, {
                     'profile_id': profile_id,
+                    'user_id': user_id,
                     'day': day
                 }).fetchone()
         except SQLAlchemyError as e:
@@ -276,12 +301,10 @@ class Db:
             return None
         
     
-    def fetch_bets(self, day: int, status: str) -> None:   
-        profile_id = 23744798
-         
+    def fetch_bets(self, user_id, day: int, status: str) -> None:            
         query = text("""
             SELECT * FROM bets 
-            WHERE profile_id = :profile_id 
+            WHERE user_id = :user_id 
             AND created_at::date >= CURRENT_DATE - INTERVAL ':day day'
             AND status LIKE (:status)
             ORDER BY created_at DESC
@@ -290,7 +313,7 @@ class Db:
         try:
             with self.engine.connect() as conn:
                 return conn.execute(query, {
-                    'profile_id': profile_id,
+                    'user_id': user_id,
                     'day': day,
                     'status': f'%{status}%'
                 }).fetchall()
@@ -378,9 +401,10 @@ class Db:
 
     def get_active_profiles(self) -> List[tuple]:
         query = text("""
-            SELECT phone, password, profile_id, token
-            FROM profiles
-            WHERE is_active IS TRUE
+            SELECT p.phone, p.password, profile_id, p.token, u.id
+            FROM profiles p
+            LEFT JOIN users u ON u.is_active IS TRUE
+            WHERE p.is_active IS TRUE
         """)
 
         try:
