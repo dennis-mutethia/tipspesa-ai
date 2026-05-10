@@ -29,7 +29,11 @@ class Results:
         matches = self.helper.fetch_matches(
             day='-1', 
             comparator='>=',
-            status="AND kickoff > CURRENT_TIMESTAMP - INTERVAL '12 hour' AND status NOT IN ('WON', 'LOST')", #only matches in play
+            status="""
+                AND kickoff > CURRENT_TIMESTAMP - INTERVAL '12 hour' 
+                AND kickoff < CURRENT_TIMESTAMP
+                AND (status NOT IN ('WON', 'LOST') OR status IS NULL)
+            """, #only matches in play
             limit=1000,
         )
         logger.info("Fetched %d active matches to process", len(matches))
