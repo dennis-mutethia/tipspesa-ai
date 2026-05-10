@@ -43,6 +43,26 @@
     let completedLimit = 5;
     let matchData = { live_matches: [], upcoming_matches: [], completed_matches: [] };
 
+    const STORAGE_KEY = 'matches_data';
+
+    function saveToStorage(data) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+            console.warn('localStorage save failed:', e);
+        }
+    }
+
+    function loadFromStorage() {
+        try {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            return stored ? JSON.parse(stored) : null;
+        } catch (e) {
+            console.warn('localStorage read failed:', e);
+            return null;
+        }
+    }
+
     function getDayLabel(kickoff, mode) {
         const today = new Date();
         const d = new Date(kickoff);
@@ -62,71 +82,71 @@
 
     function renderLiveMatch(match) {
         return `
-        <div class="match-card">
-            <div class="match-card-header">
-                <span class="live-dot">${(match.status ?? '').replace(' mins', "'")}</span>
-                <span class="match-league">${match.league ?? ''}</span>
+    <div class="match-card">
+        <div class="match-card-header">
+            <span class="live-dot">${(match.status ?? '').replace(' mins', "'")}</span>
+            <span class="match-league">${match.league ?? ''}</span>
+        </div>
+        <div class="match-teams">
+            <div class="team-row">
+                <span class="team-name">${match.home_team ?? ''}</span>
+                <span class="team-score">${match.home_results ?? ''}</span>
             </div>
-            <div class="match-teams">
-                <div class="team-row">
-                    <span class="team-name">${match.home_team ?? ''}</span>
-                    <span class="team-score">${match.home_results ?? ''}</span>
-                </div>
-                <div class="team-row">
-                    <span class="team-name">${match.away_team ?? ''}</span>
-                    <span class="team-score">${match.away_results ?? ''}</span>
-                </div>
-            </div>
-            <div class="match-odds">
-                <div class="odd-btn">
-                    <span class="odd-label">Prediction</span>
-                    <span class="odd-value">${match.bet_pick ?? ''}</span>
-                </div>
-                <div class="odd-btn">
-                    <span class="odd-label">Odds</span>
-                    <span class="odd-value">${match.odd ?? ''}</span>
-                </div>
-                <div class="odd-btn">
-                    <span class="odd-label">Probability</span>
-                    <span class="odd-value">${match.overall_prob ?? ''}%</span>
-                </div>
+            <div class="team-row">
+                <span class="team-name">${match.away_team ?? ''}</span>
+                <span class="team-score">${match.away_results ?? ''}</span>
             </div>
         </div>
-    `;
+        <div class="match-odds">
+            <div class="odd-btn">
+                <span class="odd-label">Prediction</span>
+                <span class="odd-value">${match.bet_pick ?? ''}</span>
+            </div>
+            <div class="odd-btn">
+                <span class="odd-label">Odds</span>
+                <span class="odd-value">${match.odd ?? ''}</span>
+            </div>
+            <div class="odd-btn">
+                <span class="odd-label">Probability</span>
+                <span class="odd-value">${match.overall_prob ?? ''}%</span>
+            </div>
+        </div>
+    </div>
+`;
     }
 
     function renderUpcomingMatch(match) {
         const dayLabel = match.kickoff ? getDayLabel(match.kickoff, 'upcoming') : '';
         const timeLabel = match.kickoff ? formatTime(match.kickoff) : '';
         return `
-        <div class="upcoming-item">
-            <div class="upcoming-header">
-                <div class="upcoming-league">${match.league ?? ''}</div>
-                <span class="upcoming-kickoff">
-                    ${dayLabel} <br /> ${timeLabel}
-                </span>
+    <div class="upcoming-item">
+        <div class="upcoming-header">
+            <div class="upcoming-league">${match.league ?? ''}</div>
+            <span class="upcoming-kickoff">
+                ${dayLabel} <br /> ${timeLabel}
+            </span>
+        </div>
+        <div class="upcoming-teams">
+            <span class="upcoming-team">${match.home_team ?? ''}</span>
+            <span class="vs-badge">VS</span>
+            <span class="upcoming-team right">${match.away_team ?? ''}</span>
+        </div>
+        <div class="upcoming-odds">
+            <div class="odd-btn">
+                <span class="odd-label">Prediction</span>
+                <span class="odd-value">${match.bet_pick ?? ''}</span>
             </div>
-            <div class="upcoming-teams">
-                <span class="upcoming-team">${match.home_team ?? ''}</span>
-                <span class="vs-badge">VS</span>
-                <span class="upcoming-team right">${match.away_team ?? ''}</span>
+            <div class="odd-btn">
+                <span class="odd-label">Odds</span>
+                <span class="odd-value">${match.odd ?? ''}</span>
             </div>
-            <div class="upcoming-odds">
-                <div class="odd-btn">
-                    <span class="odd-label">Prediction</span>
-                    <span class="odd-value">${match.bet_pick ?? ''}</span>
-                </div>
-                <div class="odd-btn">
-                    <span class="odd-label">Odds</span>
-                    <span class="odd-value">${match.odd ?? ''}</span>
-                </div>
-                <div class="odd-btn">
-                    <span class="odd-label">Probability</span>
-                    <span class="odd-value">${match.overall_prob ?? ''}%</span>
-                </div>
+            <div class="odd-btn">
+                <span class="odd-label">Probability</span>
+                <span class="odd-value">${match.overall_prob ?? ''}%</span>
             </div>
         </div>
-    `;
+    </div>
+`;
     }
 
     function renderCompletedMatch(match) {
@@ -136,37 +156,37 @@
         const badgeClass = isLost ? 'live-badge' : 'won-badge';
         const scoreClass = isLost ? 'match-time-lost' : 'match-time-won';
         return `
-        <div class="upcoming-item">
-            <div class="upcoming-header">
-                <span class="${badgeClass}">${match.status ?? ''}</span>
-                <span class="${scoreClass}">
-                    ${match.home_results ?? ''}:${match.away_results ?? ''}
-                </span>
-                <span class="upcoming-kickoff">
-                    ${dayLabel} <br /> ${timeLabel}
-                </span>
+    <div class="upcoming-item">
+        <div class="upcoming-header">
+            <span class="${badgeClass}">${match.status ?? ''}</span>
+            <span class="${scoreClass}">
+                ${match.home_results ?? ''}:${match.away_results ?? ''}
+            </span>
+            <span class="upcoming-kickoff">
+                ${dayLabel} <br /> ${timeLabel}
+            </span>
+        </div>
+        <div class="upcoming-teams">
+            <span class="upcoming-team">${match.home_team ?? ''}</span>
+            <span class="vs-badge">VS</span>
+            <span class="upcoming-team right">${match.away_team ?? ''}</span>
+        </div>
+        <div class="upcoming-odds">
+            <div class="odd-btn">
+                <span class="odd-label">Prediction</span>
+                <span class="odd-value">${match.bet_pick ?? ''}</span>
             </div>
-            <div class="upcoming-teams">
-                <span class="upcoming-team">${match.home_team ?? ''}</span>
-                <span class="vs-badge">VS</span>
-                <span class="upcoming-team right">${match.away_team ?? ''}</span>
+            <div class="odd-btn">
+                <span class="odd-label">Odds</span>
+                <span class="odd-value">${match.odd ?? ''}</span>
             </div>
-            <div class="upcoming-odds">
-                <div class="odd-btn">
-                    <span class="odd-label">Prediction</span>
-                    <span class="odd-value">${match.bet_pick ?? ''}</span>
-                </div>
-                <div class="odd-btn">
-                    <span class="odd-label">Odds</span>
-                    <span class="odd-value">${match.odd ?? ''}</span>
-                </div>
-                <div class="odd-btn">
-                    <span class="odd-label">Probability</span>
-                    <span class="odd-value">${match.overall_prob ?? ''}%</span>
-                </div>
+            <div class="odd-btn">
+                <span class="odd-label">Probability</span>
+                <span class="odd-value">${match.overall_prob ?? ''}%</span>
             </div>
         </div>
-    `;
+    </div>
+`;
     }
 
     function renderUpcoming() {
@@ -223,31 +243,43 @@
         renderCompleted();
     }
 
-    function renderMatches() {
+    function renderAll(data) {
+        matchData = data;
+
+        const liveSection = document.getElementById('live_section');
+        const liveDiv = document.getElementById('live_matches_div');
+        if (data.live_matches.length > 0) {
+            liveSection.style.display = 'block';
+            liveDiv.innerHTML = data.live_matches.map(renderLiveMatch).join('');
+        } else {
+            liveSection.style.display = 'none';
+            liveDiv.innerHTML = '';
+        }
+
+        renderUpcoming();
+        renderCompleted();
+    }
+
+    function fetchAndUpdate() {
         fetch('/get-matches')
             .then(r => r.json())
             .then(data => {
-                matchData = data;
-
-                // Live
-                const liveSection = document.getElementById('live_section');
-                const liveDiv = document.getElementById('live_matches_div');
-                if (data.live_matches.length > 0) {
-                    liveSection.style.display = 'block';
-                    liveDiv.innerHTML = data.live_matches.map(renderLiveMatch).join('');
-                } else {
-                    liveSection.style.display = 'none';
-                    liveDiv.innerHTML = '';
-                }
-
-                renderUpcoming();
-                renderCompleted();
+                saveToStorage(data);
+                renderAll(data);
             })
             .catch(err => console.error('Error fetching matches:', err));
     }
 
-    document.addEventListener('DOMContentLoaded', renderMatches);
-    setInterval(renderMatches, 60000);
+    document.addEventListener('DOMContentLoaded', () => {
+        // Render cached data instantly, then fetch fresh in background
+        const cached = loadFromStorage();
+        if (cached) {
+            renderAll(cached);
+        }
+        fetchAndUpdate();
+    });
+
+    setInterval(fetchAndUpdate, 60000);
 </script>
 
 {% endblock %}
