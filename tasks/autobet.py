@@ -8,7 +8,8 @@ from utils.db import Db
 logger = logging.getLogger(__name__)
 
 MAX_BANKROLL = 1000  # cap bankroll for Kelly calculations to prevent overbetting
-LEGS_PER_SLIP = 2  # default number of legs per bet slipMIN_ODD = 1.7  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
+LEGS_PER_SLIP = 2  # default number of legs per bet slip
+MIN_ODD = 1.3  # minimum odd threshold to consider a bet (can be adjusted based on strategy)
 
 class Autobet:
     def __init__(self):
@@ -130,21 +131,32 @@ class Autobet:
                 for m in available
             ]
         )
+        
+        
+        slips = []        
+        current_slip = []
+        current_total_odd = 1.0
+        for match in available:
+            current_slip.append(match)
+            current_total_odd *= match.odd
 
-        # Chunk into slips of `LEGS_PER_SLIP`
-        slips = []
-        for i in range(0, len(available), LEGS_PER_SLIP):
-            slip = available[i: i + LEGS_PER_SLIP]
-            total_odd = math.prod([m.odd for m in slip])
-            logger.info(
-                "Slip %d: %d legs | total_odd=%.2f | kickoffs=%s | matches=%s",
-                len(slips) + 1,
-                len(slip),
-                total_odd,
-                [str(m.kickoff) for m in slip],
-                [getattr(m, 'match_id', '?') for m in slip]
-            )
-            slips.append(slip)
+            # Check if we've hit the target odd
+            if current_total_odd >= MIN_ODD:
+                slips.append(current_slip)
+                
+                # Logging for the completed slip
+                logger.info(
+                    "Slip %d: %d legs | total_odd=%.2f | kickoffs=%s | matches=%s",
+                    len(slips),
+                    len(current_slip),
+                    current_total_odd,
+                    [str(m.kickoff) for m in current_slip],
+                    [getattr(m, 'match_id', '?') for m in current_slip]
+                )
+                
+                # Reset for the next slip
+                current_slip = []
+                current_total_odd = 1.0
 
         logger.info(
             "Slip builder complete: %d slips built from %d available matches",
