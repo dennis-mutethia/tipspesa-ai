@@ -35,8 +35,8 @@ class Results:
         logger.info("Fetched %d active matches to process", len(matches))
         
         if matches:         
-            outcomes = SportybetClient().get_results(matches)  # ← fetch all results first to minimize API calls
-            for match in outcomes:
+            results = SportybetClient().get_results(matches)  # ← fetch all results first to minimize API calls
+            for match in results:
                 self.db.update_match_results(match.get("parent_match_id"), match.get("home"), match.get("away"), match.get("status"))
                 logger.info(
                     "Updated match: %s vs %s [%s] %s:%s → %s",
