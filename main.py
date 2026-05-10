@@ -32,6 +32,7 @@ def predict_task():
     predict_instance()   
     
     autobet_task()  # Trigger autobet immediately after predictions are made    
+    sync_bets_task()  # Trigger sync bets immediately after predictions are made
     
 def autobet_task():
     autobet_instance = SmartAutobet()   # Autobet()
