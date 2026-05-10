@@ -284,6 +284,7 @@ class Db:
             WHERE profile_id = :profile_id 
             AND created_at::date >= CURRENT_DATE - INTERVAL ':day day'
             AND status LIKE (:status)
+            ORDER BY created_at DESC
         """)        
         
         try:

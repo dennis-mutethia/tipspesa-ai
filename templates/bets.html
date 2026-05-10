@@ -95,34 +95,33 @@
         }
 
         document.getElementById('bets-list').innerHTML = bets.map(b => {
-            const st = b.status.toLowerCase();
-            const badgeCls = st === 'pending' ? 'pending' : st === 'won' ? 'won' : 'lost';
-            const badgeLbl = b.status === 'PENDING' ? 'Open'
-                : b.status.charAt(0) + b.status.slice(1).toLowerCase();
+            const st = (b.status ?? '').toLowerCase();
+            const badgeCls = st === 'open' ? 'pending' : st === 'won' ? 'won' : 'lost';
+            const badgeLbl = b.status ?? '';
             return `
-      <div class="bet-card">
-        <div class="bet-card-header">
-          <span class="bet-code">${b.code}</span>
-          <span class="bet-date">${fmtDate(b.created_at)}</span>
-          <span class="badge ${badgeCls}">${badgeLbl}</span>
-        </div>
-        <div class="bet-card-body">
-          <div class="bet-odds-row">
-            <div class="odd-btn">
-              <span class="odd-label">Stake</span>
-              <span class="odd-value white">${fmt(b.stake)}</span>
+        <div class="bet-card">
+            <div class="bet-card-header">
+                <span class="bet-code">${b.code}</span>
+                <span class="bet-date">${fmtDate(b.created_at)}</span>
+                <span class="badge ${badgeCls}">${badgeLbl}</span>
             </div>
-            <div class="odd-btn">
-              <span class="odd-label">Odds</span>
-              <span class="odd-value">${Number(b.odds).toFixed(2)}</span>
+            <div class="bet-card-body">
+                <div class="bet-odds-row">
+                    <div class="odd-btn">
+                        <span class="odd-label">Stake</span>
+                        <span class="odd-value white">${fmt(b.stake)}</span>
+                    </div>
+                    <div class="odd-btn">
+                        <span class="odd-label">Odds</span>
+                        <span class="odd-value">${Number(b.odds).toFixed(2)}</span>
+                    </div>
+                    <div class="odd-btn">
+                        <span class="odd-label">Possible Win</span>
+                        <span class="odd-value">${fmt(b.possible_win)}</span>
+                    </div>
+                </div>
             </div>
-            <div class="odd-btn">
-              <span class="odd-label">Possible Win</span>
-              <span class="odd-value">${fmt(b.possible_win)}</span>
-            </div>
-          </div>
-        </div>
-      </div>`;
+        </div>`;
         }).join('');
     }
 
@@ -130,13 +129,18 @@
         const day = document.getElementById('filter-day').value;
         const status = document.getElementById('filter-status').value;
 
+        document.getElementById('bets-list').innerHTML =
+            `<div class="loading-state">Loading your bets...</div>`;
+
         try {
             const res = await fetch(`/api/bets?day=${day}&status=${status}`);
-            const data = await res.json();  // [{code, stake, odds, possible_win, status, created_at}, ...]
+            const data = await res.json();
             renderSummary(data);
             renderList(data);
         } catch (err) {
-            console.error("Error loading bets:", err);
+            console.error('Error loading bets:', err);
+            document.getElementById('bets-list').innerHTML =
+                `<div class="empty-state"><div class="empty-icon">⚠️</div><p>Failed to load bets. Try again.</p></div>`;
         }
     }
 

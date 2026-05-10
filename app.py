@@ -138,13 +138,10 @@ def matches():
     
 @app.route("/api/bets")
 def api_bets():
-    day    = request.args.get("day", "today")
+    day    = request.args.get("day", "0")
     status = request.args.get("status", "")
 
-    day_map = {"today": 0, "yesterday": 1, "week": 7, "month": 30}
-    day = day_map.get(day, 0)
-
-    rows = db.fetch_bets(day, status)
+    rows = db.fetch_bets(int(day), status)
 
     bets = []
     for row in rows:
