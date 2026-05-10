@@ -16,7 +16,7 @@
     <div class="match-card">
         <div class="match-card-header">
             <span class="live-dot"> {{ match.status | replace(" mins", "'") }}</span>
-            <span class="match-league">🏴󠁧󠁢󠁥󠁮󠁧󠁿 {{ match.league }}</span>
+            <span class="match-league">{{ match.league }}</span>
         </div>
         <div class="match-teams">
             <div class="team-row">
@@ -60,7 +60,7 @@
     {% for match in upcoming_matches[:upcoming_limit] %}
     <div class="upcoming-item">
         <div class="upcoming-header">
-            <div class="upcoming-league"><span class="flag">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span> {{ match.league }}</div>
+            <div class="upcoming-league">{{ match.league }}</div>
             <span class="upcoming-kickoff">
                 {{ 'Today' if
                 match.kickoff.strftime('%A')==today else 'Tomorrow' if
