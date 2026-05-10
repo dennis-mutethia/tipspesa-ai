@@ -294,8 +294,7 @@
        display: flex;
        align-items: center;
        justify-content: space-between;
-       padding: 8px 10px;
-       gap: 6px;
+       padding: 8px 10px;       
    }
 
    .live-badge {
@@ -339,6 +338,7 @@
    .match-league {
        font-size: 9px;
        color: var(--gray);
+       text-align: right;
    }
 
    .match-teams {
