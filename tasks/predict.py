@@ -1,16 +1,4 @@
 # tasks/predict.py
-#
-# Changes vs previous version:
-#   • validate_match: UNDER 2.5 and UNDER 3.5 re-enabled (85-87 % win rates)
-#   • validate_match: Over 2.5 country guard added
-#   • validate_match: odd-conditional prob overrides applied per BET_TYPE_CONFIG
-#   • validate_match: max_prob ceiling check added (blocks over-confident picks)
-#   • validate_match: prob ceiling from dynamic_cfg["prob_ceilings"] applied
-#   • validate_match: BTTS/YES/NO explicitly rejected until data improves
-#   • normalize_match: bet_pick normalisation more robust (handles "YES"/"GG")
-#   • prepare_prompt: prompt tightened — explicit sparse-data rules for Over 2.5
-#   • predict_match: extract_json_from_response now also handles bare JSON
-#     (no ```json fence) so missed-fence responses aren't silently dropped
 
 from datetime import datetime
 import math
@@ -33,8 +21,7 @@ from utils.league_config import (
     BET_TYPE_CONFIG,
     OVER25_WEAK_COUNTRIES,
     is_blacklisted,
-    is_over25_weak_country,
-    STATIC_BAD_HOURS,
+    is_over25_weak_country
 )
 
 logger = logging.getLogger(__name__)
@@ -46,8 +33,7 @@ MAX_ODD  = 1.75
 # Picks that are explicitly excluded regardless of odds/prob.
 # Under 4.5 stays blocked (68.4 % win rate).
 # BTTS/YES/NO blocked until ≥30 samples.
-EXCLUDED_PICKS = {"UNDER 4.5", "YES", "NO", "GG", "NG", "BOTH TEAMS TO SCORE"}
-
+EXCLUDED_PICKS = {"UNDER 2.5", "UNDER 3.5", "UNDER 4.5", "YES", "NO", "GG", "NG", "BOTH TEAMS TO SCORE"}
 
 class Predict:
     def __init__(self):
@@ -453,12 +439,14 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
 
             # Fix special_bet_value for totals
             if sub_type_id == 18:
-                number = (
-                    bet_pick.replace("OVER", "")
-                             .replace("UNDER", "")
-                             .strip()
-                )
-                special_bet_value = f"total={number}" if number else ""
+                def extract_float(text):
+                    # Search for a pattern of digits + optional decimal + more digits
+                    match = re.search(r"(\d+\.\d+|\d+)", text)
+                    if match:
+                        return float(match.group(1))
+                    return 1.5  # default if no number found
+                
+                special_bet_value = f"total={extract_float(bet_pick)}"
             else:
                 special_bet_value = ""
 

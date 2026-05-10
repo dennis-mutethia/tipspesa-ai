@@ -1,20 +1,6 @@
 # utils/performance_tracker.py
-#
-# Changes vs previous version:
-#   • generate_dynamic_config() now merges DB-derived bad hours with the
-#     static STATIC_BAD_HOURS from league_config so cold-start works correctly.
-#   • auto-blacklist threshold raised to 55 % (was 50 %) — catches marginal
-#     leagues earlier.
-#   • boosted_min_prob threshold raised to 70 % (was 65 %) to capture more
-#     borderline leagues before they accumulate losses.
-#   • New: per-pick max_prob tracking — blocks over-confident AI picks that
-#     the data shows are unreliable (Over 1.5 ≥ 91 wins only 76 %).
-#   • New: get_pick_calibration() — returns actual win rate per prob bucket
-#     per bet_pick for use in dynamic threshold adjustment.
-#   • New: get_country_performance() — country-level Over 2.5 guard.
 
 import logging
-from datetime import datetime
 from sqlalchemy import text
 from utils.db import Db
 from utils.league_config import STATIC_BAD_HOURS

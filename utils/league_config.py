@@ -1,16 +1,4 @@
 # utils/league_config.py
-#
-# Revised thresholds — derived from 512 settled bets (matches.csv).
-# Key changes vs previous version:
-#   • UNDER 2.5 / UNDER 3.5 re-enabled (85–87 % actual win rate)
-#   • UNDER 4.5 remains excluded (68.4 % — below target)
-#   • Over 2.5 min_prob raised to 90 (league/hour pattern losses cluster 82-89)
-#   • Over 1.5 max_odd tightened to 1.30 (losses spike 1.20-1.28 range)
-#   • 1X2 min_prob lowered to 78 (actual 77.8 %, no benefit from 80 floor)
-#   • Bad-hour thresholds baked in for pick-level guards (runtime overrides in
-#     PerformanceTracker still apply on top)
-#   • Australia sub-leagues + several losing countries added to blacklist
-#   • New BLACKLISTED_COUNTRIES set for rapid country-level filtering
 
 LEAGUE_TIERS = {
     "tier_1": {
