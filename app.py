@@ -1,19 +1,18 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 import logging
 import os
+from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
-import pytz
 
 from flask import Flask, make_response, render_template, request, redirect, url_for, flash
-from flask_login import LoginManager, current_user, login_user, login_required, logout_user
-from flask_jwt_extended import JWTManager, create_access_token, create_refresh_token, get_jwt, get_jwt_identity, set_access_cookies, set_refresh_cookies, unset_jwt_cookies
+from flask_login import LoginManager, login_user, login_required, logout_user
+from flask_jwt_extended import JWTManager, create_access_token, create_refresh_token, get_jwt, get_jwt_identity, set_access_cookies, set_refresh_cookies
 
 
 # Add these imports
 from utils.auth_helper import AuthHelper 
 
 from utils.db import Db
-from utils.entities import User
 from utils.helper import Helper
 
 app = Flask(__name__)
@@ -57,6 +56,7 @@ login_manager.login_view = 'login'
 
 db = Db()
 
+NAIROBI_TZ = ZoneInfo("Africa/Nairobi")
 
 def _redirect_with_jwt(user, endpoint):
     access_token  = create_access_token(identity=str(user.id))
@@ -74,8 +74,8 @@ def refresh_token_if_expiring_soon(response):
         if not exp_timestamp:
             return response
 
-        now = datetime.now(timezone.utc)
-        expire_time = datetime.fromtimestamp(exp_timestamp, timezone.utc)
+        now = datetime.now(NAIROBI_TZ)
+        expire_time = datetime.fromtimestamp(exp_timestamp, NAIROBI_TZ)
         time_remaining = expire_time - now
 
         if time_remaining < timedelta(minutes=10):
@@ -99,7 +99,7 @@ def load_user(user_id):
 def index():
     completed_limit = request.args.get('completed_limit', 5, type=int)
     upcoming_limit = request.args.get('upcoming_limit', 5, type=int)
-    current_time = datetime.now(pytz.timezone('Africa/Nairobi'))
+    current_time = datetime.now(NAIROBI_TZ)
     today = current_time.strftime("%A")
     yesterday = (current_time - timedelta(days=1)).strftime("%A")
     tomorrow = (current_time + timedelta(days=1)).strftime("%A")
@@ -112,11 +112,10 @@ def index():
     )
     logger.info("Fetched %d matches", len(matches))
     matches.sort(key=lambda x: x.kickoff, reverse=True)
-
-    nairobi = pytz.timezone('Africa/Nairobi')
+    
     completed_matches = [
         m for m in matches
-        if m.kickoff.replace(tzinfo=nairobi) < current_time
+        if m.kickoff.replace(tzinfo=NAIROBI_TZ) < current_time
         and m.status
         and 'mins' not in m.status.lower()
     ]
@@ -126,9 +125,9 @@ def index():
     ]
     upcoming_matches = [
         m for m in matches
-        if m.kickoff.replace(tzinfo=nairobi) > current_time
+        if m.kickoff.replace(tzinfo=NAIROBI_TZ) > current_time
     ]
-
+    
     return render_template(
         'index.html',
         matches=matches,
