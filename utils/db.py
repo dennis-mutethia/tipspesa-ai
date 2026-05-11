@@ -122,7 +122,7 @@ class Db:
                 SELECT parent_match_id
                 FROM betslips bs
                 JOIN bets b ON b.code=bs.code
-                WHERE bs.user_id = :user_id
+                WHERE b.user_id = :user_id
             )
             SELECT m.*
             FROM m
