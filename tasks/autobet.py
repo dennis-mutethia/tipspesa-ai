@@ -238,7 +238,7 @@ class Autobet:
                     "Skipping %s — balance %.2f too low", user.phone, bankroll
                 )
                 return
-
+                        
             matches = self.db.fetch_unplaced_matches(helper.betika.profile_id)
             logger.info(
                 "User %s | %d unplaced matches fetched",
@@ -266,6 +266,7 @@ class Autobet:
             )
 
             # STEP 3: bankroll allocation (Kelly)
+            usable = bankroll * 0.5
             stakes = self.calculate_stake(bankroll, slips)
 
             # STEP 4: execute bets
@@ -284,7 +285,9 @@ class Autobet:
                     leg_picks
                 )
                 
-                helper.auto_bet(slip, max(1, int(stake)))
+                if usable >= stake:
+                    helper.auto_bet(slip, max(1, int(stake)))
+                    usable -= stake
 
             logger.info("── Bet cycle complete for user: %s ──", user.phone)
 
