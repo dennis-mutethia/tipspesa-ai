@@ -222,28 +222,31 @@ class Autobet:
             profile:      (phone, password) tuple
         """
         phone = profile[0]
+        user_id=profile[4]
+        user = self.db.get_user_by_id(user_id=user_id)
+        
         try:
-            logger.info("── Starting bet cycle for profile: %s ──", phone)
+            logger.info("── Starting bet cycle for user: %s ──", user.phone)
 
-            helper   = Helper(phone=phone, password=profile[1], profile_id=profile[2], token=profile[3], user_id=profile[4])
-            bankroll = helper.betika.balance
-
-            logger.info("Profile %s | balance=%.2f", phone, bankroll)
+            helper = Helper(phone=phone, password=profile[1], profile_id=profile[2], token=profile[3], user_id=user_id)
+            
+            bankroll = self.db.fetch_user_summary(user_id=user_id)[4]
+            logger.info("User %s | balance=%.2f", user.phone, bankroll)
 
             if bankroll < 1:
                 logger.warning(
-                    "Skipping %s — balance %.2f too low", phone, bankroll
+                    "Skipping %s — balance %.2f too low", user.phone, bankroll
                 )
                 return
 
             matches = self.db.fetch_unplaced_matches(helper.betika.profile_id)
             logger.info(
-                "Profile %s | %d unplaced matches fetched",
-                phone, len(matches) if matches else 0
+                "User %s | %d unplaced matches fetched",
+                user.phone, len(matches) if matches else 0
             )
 
             if not matches:
-                logger.info("No unplaced matches for profile: %s", phone)
+                logger.info("No unplaced matches for user: %s", user.phone)
                 return
 
             # STEP 1: correlation filter (uncomment to enable)
@@ -254,12 +257,12 @@ class Autobet:
 
             if not slips:
                 logger.info(
-                    "No valid slips found for profile: %s", phone
+                    "No valid slips found for user: %s", user.phone
                 )
                 return
 
             logger.info(
-                "Profile %s | %d slips ready to place", phone, len(slips)
+                "User %s | %d slips ready to place", user.phone, len(slips)
             )
 
             # STEP 3: bankroll allocation (Kelly)
@@ -283,10 +286,10 @@ class Autobet:
                 
                 helper.auto_bet(slip, max(1, int(stake)))
 
-            logger.info("── Bet cycle complete for profile: %s ──", phone)
+            logger.info("── Bet cycle complete for user: %s ──", user.phone)
 
         except Exception as e:
-            logger.error("Bet cycle failed for profile %s: %s", phone, e)
+            logger.error("Bet cycle failed for user %s: %s", user.phone, e)
 
     # =========================================================
     # 7. EXECUTOR
