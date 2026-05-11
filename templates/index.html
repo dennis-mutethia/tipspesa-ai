@@ -200,7 +200,7 @@
 
             const remaining = matchData.live_matches.length - liveLimit;
             liveMore.innerHTML = remaining > 0
-                ? `<a class="section-more" onclick="showMoreLive()"> See More (${remaining}) → </a>`
+                ? `<a class="section-more" onclick="showMoreLive()"> See More Live (${remaining}) → </a>`
                 : '';
         } else {
             liveSection.style.display = 'none';
@@ -222,7 +222,7 @@
 
             const remaining = matchData.upcoming_matches.length - upcomingLimit;
             upcomingMore.innerHTML = remaining > 0
-                ? `<a class="section-more" onclick="showMoreUpcoming()"> See More (${remaining}) → </a>`
+                ? `<a class="section-more" onclick="showMoreUpcoming()"> See More Upcoming (${remaining}) → </a>`
                 : '';
         } else {
             upcomingSection.style.display = 'none';
@@ -244,7 +244,7 @@
 
             const remaining = matchData.completed_matches.length - completedLimit;
             completedMore.innerHTML = remaining > 0
-                ? `<a class="section-more" onclick="showMoreCompleted()"> See More (${remaining}) → </a>`
+                ? `<a class="section-more" onclick="showMoreCompleted()"> See More Completed (${remaining}) → </a>`
                 : '';
         } else {
             completedSection.style.display = 'none';
