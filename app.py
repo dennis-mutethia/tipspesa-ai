@@ -107,32 +107,35 @@ def get_matches():
     logger.info("Fetched %d matches", len(matches))
     matches.sort(key=lambda x: x.kickoff, reverse=True)
     
+    live_matches = [
+        m for m in matches
+        if m.status and 'mins' in m.status.lower()
+    ]
+    
+    upcoming_matches = [
+        m for m in matches
+        if m.kickoff.replace(tzinfo=NAIROBI_TZ) > current_time
+    ]
+    upcoming_matches.sort(key=lambda x: x.kickoff, reverse=False)
+    
     completed_matches = [
         m for m in matches
         if m.kickoff.replace(tzinfo=NAIROBI_TZ) < current_time
         and m.status
         and 'mins' not in m.status.lower()
     ]
-    live_matches = [
-        m for m in matches
-        if m.status and 'mins' in m.status.lower()
-    ]
-    upcoming_matches = [
-        m for m in matches
-        if m.kickoff.replace(tzinfo=NAIROBI_TZ) > current_time
-    ]
     
-    return live_matches, completed_matches, upcoming_matches
+    return live_matches, upcoming_matches, completed_matches
 
 
 @app.route('/api/matches', methods=['GET'])
 def matches():    
-    live_matches, completed_matches, upcoming_matches = get_matches()  # use your actual class name
+    live_matches, upcoming_matches, completed_matches = get_matches()  # use your actual class name
     
     return jsonify({
         'live_matches': [m.to_dict() for m in live_matches],
-        'completed_matches': [m.to_dict() for m in completed_matches],
         'upcoming_matches': [m.to_dict() for m in upcoming_matches],
+        'completed_matches': [m.to_dict() for m in completed_matches]
     })
     
     

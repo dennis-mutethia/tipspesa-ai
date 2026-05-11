@@ -240,10 +240,10 @@
    }
 
    .live-dot {
-       font-size: 8px;
-       font-weight: bold;
-       color: var(--red);
-       animation: pulse 1.5s infinite;
+        font-size: 10px;
+        color: var(--orange);
+        font-weight: 600;
+        animation: pulse 1.5s infinite;
    }
 
    @keyframes pulse {
