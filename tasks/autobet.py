@@ -239,7 +239,7 @@ class Autobet:
                 )
                 return
                         
-            matches = self.db.fetch_unplaced_matches(helper.betika.profile_id)
+            matches = self.db.fetch_unplaced_matches(user_id=user_id)
             logger.info(
                 "User %s | %d unplaced matches fetched",
                 user.phone, len(matches) if matches else 0
