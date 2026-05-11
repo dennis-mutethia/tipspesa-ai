@@ -62,7 +62,7 @@
             <div class="referral-icon">🔗</div>
             <div>
                 <div class="referral-title">Your Referral Code</div>
-                <div class="referral-sub">Share & earn when friends join</div>
+                <div class="referral-sub">Share & earn when friends join. Earn up to <b>15%</b> on their first deposit!</div>
             </div>
         </div>
         <div class="referral-stats">
@@ -184,8 +184,8 @@
             document.getElementById('dep-count').textContent = `${data.deposits_count ?? 0} transaction${data.deposits_count !== 1 ? 's' : ''}`;
             document.getElementById('wit-total').textContent = fmt(data.total_withdrawals ?? 0);
             document.getElementById('wit-count').textContent = `${data.withdrawals_count ?? 0} transaction${data.withdrawals_count !== 1 ? 's' : ''}`;
-            document.getElementById('ref-count').textContent = data.referral_count ?? '0';
-            document.getElementById('ref-earned').textContent = fmt(data.referral_earnings ?? 0);
+            document.getElementById('ref-count').textContent = data.referrals_count ?? '0';
+            document.getElementById('ref-earned').textContent = fmt(data.referrals_bonus ?? 0);
 
             // update withdraw modal with live balance + phone
             document.getElementById('wit-balance-label').textContent = fmt(BALANCE);

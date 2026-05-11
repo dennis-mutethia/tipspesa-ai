@@ -263,6 +263,9 @@ def register():
             user = db.authenticate_user(phone, password)
         
             if user:
+                if referral:
+                    db.add_referral(user.id, referral)
+                    
                 login_user(user)
                 
                 # Redirect to next page or index

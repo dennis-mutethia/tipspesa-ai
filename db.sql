@@ -102,6 +102,16 @@ CREATE TABLE IF NOT EXISTS users (
   is_active BOOLEAN DEFAULT 'TRUE'
 );
 
+-- Table structure for table accounts
+CREATE TABLE IF NOT EXISTS referrals (
+  id SERIAL PRIMARY KEY,
+  user_id INT,
+  referral_code TEXT,
+  referred_user_id INT,
+  bonus DOUBLE PRECISION,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP  
+);
+
 -- Table structure for table bets
 CREATE TABLE IF NOT EXISTS bets (
   ticket_id TEXT PRIMARY KEY,

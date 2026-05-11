@@ -319,6 +319,13 @@ class Db:
                     COALESCE(SUM(CASE WHEN status = 'Won' THEN possible_win ELSE 0 END), 0) AS total_won
                 FROM bets
                 WHERE user_id = :user_id
+            ),
+            referrals_summary AS (
+                SELECT 
+                    COUNT(*) AS referrals_count,
+                    COALESCE(SUM(bonus), 0) AS referrals_bonus
+                FROM referrals
+                WHERE user_id = :user_id
             )
 
             SELECT
@@ -326,12 +333,15 @@ class Db:
                 t.deposits_count,     
                 t.total_withdrawals,
                 t.withdrawals_count,  
-                t.total_deposits + b.total_won - t.total_withdrawals - b.total_stake AS balance,
+                t.total_deposits + b.total_won + r.referrals_bonus - t.total_withdrawals - b.total_stake AS balance,
                 b.total_stake,
                 b.total_won,
-                b.total_won - b.total_stake AS net_profit
+                b.total_won - b.total_stake AS net_profit,                
+                r.referrals_count,
+                r.referrals_bonus
             FROM transactions_summary t
-            CROSS JOIN bets_summary b;
+            CROSS JOIN bets_summary b
+            CROSS JOIN referrals_summary r
         """)
         
         try:
@@ -769,6 +779,43 @@ class Db:
         return phone_clean
                     
     # ============= USER REGISTRATION =============
+    def get_referrer_id(self, referral_code: str) -> Optional[int]:
+        """Get referrer ID by referral_code"""
+        query = text("""
+            SELECT id FROM users
+            WHERE referral_code = :referral_code
+        """)
+        
+        try:
+            with self.engine.connect() as conn:
+                result = conn.execute(query, {'referral_code': referral_code})
+                user = result.fetchone()
+                return user[0] if user else None
+        except SQLAlchemyError as e:
+            logger.error("Error getting referrer by referral code: %s", e)
+            return None
+        
+    def add_referral(self, user_id: int, referral_code: str) -> None:
+        """Add referral record when a new user registers with a referral code"""   
+        referrer_id = self.get_referrer_id(referral_code)
+        if not referrer_id:
+            logger.warning("Invalid referral code: %s", referral_code)
+            return 
+        
+        query = text("""
+            INSERT INTO referrals(user_id, referral_code, referred_user_id)
+            VALUES(:user_id, :referral_code, :referred_user_id)
+        """)
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(query, {
+                    'user_id': referrer_id,
+                    'referral_code': referral_code,
+                    'referred_user_id': user_id
+                })
+        except SQLAlchemyError as e:
+            logger.error("Error adding referral: %s", e)
+    
     def create_user(self, phone: str, password: str) -> Optional[Dict]:
         """
         Create a new user account
