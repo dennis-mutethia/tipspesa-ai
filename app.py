@@ -307,7 +307,7 @@ def forgot_password():
                 flash('If that phone number exists, a reset link has been sent.', 'success')
                 return redirect(url_for('login'))
     
-    return render_template('forgot-password.html', page='forgot-password')
+    return render_template('forgot-password.html')
 
 @app.route('/reset-password/<token>', methods=['GET', 'POST'])
 def reset_password(token):
@@ -342,13 +342,13 @@ def reset_password(token):
         flash('Invalid or expired reset link. Please request a new one.', 'error')
         return redirect(url_for('forgot_password'))
     
-    return render_template('reset-password.html', token=token, page='reset-password')
+    return render_template('reset-password.html', token=token)
 
 
 @app.route('/bets', methods=['GET'])
 @login_required
 def bets():
-    return render_template('bets.html', page='bets')
+    return render_template('bets.html')
 
 
 @app.route('/account', methods=['GET', 'POST'])
@@ -366,7 +366,7 @@ def account():
             mpesa_code=mpesa_code
         )    
     
-    return render_template('account.html', page='account')
+    return render_template('account.html')
 
 
 @app.route("/api/deposit", methods=['POST'])
