@@ -99,7 +99,7 @@ class Db:
 
     from types import SimpleNamespace
 
-    def fetch_unplaced_matches(self, profile_id: str) -> list[SimpleNamespace]:
+    def fetch_unplaced_matches(self, user_id: str) -> list[SimpleNamespace]:
         query = text("""
             WITH m AS (
                 SELECT 
@@ -120,8 +120,9 @@ class Db:
             ),
             placed AS (
                 SELECT parent_match_id
-                FROM betslips
-                WHERE profile_id = :profile_id
+                FROM betslips bs
+                JOIN bets b ON b.code=bs.code
+                WHERE bs.user_id = :user_id
             )
             SELECT m.*
             FROM m
@@ -134,7 +135,7 @@ class Db:
 
         try:
             with self.engine.connect() as conn:
-                result = conn.execute(query, {'profile_id': profile_id})
+                result = conn.execute(query, {'user_id': user_id})
                 matches = [
                     SimpleNamespace(
                         match_id          = row[0],
@@ -161,7 +162,7 @@ class Db:
                 return matches
 
         except SQLAlchemyError as e:
-            logger.error("Error fetching unplaced matches for %s: %s", profile_id, e)
+            logger.error("Error fetching unplaced matches for %s: %s", user_id, e)
             return []
     
     
