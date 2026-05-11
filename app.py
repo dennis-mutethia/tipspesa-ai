@@ -360,9 +360,9 @@ def account():
         print(tx)
         status = tx.get('payment_status_description').lower()
         mpesa_code = tx.get('payment_status_code')
-        db.add_transaction(
+        db.update_transaction(
             ref_id=order_tracking_id,
-            status=status.id, 
+            status=status, 
             mpesa_code=mpesa_code
         )    
     
