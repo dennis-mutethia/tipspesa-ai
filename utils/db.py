@@ -311,7 +311,7 @@ class Db:
                     COUNT(CASE WHEN type = 'withdrawal' THEN 1 END) AS withdrawals_count
                 FROM transactions
                 WHERE user_id = :user_id
-                AND status = 'success'
+                    AND status = 'completed'
             ),
             bets_summary AS (
                 SELECT
@@ -394,7 +394,45 @@ class Db:
         except SQLAlchemyError as e:
             logger.error("Error fetching transactions: %s", e)
             return []
-        
+    
+    
+    def add_transaction(self, ref_id: str, user_id: int, phone: str, amount: int, type: str) -> None:  
+        query = text("""
+            INSERT INTO transactions(ref_id, user_id, phone, amount, type)
+            VALUES(:ref_id, :user_id, :phone, :amount, :type)
+        """)
+
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(query, {
+                    'ref_id': ref_id,
+                    'user_id': user_id,
+                    'phone': phone,
+                    'amount': amount,
+                    'type': type
+                })
+        except SQLAlchemyError as e:
+            logger.error("Error adding transaction: %s", e)
+            
+            
+    def update_transaction(self, ref_id: str, status: str, mpesa_code: str) -> None:  
+        query = text("""
+            UPDATE transactions SET 
+                status=:status, 
+                mpesa_code=:mpesa_code
+            WHERE ref_id=:ref_id
+        """)
+
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(query, {
+                    'status': status,
+                    'mpesa_code': mpesa_code,
+                    'ref_id': ref_id
+                })
+        except SQLAlchemyError as e:
+            logger.error("Error updating transaction: %s", e)
+
         
     def fetch_missing_betslips(self, profile_id: str) -> None:                  
         query = text("""

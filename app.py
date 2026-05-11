@@ -14,6 +14,7 @@ from utils.auth_helper import AuthHelper
 
 from utils.db import Db
 from utils.helper import Helper
+from utils.pesapal import Pesapal
 
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000
@@ -352,9 +353,58 @@ def bets():
 
 @app.route('/account', methods=['GET', 'POST'])
 @login_required
-def account():
+def account():    
+    order_tracking_id = request.args.get("OrderTrackingId")
+    if order_tracking_id:
+        tx = Pesapal().get_transaction_status(order_tracking_id=order_tracking_id)
+        print(tx)
+        status = tx.get('payment_status_description').lower()
+        mpesa_code = tx.get('payment_status_code')
+        db.add_transaction(
+            ref_id=order_tracking_id,
+            status=status.id, 
+            mpesa_code=mpesa_code
+        )    
+    
     return render_template('account.html', page='account')
 
+
+@app.route("/api/deposit", methods=['POST'])
+@login_required
+def deposit():
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "No JSON body provided"}), 400
+    
+    phone = data.get('phone')
+    amount = int(data.get('amount'))
+
+    if amount is None or phone is None:
+        return jsonify({"error": "Missing 'amount' or 'phone'"}), 422
+    
+    response = Pesapal().submit_order_request(phone=phone[-9:], amount=amount)
+    order_tracking_id = response.get('order_tracking_id')
+    
+    db.add_transaction(
+        ref_id=order_tracking_id,
+        user_id=current_user.id, 
+        phone=phone,
+        amount=amount, 
+        type='deposit'
+    )    
+
+    return jsonify({
+        "status": "success",
+        "order_tracking_id": order_tracking_id
+    }), 422
+        
+    
+@app.route("/payment/<order_tracking_id>", methods=['GET'])
+@login_required
+def payment(order_tracking_id):
+    return render_template('pesapal.html', order_tracking_id=order_tracking_id)
+        
 
 @app.route('/logout', methods=['GET'])
 @login_required

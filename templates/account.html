@@ -254,9 +254,11 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ amount: amt, phone: '254' + phone })
             });
-            const data = await res.json();
+            const data = await res.json(); 
             closeModal('deposit');
-            alert(data.message || 'STK Push sent. Enter your M-Pesa PIN to complete.');
+
+            window.location.href = `/payment/${data.order_tracking_id}`;
+
         } catch { alert('Request failed. Please try again.'); }
     }
 
