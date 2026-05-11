@@ -12,19 +12,22 @@ class SyncBets:
         self.db = Db()
 
     def sync_bets(self, profile):
+        phone=profile[0]
+        profile_id=profile[2]
+        
         try:
-            helper = Helper(phone=profile[0], password=profile[1], profile_id=profile[2], token=profile[3])
+            helper = Helper(phone=phone, password=profile[1], profile_id=profile_id, token=profile[3])
             bets = helper.betika.get_bets()
             if bets:
-                self.db.update_bets(profile[2], bets)
-                logger.info("Synced %d bets for profile %s", len(bets), profile[0])   
+                self.db.update_bets(profile_id, bets)
+                logger.info("Synced %d bets for profile %s", len(bets), profile_id)   
             
-            missing_betslips = self.db.fetch_missing_betslips(profile[2])
+            missing_betslips = self.db.fetch_missing_betslips(profile_id)
             if missing_betslips:
-                logger.info("Found %d missing betslips for profile %s", len(missing_betslips), profile[0])
+                logger.info("Found %d missing betslips for profile %s", len(missing_betslips), profile_id)
                 for slip in missing_betslips:
                     slips = helper.betika.get_betslip(slip[0])
-                    self.db.add_bet_slip(profile[2], slips, slip[0])
+                    self.db.add_bet_slip(profile_id, slips, slip[0])
 
         except Exception as e:
             logger.error("Sync bets failed for %s: %s", profile[0], e)
