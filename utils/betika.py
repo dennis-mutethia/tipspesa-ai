@@ -160,7 +160,7 @@ class Betika():
         elif "ref" in response:
             return response.get("ref"), response.get("ticketId")
         else:
-            return None
+            return None, None
      
     def share_bet(self, betslips):
         url = f'{self.base_url}/v2/share/encode'
