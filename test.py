@@ -16,6 +16,6 @@ logging.basicConfig(
 if __name__ == "__main__":
     # SyncBets()()
     # Withdraw()()
-    Predict()()
+    #Predict()()
     Autobet()()        
     # Results()()
