@@ -241,7 +241,7 @@
 
    .live-dot {
         font-size: 10px;
-        color: var(--orange);
+        color: var(--red);
         font-weight: 600;
         animation: pulse 1.5s infinite;
    }
