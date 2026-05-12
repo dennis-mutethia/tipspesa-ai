@@ -99,12 +99,12 @@
         <div class="match-row-header">
             <span class="match-league-left">${m.league}</span>
             <span class="match-kickoff">${fmtDate(m.kickoff)}</span>
-            ${mBadge}
+            
         </div>
         <div class="match-teams">
             <span class="match-team">${m.home_team}</span>
             ${hasScore
-                ? `<span class="score-box">${m.home_results} - ${m.away_results}</span>`
+                ? `<span class="match-status-badge ${mst === 'won' ? 'won' : mst === 'lost' ? 'lost' : 'pending'}">${m.home_results} - ${m.away_results}</span>`
                 : `<span class="score-box score-vs">vs</span>`}
             <span class="match-team right">${m.away_team}</span>
         </div>
