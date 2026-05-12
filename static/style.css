@@ -2328,7 +2328,7 @@
        margin-top: 2px;
    }
 
-   .txn-status.success {
+   .txn-status.completed {
        background: rgba(0, 200, 83, 0.15);
        color: var(--green);
        border: 1px solid rgba(0, 200, 83, 0.3);

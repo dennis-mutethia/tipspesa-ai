@@ -359,11 +359,13 @@ def account():
         tx = Pesapal().get_transaction_status(order_tracking_id=order_tracking_id)
         print(tx)
         status = tx.get('payment_status_description').lower()
-        mpesa_code = tx.get('payment_status_code')
+        confirmation_code = tx.get('confirmation_code')
+        phone = tx.get('payment_account')
         db.update_transaction(
             ref_id=order_tracking_id,
             status=status, 
-            mpesa_code=mpesa_code
+            phone=phone,
+            confirmation_code=confirmation_code
         )    
     
     return render_template('account.html')
@@ -377,19 +379,17 @@ def deposit():
     if not data:
         return jsonify({"error": "No JSON body provided"}), 400
     
-    phone = data.get('phone')
     amount = int(data.get('amount'))
 
-    if amount is None or phone is None:
+    if amount is None:
         return jsonify({"error": "Missing 'amount' or 'phone'"}), 422
     
-    response = Pesapal().submit_order_request(phone=phone[-9:], amount=amount)
+    response = Pesapal().submit_order_request(phone='254', amount=amount)
     order_tracking_id = response.get('order_tracking_id')
     
     db.add_transaction(
         ref_id=order_tracking_id,
         user_id=current_user.id, 
-        phone=phone,
         amount=amount, 
         type='deposit'
     )    
@@ -415,4 +415,4 @@ def logout():
 
 if __name__ == '__main__':
     debug_mode = os.getenv('IS_DEBUG', 'False') in ['True', '1', 't']
-    app.run(debug=debug_mode)
+    app.run(debug=debug_mode, port=8000)

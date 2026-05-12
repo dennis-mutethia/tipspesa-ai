@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   phone TEXT,
   amount INT DEFAULT 0,
   status TEXT DEFAULT 'pending',
-  mpesa_code TEXT,
+  confirmation_code TEXT,
   type TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP
