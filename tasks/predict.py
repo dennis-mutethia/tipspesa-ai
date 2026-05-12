@@ -33,7 +33,7 @@ MAX_ODD  = 1.75
 # Picks that are explicitly excluded regardless of odds/prob.
 # Under 4.5 stays blocked (68.4 % win rate).
 # BTTS/YES/NO blocked until ≥30 samples.
-EXCLUDED_PICKS = {"UNDER 2.5", "UNDER 3.5", "UNDER 4.5", "YES", "NO", "GG", "NG", "BOTH TEAMS TO SCORE"}
+EXCLUDED_PICKS = {"UNDER 2.5", "UNDER 3.5", "UNDER 4.5", "YES", "NO", "GG", "NG", "BOTH TEAMS TO SCORE", "DRAW"}
 
 class Predict:
     def __init__(self):

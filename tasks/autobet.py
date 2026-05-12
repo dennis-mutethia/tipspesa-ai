@@ -286,7 +286,7 @@ class Autobet:
                 )
                 
                 if usable >= stake:
-                    helper.auto_bet(slip, max(1, int(stake)))
+                    helper.auto_bet(slip, max(1, int(stake)), user_id)
                     usable -= stake
 
             logger.info("── Bet cycle complete for user: %s ──", user.phone)

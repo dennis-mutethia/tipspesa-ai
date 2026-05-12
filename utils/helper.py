@@ -111,7 +111,7 @@ class Helper():
         
         return matches_ids
     
-    def auto_bet(self, matches, stake):
+    def auto_bet(self, matches, stake, user_id):
         try:
             betslips = []
             total_odd = 1
@@ -134,7 +134,7 @@ class Helper():
             logger.info("Betslips: %s, Total Odds: %s, Stake: %s", betslips, total_odd, stake)
             code, ticket_id = self.betika.place_bet(betslips, total_odd, stake)
             if code and ticket_id:
-                self.db.add_bet(code, ticket_id, self.betika.profile_id, self.betika.user_id)
+                self.db.add_bet(code, ticket_id, self.betika.profile_id, user_id)
                 #self.db.add_bet_slip(self.betika.profile_id, betslips, code)
                 
             else:
