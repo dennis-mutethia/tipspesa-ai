@@ -181,7 +181,7 @@ class Betika():
         payload = {
             "page": "1",
             "limit": "1000",
-            "period": "DATE",
+            "period": "WEEK",
             "product": "NORMAL",
             "profile_id": str(self.profile_id),
             "token": self.token
