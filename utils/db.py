@@ -156,8 +156,8 @@ class Db:
                 ]
 
                 logger.info(
-                    "Fetched %d unplaced matches for profile %s",
-                    len(matches), profile_id
+                    "Fetched %d unplaced matches for user %s",
+                    len(matches), user_id
                 )
                 return matches
 
