@@ -26,14 +26,16 @@ from utils.league_config import (
 
 logger = logging.getLogger(__name__)
 
-MIN_PROB = 85
+MIN_PROB = 87   # raised from 85 — data shows 85-86 band is consistently lossy
 MIN_ODD  = 1.15
-MAX_ODD  = 1.75
+MAX_ODD  = 1.55
 
 # Picks that are explicitly excluded regardless of odds/prob.
-# Under 4.5 stays blocked (68.4 % win rate).
-# BTTS/YES/NO blocked until ≥30 samples.
-EXCLUDED_PICKS = {"UNDER 2.5", "UNDER 3.5", "UNDER 4.5", "YES", "NO", "GG", "NG", "BOTH TEAMS TO SCORE", "DRAW"}
+EXCLUDED_PICKS = {
+    "UNDER 2.5", "UNDER 3.5", "UNDER 4.5", "YES", "NO", "GG", "NG",
+    "BOTH TEAMS TO SCORE", "DRAW",
+}
+
 
 class Predict:
     def __init__(self):
@@ -112,13 +114,12 @@ class Predict:
                 prob = calc_prob(val)
                 markets_section += f"  {key}{spv}: {val}  → adj. prob = {prob}%\n"
 
-        # Determine if this is an Over 2.5 high-risk context
         is_weak_country = is_over25_weak_country(league)
         over25_warning  = (
             "\n⚠️  OVER 2.5 WARNING: This country/league has a poor Over 2.5 "
-            "track record. Only recommend Over 2.5 if evidence is overwhelming "
-            "(both teams avg ≥2.0 goals/game, H2H avg ≥3.0, no key absences). "
-            "Otherwise default to Over 1.5.\n"
+            "track record. Only recommend Over 2.5 if BOTH teams average ≥ 2.0 "
+            "goals/game AND H2H avg ≥ 3.0 AND no key absences. "
+            "Otherwise default to Over 1.5 or NO_BET.\n"
             if is_weak_country else ""
         )
 
@@ -140,7 +141,10 @@ class Predict:
         }, indent=2)
 
         prompt = f"""
-You are an elite soccer betting analyst. Analyse the match below using live web data and return the single highest-confidence betting outcome that passes all selection rules.
+You are an elite soccer betting analyst whose performance is measured by a strict
+win-rate target of ≥ 82 %. Your job is NOT to find a bet for every match — your
+job is to find the FEW matches where evidence is overwhelming. When in doubt, output
+NO_BET. Fewer, higher-quality picks are always better than volume.
 
 ═══════════════════════════════════════
 MATCH DETAILS
@@ -152,30 +156,40 @@ Kick-off    : {meta.get('start_time')} EAT
 League Tier : {tier_config['tier'].upper()} (data reliability indicator)
 {over25_warning}
 ═══════════════════════════════════════
-STEP 1 — DATA GATHERING (search the web for ALL of these)
+STEP 1 — DATA GATHERING (search ALL of these — do not skip any)
 ═══════════════════════════════════════
-Run every search below. Do not skip any.
 
-1. "{meta.get('home_team')} vs {meta.get('away_team')} preview 2026"
-2. "{meta.get('home_team')} last 5 matches 2026 {meta.get('competition_name')}"
-3. "{meta.get('away_team')} last 5 matches 2026 {meta.get('competition_name')}"
-4. "{meta.get('home_team')} {meta.get('away_team')} head to head H2H"
-5. "{meta.get('home_team')} {meta.get('away_team')} injuries suspensions 2026"
-6. "{meta.get('category')} {meta.get('competition_name')} standings 2025-26"
-7. "{meta.get('home_team')} {meta.get('away_team')} average goals per game stats"
-8. "{meta.get('home_team')} {meta.get('away_team')} betting tips prediction"
+A) STATISTICAL SOURCES (required):
+  1. "{meta.get('home_team')} vs {meta.get('away_team')} preview {datetime.now().year}"
+  2. "{meta.get('home_team')} last 5 matches {datetime.now().year} results"
+  3. "{meta.get('away_team')} last 5 matches {datetime.now().year} results"
+  4. "{meta.get('home_team')} {meta.get('away_team')} head to head H2H goals"
+  5. "{meta.get('home_team')} {meta.get('away_team')} injuries suspensions lineups {datetime.now().year}"
+  6. "{meta.get('category')} {meta.get('competition_name')} standings table {datetime.now().year}"
+  7. "{meta.get('home_team')} {meta.get('away_team')} average goals per game stats"
 
-Extract per team:
-- Last 5 results (W/D/L + goals each game)
-- Home/away record this season
-- Avg goals scored AND conceded per game
-- Key injuries / suspensions
-- League position and pressure (title/relegation)
-- H2H last 5: scorelines + avg total goals
+B) EXPERT & PUNDIT OPINION (required — these reduce noise significantly):
+  8. "{meta.get('home_team')} vs {meta.get('away_team')} prediction tips site:forebet.com OR site:windrawwin.com OR site:footystats.org"
+  9. "{meta.get('home_team')} {meta.get('away_team')} betting tips Twitter OR X prediction"
+ 10. "{meta.get('home_team')} vs {meta.get('away_team')} pundit prediction {meta.get('competition_name')}"
 
-DATA QUALITY RULE: If fewer than 3 of the searches return usable stats,
-set overall_prob ≤ 72 and only consider OVER 0.5 or OVER 1.5.
-Do NOT fabricate statistics.
+For each team extract:
+- Last 5 results (W/D/L + exact scorelines, goals for/against each game)
+- Home record / away record this season (wins, draws, losses, goals)
+- Avg goals SCORED per game (home only for home team; away only for away team)
+- Avg goals CONCEDED per game
+- Key injuries, suspensions, rotation risks
+- League position, points gap, relegation/title pressure
+- H2H last 5: exact scorelines + computed avg total goals
+
+PUNDIT CONSENSUS: Note the majority prediction direction (Over/Under/Home/Away)
+from sources B. If ≥ 3 out of 4 pundit sources disagree with your pick, downgrade
+overall_prob by 5 points and reconsider.
+
+DATA QUALITY GATE:
+- If fewer than 4 of searches A1–A7 return real, verifiable stats: set
+  overall_prob ≤ 70 and output NO_BET.
+- Never fabricate statistics. If a stat is unavailable, note it as "N/A".
 
 ═══════════════════════════════════════
 STEP 2 — ODDS & IMPLIED PROBABILITY
@@ -187,47 +201,68 @@ Formula: adjusted_prob = (1 / decimal_odd) × 100 × 0.92
 ═══════════════════════════════════════
 STEP 3 — ANALYSIS FRAMEWORK
 ═══════════════════════════════════════
-Score each factor 1–10:
+Score each factor 1–10 with a brief justification:
 
-1. Home advantage     – {meta.get('home_team')} home record this season
-2. Away form          – {meta.get('away_team')} away record this season
-3. H2H goal trend     – high- or low-scoring history?
-4. Motivation/stakes  – who needs points more?
-5. Squad availability – injury/suspension impact (0 = many absences, 10 = full squad)
-6. Combined avg goals – sum of both teams' avg goals/game (use 0 if unknown)
-7. Data confidence    – how many of the 8 searches returned real stats? (1=none, 10=all 8)
-8. Expert consensus   – majority tip direction from searches
+1. Home advantage     – {meta.get('home_team')} home record + crowd effect
+2. Away resilience    – {meta.get('away_team')} away record this season
+3. H2H goal trend     – avg total goals in last 5 meetings
+4. Motivation/stakes  – who needs points more? (title/relegation/mid-table)
+5. Squad availability – injury/suspension impact (0=many absences, 10=full squad)
+6. Attacking output   – sum of both teams' avg goals/game (use 0 if unknown)
+7. Data confidence    – how many of A1–A7 returned real stats? (1=none, 10=all 7)
+8. Pundit consensus   – majority tip from B sources (1=all disagree, 10=all agree)
 
-overall_prob CALIBRATION RULES (strictly enforced):
-• Must reflect your TRUE probability from evidence, not the implied prob.
-• NEVER set overall_prob > 90 — historical data shows picks above 90 win
-  only 76-82 % (the AI systematically over-estimates at the extremes).
-• If data confidence (factor 7) < 5: cap overall_prob at 72.
-• Over 2.5: only assign overall_prob ≥ 87 when BOTH avg goals/game > 1.6
-  AND H2H avg total goals > 2.8. Otherwise cap at 84.
-• Value gap = your prob − adjusted implied prob. Flag outcomes with gap ≥ +5 %.
+OVERALL_PROB CALIBRATION (STRICTLY ENFORCED):
+• Must reflect TRUE probability from evidence, NOT the implied probability.
+• Hard cap: NEVER set overall_prob > 90. Historical data shows AI over-estimates
+  above 90 — actual win rate at that level drops to 78 %.
+• If data confidence (factor 7) < 5: cap overall_prob at 70. Output NO_BET.
+• If pundit consensus (factor 8) ≤ 3 (sources mostly disagree): deduct 5 from
+  overall_prob before applying any other rule.
+• OVER 1.5: only assign overall_prob ≥ 87 when BOTH teams have avg ≥ 1.3 goals/game
+  AND H2H avg total goals > 2.0. Otherwise cap at 84.
+• OVER 2.5: only assign overall_prob ≥ 87 when BOTH teams avg ≥ 2.0 goals/game
+  AND H2H avg total goals > 2.8. Otherwise cap at 83 (effectively a NO_BET).
+• 1X2: only assign overall_prob ≥ 88 when the favoured team has won ≥ 4 of last 5
+  at home/away AND the opponent has lost ≥ 3 of last 5 in that context.
+• Value gap = your prob − adjusted implied prob. Only pick outcomes with gap ≥ +5 %.
 
 ═══════════════════════════════════════
-STEP 4 — SELECTION RULES (all must pass)
+STEP 4 — SELECTION RULES (ALL must pass — if any fails, output NO_BET)
 ═══════════════════════════════════════
-ALLOWED picks: OVER 0.5, OVER 1.5, OVER 2.5, OVER 3.5,
-               UNDER 2.5, UNDER 3.5, UNDER 5.5,
-               1 (home win), DRAW, X (home/away code from odds list)
+ALLOWED picks:
+  OVER 0.5, OVER 1.5, OVER 2.5, OVER 3.5,
+  UNDER 2.5, UNDER 3.5, UNDER 5.5,
+  home team name (1X2 home win)
 
-BLOCKED picks (never output): UNDER 4.5, YES, NO, GG, NG, BOTH TEAMS TO SCORE
+BLOCKED picks (never output under any circumstance):
+  UNDER 4.5, YES, NO, GG, NG, BOTH TEAMS TO SCORE, DRAW
 
 Tier thresholds for this match:
   - Min true probability : {tier_config['min_prob']} %
   - Odd range            : {tier_config['min_odd']} – {tier_config['max_odd']}
-  - Max overall_prob     : 90 (hard cap — see calibration rules)
+  - Max overall_prob     : 90 (hard cap)
 
-Additional pick-specific guards:
-  • Over 1.5: prefer odd range 1.15–1.30. If odd is 1.20–1.28, require prob ≥ 89.
-  • Over 2.5: require odd ≥ 1.25. If odd is 1.35–1.40, require prob ≥ 90.
-  • Under 2.5: require odd ≥ 1.25.
-  • 1X2: min prob 78 %, max odd 1.55.
+Pick-specific guards (in addition to tier thresholds):
+  OVER 0.5  : odd 1.03–1.15 | prob ≥ 89
+  OVER 1.5  : odd 1.15–1.32 | prob ≥ 86
+              If odd 1.20–1.28 → require prob ≥ 89
+              If odd 1.28–1.32 → require prob ≥ 90
+  OVER 2.5  : odd 1.28–1.42 | prob ≥ 88
+              If odd 1.30–1.40 → require prob ≥ 91
+              If odd 1.35–1.42 → require prob ≥ 92
+  UNDER 2.5 : odd ≥ 1.28 | prob ≥ 87
+  UNDER 3.5 : odd 1.15–1.40 | prob ≥ 87
+  1X2       : odd 1.20–1.45 | prob ≥ 88
 
-If no outcome passes all rules, return overall_prob = 0 and bet_pick = "NO_BET".
+NO_BET TRIGGERS (output NO_BET immediately if any applies):
+  • overall_prob < {tier_config['min_prob']}
+  • Odds outside the allowed range for the chosen pick
+  • Fewer than 4 statistical searches returned real data
+  • Pundit consensus is split or leans the opposite direction with no strong
+    statistical reason to disagree
+  • Match is a cup game with squad rotation risk (factor 5 < 6)
+  • League tier is "unknown" AND you have fewer than 5 real data points
 
 ═══════════════════════════════════════
 STEP 5 — OUTPUT
@@ -251,23 +286,30 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
         sub_type_id = int(match.get("sub_type_id", 0))
         bet_pick    = match.get("bet_pick", "").upper().strip()
         start_time  = match.get("start_time", "")
+        model       = match.get("model", "")
 
-        # ── 0. Scope check ────────────────────────────────────────────
+        # ── 1. Scope check ────────────────────────────────────────────
         if sub_type_id not in [1, 18]:
             logger.info("Rejected — sub_type_id %d out of scope", sub_type_id)
             return None
 
-        # ── 1. Explicitly excluded picks ─────────────────────────────
+        # ── 2. Explicitly excluded picks ─────────────────────────────
         if bet_pick in EXCLUDED_PICKS:
             logger.info("Rejected — excluded pick: %s", bet_pick)
             return None
 
-        # ── 2. NO_BET signal from AI ─────────────────────────────────
+        # ── 3. NO_BET signal from AI ─────────────────────────────────
         if bet_pick == "NO_BET" or prob == 0:
             logger.info("AI signalled NO_BET for this match")
             return None
 
-        # ── 3. Learned auto-blacklist ─────────────────────────────────
+        # ── 4. Hard minimum probability gate ─────────────────────────
+        # Refuse any pick below absolute floor regardless of other config
+        if prob < MIN_PROB:
+            logger.info("Rejected — prob %d below hard floor %d", prob, MIN_PROB)
+            return None
+
+        # ── 5. Learned auto-blacklist ─────────────────────────────────
         for pattern in self.dynamic_cfg["auto_blacklisted"]:
             if pattern.lower() in league.lower():
                 logger.info(
@@ -276,7 +318,7 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
                 )
                 return None
 
-        # ── 4. Learned min_prob boost ─────────────────────────────────
+        # ── 6. Learned min_prob boost ─────────────────────────────────
         boost_key = f"{league}|{bet_pick}"
         boosted   = self.dynamic_cfg["boosted_min_prob"].get(boost_key)
         if boosted and prob < boosted:
@@ -286,7 +328,7 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
             )
             return None
 
-        # ── 5. Learned + static bad-hour filter ──────────────────────
+        # ── 7. Learned + static bad-hour filter ──────────────────────
         if start_time:
             try:
                 dt = (
@@ -306,9 +348,8 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
             except Exception:
                 pass
 
-        # ── 6. Over 2.5 country guard ─────────────────────────────────
+        # ── 8. Over 2.5 country guard ─────────────────────────────────
         if "OVER 2.5" in bet_pick:
-            # Merge static + dynamic weak country sets
             all_weak = OVER25_WEAK_COUNTRIES | self.dynamic_cfg.get(
                 "weak_over25_countries", set()
             )
@@ -320,21 +361,18 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
                 )
                 return None
 
-        # ── 7. Prob ceiling check ─────────────────────────────────────
-        # Static ceiling from BET_TYPE_CONFIG
+        # ── 9. Prob ceiling check ─────────────────────────────────────
         type_cfg    = BET_TYPE_CONFIG.get(sub_type_id, {})
         pick_lower  = bet_pick.lower().replace(" ", "_")
         if sub_type_id == 18:
-            line_key    = next(
+            line_key = next(
                 (k for k in type_cfg if k in pick_lower), None
             )
-            pick_cfg    = type_cfg.get(line_key, {}) if line_key else {}
+            pick_cfg = type_cfg.get(line_key, {}) if line_key else {}
         else:
-            pick_cfg    = type_cfg
+            pick_cfg = type_cfg
 
-        static_max_prob = pick_cfg.get("max_prob", 98)
-
-        # Dynamic ceiling from DB calibration
+        static_max_prob  = pick_cfg.get("max_prob", 98)
         dynamic_max_prob = self.dynamic_cfg.get("prob_ceilings", {}).get(bet_pick, 98)
         effective_max_prob = min(static_max_prob, dynamic_max_prob, 90)  # hard cap 90
 
@@ -345,12 +383,13 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
             )
             return None
 
-        # ── 8. Standard tier + bet-type thresholds ────────────────────
+        # ── 10. Standard tier + bet-type thresholds ────────────────────
         tier = get_league_tier(league, competition)
 
         min_prob = max(
             tier.get("min_prob", MIN_PROB),
             pick_cfg.get("min_prob", MIN_PROB),
+            MIN_PROB,  # hard floor
         )
         min_odd = max(
             tier.get("min_odd", MIN_ODD),
@@ -361,7 +400,7 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
             pick_cfg.get("max_odd", MAX_ODD),
         )
 
-        # ── 9. Odd-conditional prob overrides ─────────────────────────
+        # ── 11. Odd-conditional prob overrides ─────────────────────────
         for override in pick_cfg.get("odd_prob_overrides", []):
             if override["odd_min"] <= odd < override["odd_max"]:
                 min_prob = max(min_prob, override["min_prob"])
@@ -387,7 +426,6 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
     def extract_json_from_response(self, response: str) -> dict | None:
         logger.info("Raw AI response:\n%s", response)
 
-        # Try fenced JSON first
         fence_match = re.search(r'```json\s*(.*?)\s*```', response, re.DOTALL)
         if fence_match:
             try:
@@ -395,7 +433,6 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
             except json.JSONDecodeError as e:
                 logger.error("Fenced JSON parse error: %s", e)
 
-        # Fallback: try to find a bare JSON object in the response
         bare_match = re.search(r'\{[\s\S]*\}', response)
         if bare_match:
             try:
@@ -408,17 +445,15 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
 
     def normalize_match(self, match: dict, meta: dict) -> tuple[dict | None, str | None]:
         try:
-            sub_type_id = int(match.get("sub_type_id", 0))
-            prediction  = str(match.get("prediction", "")).strip()
+            sub_type_id  = int(match.get("sub_type_id", 0))
+            prediction   = str(match.get("prediction", "")).strip()
             bet_pick_raw = match.get("bet_pick", prediction)
 
-            # Strip anything after '[' (e.g. "OVER 1.5 [total=1.5]" → "OVER 1.5")
             if '[' in str(bet_pick_raw):
                 bet_pick_raw = bet_pick_raw[:bet_pick_raw.index('[')].strip()
 
             bet_pick = bet_pick_raw.upper().strip()
 
-            # Common AI mis-outputs
             PICK_ALIASES = {
                 "OVER":   "OVER 1.5",
                 "UNDER":  "UNDER 3.5",
@@ -439,19 +474,14 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
                 "TOTAL_1_5": "OVER 1.5",
                 "TOTAL_2_5": "OVER 2.5",
                 "OVER_1_5": "OVER 1.5",
-                "OVER_2_5": "OVER 2.5"
+                "OVER_2_5": "OVER 2.5",
             }
             bet_pick = PICK_ALIASES.get(bet_pick, bet_pick)
 
-            # Fix special_bet_value for totals
             if sub_type_id == 18:
                 def extract_float(text):
-                    # Search for a pattern of digits + optional decimal + more digits
-                    match = re.search(r"(\d+\.\d+|\d+)", text)
-                    if match:
-                        return float(match.group(1))
-                    return 1.5  # default if no number found
-                
+                    m = re.search(r"(\d+\.\d+|\d+)", text)
+                    return float(m.group(1)) if m else 1.5
                 special_bet_value = f"total={extract_float(bet_pick)}"
             else:
                 special_bet_value = ""
@@ -505,6 +535,7 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
             if response:
                 match = self.extract_json_from_response(response)
                 if match:
+                    match["model"] = model  # store model for downstream logging
                     match, league = self.normalize_match(match, meta)
                     if match and league:
                         competition = meta.get("competition_name", "")
@@ -515,11 +546,13 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
 
                 if predicted_match:
                     self.db.insert_matches([predicted_match])
-                    logger.info("Accepted: %s | %s | odd=%.2f prob=%d",
-                                predicted_match.get("bet_pick"),
-                                predicted_match.get("category"),
-                                float(predicted_match.get("odd", 0)),
-                                int(predicted_match.get("overall_prob", 0)))
+                    logger.info(
+                        "Accepted: %s | %s | odd=%.2f prob=%d",
+                        predicted_match.get("bet_pick"),
+                        predicted_match.get("category"),
+                        float(predicted_match.get("odd", 0)),
+                        int(predicted_match.get("overall_prob", 0)),
+                    )
                 else:
                     logger.info("Match %s did not pass validation", parent_match_id)
 
