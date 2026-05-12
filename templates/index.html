@@ -156,17 +156,15 @@
         return `
     <div class="upcoming-item">
         <div class="upcoming-header">
-            <span class="${badgeClass}">${match.status ?? ''}</span>
-            <span class="${scoreClass}">
-                ${match.home_results ?? ''}:${match.away_results ?? ''}
-            </span>
+            <div class="upcoming-league">${match.league ?? ''}</div>
+            
             <span class="upcoming-kickoff">
                 ${dayLabel} <br /> ${timeLabel}
             </span>
         </div>
         <div class="upcoming-teams">
             <span class="upcoming-team">${match.home_team ?? ''}</span>
-            <span class="vs-badge">VS</span>
+            <span class="${badgeClass}">${match.home_results ?? ''}:${match.away_results ?? ''}</span>
             <span class="upcoming-team right">${match.away_team ?? ''}</span>
         </div>
         <div class="upcoming-odds">
