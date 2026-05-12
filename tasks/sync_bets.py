@@ -36,7 +36,7 @@ class SyncBets:
         try:
             profiles = self.db.get_active_profiles()
             if not profiles:
-                logger.warning("No active profiles found for sync")
+                logger.warning("No active accounts found for sync")
                 return
 
             logger.info("Running sync for %d profiles", len(profiles))
