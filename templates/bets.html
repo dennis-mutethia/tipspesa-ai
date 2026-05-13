@@ -77,10 +77,10 @@
 
         document.getElementById('summary').innerHTML = `
       <div class="metric"><div class="metric-label">Total Stake</div><div class="metric-value">${fmt(stake)}</div></div>
+      <div class="metric"><div class="metric-label">Investments</div><div class="metric-value">${totalCount}</div></div>
       <div class="metric"><div class="metric-label">Total Won</div><div class="metric-value green">${fmt(won)} (${wonCount})</div></div>
       <div class="metric"><div class="metric-label">Total Lost</div><div class="metric-value red">${fmt(lost)} (${lostCount})</div></div>
       <div class="metric"><div class="metric-label">Net Profit/Loss</div><div class="metric-value ${profit < 0 ? 'red' : 'green'}">${profit >= 0 ? '+' : ''}${fmt(profit)}</div></div>
-      <div class="metric"><div class="metric-label">Investments</div><div class="metric-value">${totalCount}</div></div>
       <div class="metric"><div class="metric-label">Pending</div><div class="metric-value yellow">${fmt(pending)} (${pendingCount})</div></div>
     `;
     }
