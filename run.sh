@@ -1,0 +1,13 @@
+#!/bin/bash
+
+#stop container
+docker stop tipspesa-ai  
+
+#remove container
+docker rm tipspesa-ai  
+
+#remove eks image if exists
+docker rmi -f dennismuga/tipspesa-ai
+
+#run container
+docker run -d --env-file .env --name tipspesa-ai dennismuga/tipspesa-ai 

@@ -169,7 +169,7 @@
                 <div class="bet-odds-row">
                     <div class="odd-btn"><span class="odd-label">Stake</span><span class="odd-value white">${fmt(b.stake)}</span></div>
                     <div class="odd-btn"><span class="odd-label">Odds</span><span class="odd-value">${Number(b.odds).toFixed(2)}</span></div>
-                    <div class="odd-btn"><span class="odd-label">Possible Win</span><span class="odd-value">${fmt(b.possible_win)}</span></div>
+                    <div class="odd-btn"><span class="odd-label">Possible Win</span><span class="odd-value">${Number(b.possible_win).toFixed(2)}</span></div>
                 </div>
             </div>
             <div class="bet-expand-toggle" onclick="toggleSlip('${b.code}')" id="toggle-${b.code}">
