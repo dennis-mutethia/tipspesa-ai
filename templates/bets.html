@@ -51,7 +51,7 @@
     }
 
     function fmt(n) {
-        return 'KSh ' + Number(n).toLocaleString('en-KE', { maximumFractionDigits: 0 });
+        return 'KSh ' + Number(n).toLocaleString('en-KE', { maximumFractionDigits: 2 });
     }
 
     function fmtDate(dateStr) {
@@ -81,7 +81,7 @@
       <div class="metric"><div class="metric-label">Total Lost</div><div class="metric-value red">${fmt(lost)} (${lostCount})</div></div>
       <div class="metric"><div class="metric-label">Net Profit/Loss</div><div class="metric-value ${profit <= -1 ? 'red' : 'green'}">${profit >= 0 ? '+' : ''}${fmt(profit)}</div></div>
       <div class="metric"><div class="metric-label">Investments</div><div class="metric-value">${totalCount}</div></div>
-      <div class="metric"><div class="metric-label">Pending</div><div class="metric-value yellow">${Number(pending).toFixed(2)} (${pendingCount})</div></div>
+      <div class="metric"><div class="metric-label">Pending</div><div class="metric-value yellow">${fmt(pending)} (${pendingCount})</div></div>
     `;
     }
 
@@ -169,7 +169,7 @@
                 <div class="bet-odds-row">
                     <div class="odd-btn"><span class="odd-label">Stake</span><span class="odd-value white">${fmt(b.stake)}</span></div>
                     <div class="odd-btn"><span class="odd-label">Odds</span><span class="odd-value">${Number(b.odds).toFixed(2)}</span></div>
-                    <div class="odd-btn"><span class="odd-label">Possible Win</span><span class="odd-value">${Number(b.possible_win).toFixed(2)}</span></div>
+                    <div class="odd-btn"><span class="odd-label">Possible Win</span><span class="odd-value">${fmt(b.possible_win)}</span></div>
                 </div>
             </div>
             <div class="bet-expand-toggle" onclick="toggleSlip('${b.code}')" id="toggle-${b.code}">
