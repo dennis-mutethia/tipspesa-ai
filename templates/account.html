@@ -262,17 +262,20 @@
                 })
             });
             const data = await res.json();
-            closeModal('deposit');
 
             if(data.status=='completed'){
+                closeModal('deposit');
                 loadSummary();
             }
             else{ alert(data.failure_reason) }
 
+        } catch { 
+            alert('Request failed. Please try again.'); 
+        } finally{
             btn.disabled = false;
             btn.textContent = 'Request STK Push';
+        }
 
-        } catch { alert('Request failed. Please try again.'); }
     }
 
     // ── Submit withdraw ──
