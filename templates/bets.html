@@ -81,7 +81,7 @@
       <div class="metric"><div class="metric-label">Total Lost</div><div class="metric-value red">${fmt(lost)} (${lostCount})</div></div>
       <div class="metric"><div class="metric-label">Net Profit/Loss</div><div class="metric-value ${profit <= -1 ? 'red' : 'green'}">${profit >= 0 ? '+' : ''}${fmt(profit)}</div></div>
       <div class="metric"><div class="metric-label">Investments</div><div class="metric-value">${totalCount}</div></div>
-      <div class="metric"><div class="metric-label">Pending</div><div class="metric-value yellow">${fmt(pending)} (${pendingCount})</div></div>
+      <div class="metric"><div class="metric-label">Pending</div><div class="metric-value yellow">$${Number(pending).toFixed(2)} (${pendingCount})</div></div>
     `;
     }
 
