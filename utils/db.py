@@ -355,11 +355,12 @@ class Db:
             return None
        
        
-    def fetch_bets(self, user_id, day: int, status: str) -> None:            
-        query = text("""
+    def fetch_bets(self, user_id, day: int, status: str) -> None:    
+        comparator = ">=" if day > 1 else "="        
+        query = text(f"""
             SELECT * FROM bets 
             WHERE user_id = :user_id 
-            AND created_at::date >= CURRENT_DATE - INTERVAL ':day day'
+            AND created_at::date {comparator} CURRENT_DATE - INTERVAL ':day day'
             AND status LIKE (:status)
             ORDER BY created_at DESC
         """)        

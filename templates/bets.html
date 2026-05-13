@@ -7,6 +7,7 @@
     <div class="filters-row">
         <select id="filter-day" onchange="loadBets()">
             <option value="0">Today</option>
+            <option value="1">Yesterday</option>
             <option value="7">This Week</option>
             <option value="30">This Month</option>
         </select>
@@ -57,7 +58,8 @@
     function fmtDate(dateStr) {
         const dt = new Date(dateStr);
         const tod = new Date(now); tod.setHours(0, 0, 0, 0);
-        const day = dt >= tod ? 'Today' : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+        const yest = new Date(tod); yest.setDate(tod.getDate() - 1);
+        const day = dt >= tod ? 'Today' : dt >= yest ? 'Yesterday' : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
         return day + ' · ' + dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     }
 

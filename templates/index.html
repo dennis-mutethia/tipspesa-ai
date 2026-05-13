@@ -206,7 +206,7 @@
             liveMore.innerHTML = '';
         }
     }
-    
+
     function renderUpcoming() {
         const upcomingSection = document.getElementById('upcoming_section');
         const upcomingDiv = document.getElementById('upcoming_matches_div');
@@ -292,7 +292,11 @@
         fetchAndUpdate();
     });
 
-    setInterval(fetchAndUpdate, 60000);
+    async function scheduleUpdate() {
+        await fetchAndUpdate();
+        setTimeout(scheduleUpdate, 60000); // wait 60s *after* it finishes
+    }
+    scheduleUpdate();
 </script>
 
 {% endblock %}
