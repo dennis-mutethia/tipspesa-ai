@@ -4,7 +4,7 @@
 <!-- BALANCE HERO -->
 <div class="balance-hero">
     <div class="balance-label">Available Balance</div>
-    <div class="balance-amount"><span>KSh.</span> <span id="balance-val">Fetching balance...</span></div>
+    <div class="balance-amount"><span id="balance-val">Fetching balance...</span></div>
     <div class="balance-actions">
         <button class="btn-deposit" onclick="openModal('deposit')">⬇ Deposit</button>
         <button class="btn-withdraw" onclick="openModal('withdraw')">⬆ Withdraw</button>
@@ -173,7 +173,7 @@
 
             BALANCE = data.balance ?? 0;
 
-            document.getElementById('balance-val').textContent = Number(BALANCE).toLocaleString('en-KE', { maximumFractionDigits: 0 });
+            document.getElementById('balance-val').textContent = fmt(BALANCE);
             document.getElementById('dep-total').textContent = fmt(data.total_deposits ?? 0);
             document.getElementById('dep-count').textContent = `${data.deposits_count ?? 0} transaction${data.deposits_count !== 1 ? 's' : ''}`;
             document.getElementById('wit-total').textContent = fmt(data.total_withdrawals ?? 0);
