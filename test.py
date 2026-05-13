@@ -15,15 +15,16 @@ logging.basicConfig(
 )
 
 if __name__ == "__main__":
-    # SyncBets()()
-    # Withdraw()()
-    #Predict()()
-    #Autobet()()        
+    #SyncBets()()
+    # # Withdraw()()
+    Predict()()
+    Autobet()()        
     # Results()()
        
     
-    pesapal = Pesapal()
-    # response = pesapal.submit_order_request(phone="105565532", amount=1)
-    tx = pesapal.get_transaction_status(order_tracking_id="f1c4725b-1a44-4a23-ac5a-da658121e88a")
-    print(tx)
-    #tx.payment_status_description
+    # pesapal = Pesapal()
+    #response = pesapal.submit_order_request(phone="105565532", amount=10)
+    #print(response)
+    # tx = pesapal.get_transaction_status(order_tracking_id="171a1701-fa7d-4109-ac09-da643f46f79f")
+    # print(tx)
+    # #tx.payment_status_description

@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 import logging
 import os
+import time
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
@@ -15,6 +16,7 @@ from utils.auth_helper import AuthHelper
 from utils.db import Db
 from utils.helper import Helper
 from utils.pesapal import Pesapal
+from utils.paynecta import initialize_payment, query_payment_status
 
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000
@@ -371,6 +373,35 @@ def account():
     return render_template('account.html')
 
 
+# @app.route("/api/deposit", methods=['POST'])
+# @login_required
+# def deposit():
+#     data = request.get_json()
+
+#     if not data:
+#         return jsonify({"error": "No JSON body provided"}), 400
+    
+#     amount = int(data.get('amount'))
+
+#     if amount is None:
+#         return jsonify({"error": "Missing 'amount' or 'phone'"}), 422
+    
+#     response = Pesapal().submit_order_request(phone='254', amount=amount)
+#     order_tracking_id = response.get('order_tracking_id')
+    
+#     db.add_transaction(
+#         ref_id=order_tracking_id,
+#         user_id=current_user.id, 
+#         amount=amount, 
+#         type='deposit'
+#     )    
+
+#     return jsonify({
+#         "status": "success",
+#         "order_tracking_id": order_tracking_id
+#     }), 422
+
+
 @app.route("/api/deposit", methods=['POST'])
 @login_required
 def deposit():
@@ -379,25 +410,52 @@ def deposit():
     if not data:
         return jsonify({"error": "No JSON body provided"}), 400
     
+    phone = int(data.get('phone'))
     amount = int(data.get('amount'))
 
-    if amount is None:
+    if phone is None or amount is None:
         return jsonify({"error": "Missing 'amount' or 'phone'"}), 422
     
-    response = Pesapal().submit_order_request(phone='254', amount=amount)
-    order_tracking_id = response.get('order_tracking_id')
+    response = initialize_payment(phone=phone, amount=amount)   
+    
+    if not response.get("success"):
+        return jsonify({
+            "status": "failed",
+            "failure_reason": response.get("errors").get("mobile_number")
+        }), 201
+     
+    transaction_reference = response.get("data").get("transaction_reference")
     
     db.add_transaction(
-        ref_id=order_tracking_id,
+        ref_id=transaction_reference,
         user_id=current_user.id, 
         amount=amount, 
         type='deposit'
-    )    
+    )   
+    
+    while True:
+        time.sleep(5)    
+        response = query_payment_status(transaction_reference)
+        status = response.get("status")
+        if status in ["pending", "processing"]:
+            continue
+        else:        
+            mpesa_transaction_id = response.get("data").get("mpesa_transaction_id")
+            
+            db.update_transaction(
+                ref_id=transaction_reference,
+                status=status, 
+                phone=phone,
+                confirmation_code=mpesa_transaction_id
+            )    
+            
+            break
 
     return jsonify({
-        "status": "success",
-        "order_tracking_id": order_tracking_id
-    }), 422
+        "status": status,
+        "transaction_reference": transaction_reference,
+        "failure_reason": response.get("data").get("failure_reason") if status != "completed" else None 
+    }), 201
         
     
 @app.route("/payment/<order_tracking_id>", methods=['GET'])
