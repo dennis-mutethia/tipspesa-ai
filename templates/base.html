@@ -12,6 +12,17 @@
     <title>TP-Investor | Betting Predictions | Betting Investments</title>
     <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+
+    <style>
+        /* ── Get App nav item: hidden by default, shown only in web browser ── */
+        #nav-get-app {
+            display: none;
+        }
+
+        #nav-get-app.visible {
+            display: flex;
+        }
+    </style>
 </head>
 
 <body>
@@ -32,8 +43,6 @@
             <div class="header-actions">
                 <a class="btn-register" href="{{ url_for('logout') }}">Log Out</a>
             </div>
-
-
             {% endif %}
         </div>
     </header>
@@ -41,7 +50,6 @@
     <!-- MAIN CONTENT -->
     <main class="main-content">
         {% block content %}
-
         {% endblock %}
     </main>
 
@@ -87,10 +95,64 @@
             Account
         </a>
         {% endif %}
+
+        <a id="nav-get-app" class="nav-item" href="{{ url_for('static', filename='TP-Investor.apk')}}" download="TP-Investor.apk"
+            aria-label="Download TP-Investor App">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zm-2.5-1C2.67 17 2 17.67 2 18.5v-9C2 8.67 2.67 8 3.5 8S5 8.67 5 9.5v9c0 .83-.67 1.5-1.5 1.5zm17 0c-.83 0-1.5-.67-1.5-1.5v-9c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v9c0 .83-.67 1.5-1.5 1.5zM15.53 2.16l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48A5.96 5.96 0 0 0 12 1c-.99 0-1.93.26-2.74.63L7.88.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.3 1.3C7.01 3.07 6 4.61 6 6.39V7h12v-.61c0-1.78-1.01-3.32-2.47-4.23zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/>
+            </svg>
+            Download App
+        </a>
     </nav>
 
-
     <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /**
+             * Returns true when running INSIDE the median.co APK.
+             * median.co injects window.median (or window.gonative) as its JS bridge.
+             */
+            function isRunningInApp() {
+                if (window.median || window.gonative) return true;
+
+                // PWA standalone / fullscreen / minimal-ui
+                if (window.matchMedia && (
+                    window.matchMedia('(display-mode: standalone)').matches ||
+                    window.matchMedia('(display-mode: fullscreen)').matches ||
+                    window.matchMedia('(display-mode: minimal-ui)').matches
+                )) return true;
+
+                // iOS Add-to-Home-Screen
+                if (window.navigator && window.navigator.standalone === true) return true;
+
+                // Optional: if you set a custom UA string in the median.co dashboard,
+                // uncomment and fill in your identifier:
+                // if ((navigator.userAgent || '').indexOf('TPInvestorApp') !== -1) return true;
+
+                return false;
+            }
+
+            function init() {
+                if (isRunningInApp()) return; // already in app — keep nav item hidden
+
+                // Show only on Android browsers; remove this check to also show on iOS/desktop
+                if (!/android/i.test(navigator.userAgent || '')) return;
+
+                var navItem = document.getElementById('nav-get-app');
+                if (navItem) navItem.classList.add('visible');
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+
 </body>
 
 </html>
