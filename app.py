@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import logging
 import os
 import time
+import uuid
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
@@ -475,7 +476,59 @@ def deposit():
         "failure_reason": response.get("data").get("failure_reason") if status != "completed" else None 
     }), 201
         
+
+@app.route("/api/withdraw", methods=['POST'])
+@login_required
+def withdraw():
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "No JSON body provided"}), 400
     
+    amount = int(data.get('amount'))
+
+    if amount is None:
+        return jsonify({"error": "Missing 'amount'"}), 422
+    
+    if amount < 50:
+        return jsonify({"error": "Withdraw Amount should be more than Ksh. 50"}), 422
+    
+    summary = db.fetch_user_summary(current_user.id)
+    balance = summary[4]
+    if balance < amount:
+        return jsonify({"error": "Balance too Low"}), 422
+    
+    profile = db.get_profile_by_user_id(current_user.id)
+    transaction_reference = str(uuid.uuid4())
+          
+    db.add_transaction(
+        ref_id=transaction_reference,
+        user_id=current_user.id, 
+        amount=amount, 
+        type='withdrawal'
+    )   
+        
+    helper   = Helper(phone=profile[0], password=profile[1], profile_id=profile[2], token=profile[3], user_id=current_user.id)
+    response = helper.betika.withdraw(amount)
+    confirmation_code = str(uuid.uuid4())
+    
+    if response.get('success'):
+        message = response.get('success').get('message')  
+        db.update_transaction(
+            ref_id=transaction_reference,
+            status='completed', 
+            phone=current_user.phone,
+            confirmation_code=confirmation_code
+        )    
+    else:
+        message = 'Request could not be processed. Try again later'
+    
+    return jsonify({
+        "success": True,
+        "message": message
+    }), 201
+    
+        
 @app.route("/payment/<order_tracking_id>", methods=['GET'])
 @login_required
 def payment(order_tracking_id):

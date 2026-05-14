@@ -245,6 +245,8 @@ class Betika():
 
         response = self.post_data(url, payload)
         logger.info(response)
+        
+        return response
 
     def get_jackpot_ids(self):
         url = f'{self.base_url}/v1/jackpot/events'

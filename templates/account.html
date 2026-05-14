@@ -130,7 +130,7 @@
             <div class="charge-row total"><span class="lbl">You Receive</span><span class="val green"
                     id="wi-receive">—</span></div>
         </div>
-        <button class="btn-submit" onclick="submitWithdraw()">Withdraw Now</button>
+        <button id="withdrawBtn" class="btn-submit" onclick="submitWithdraw()">Withdraw Now</button>
         <button class="btn-cancel" onclick="closeModal('withdraw')">Cancel</button>
     </div>
 </div>
@@ -256,22 +256,22 @@
             const res = await fetch('/api/deposit', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
+                body: JSON.stringify({
                     phone: phone,
-                    amount: amt 
+                    amount: amt
                 })
             });
             const data = await res.json();
 
-            if(data.status=='completed'){
+            if (data.status == 'completed') {
                 closeModal('deposit');
                 loadSummary();
             }
-            else{ alert(data.failure_reason) }
+            else { alert(data.failure_reason) }
 
-        } catch { 
-            alert('Request failed. Please try again.'); 
-        } finally{
+        } catch {
+            alert('Request failed. Please try again.');
+        } finally {
             btn.disabled = false;
             btn.textContent = 'Request STK Push';
         }
@@ -280,20 +280,34 @@
 
     // ── Submit withdraw ──
     async function submitWithdraw() {
+        const btn = document.getElementById('withdrawBtn');
         const amt = parseFloat(document.getElementById('wit-amount').value);
         if (!amt || amt < 10) { alert('Enter a valid amount (min KSh 10)'); return; }
         if (amt > BALANCE) { alert(`Amount exceeds your balance of ${fmt(BALANCE)}`); return; }
         try {
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
             const res = await fetch('/api/withdraw', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ amount: amt })
             });
             const data = await res.json();
-            closeModal('withdraw');
-            alert(data.message || 'Withdrawal submitted. Funds will arrive shortly.');
+            if (data.error) {
+                alert(data.error);
+            } else {
+                closeModal('withdraw');
+                alert(data.message || 'Withdrawal submitted. Funds will arrive shortly.');
+                loadSummary();
+            }
+
             loadSummary(); // refresh balance
-        } catch { alert('Request failed. Please try again.'); }
+        } catch { 
+            alert('Request failed. Please try again.'); 
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Request STK Push';
+        }
     }
 
     // ── Expandable transactions ──

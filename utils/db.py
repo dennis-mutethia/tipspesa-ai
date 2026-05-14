@@ -531,6 +531,21 @@ class Db:
             logger.error("Error fetching active profiles: %s", e)
             return []
 
+    def get_profile_by_user_id(self, user_id) -> None:
+        query = text("""
+            SELECT p.phone, p.password, p.profile_id, token
+            FROM profiles p
+            JOIN users u ON u.id=:user_id
+        """)
+
+        try:
+            with self.engine.connect() as conn:
+                result = conn.execute(query, {'user_id': user_id })
+                return result.fetchone()
+        except SQLAlchemyError as e:
+            logger.error("Error fetching profile: %s", e)
+            return []
+
     def update_token(self, phone: str, profile_id: str, token: str) -> None:
         query = text("""
             UPDATE profiles
