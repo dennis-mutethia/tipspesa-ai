@@ -79,7 +79,7 @@ if __name__ == "__main__":
         func=autobet_task,
         trigger=CronTrigger(
             hour="*",         # Every hour
-            minute="15-59/10",    
+            minute="*/5",    
             second="0"
         ),
         id="autobet_task",
