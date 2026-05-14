@@ -39,14 +39,27 @@ class SyncBets:
                 logger.warning("No active accounts found for sync")
                 return
 
-            logger.info("Running sync for %d profiles", len(profiles))
+            # Deduplicate by profile[1] — O(n), preserves order
+            seen = {}
+            for profile in profiles:
+                if profile[1] not in seen:
+                    seen[profile[1]] = profile
+            unique_profiles = list(seen.values())
 
-            with concurrent.futures.ThreadPoolExecutor() as executor:
-                threads = [
-                    executor.submit(self.sync_bets, profile)
-                    for profile in profiles
-                ]
-                concurrent.futures.wait(threads)
+            logger.info("Running sync for %d profiles", len(unique_profiles))
+            
+            max_workers = min(10, len(unique_profiles))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+                futures = {
+                    executor.submit(self.sync_bets, profile): profile
+                    for profile in unique_profiles
+                }
+                for future in concurrent.futures.as_completed(futures):
+                    profile = futures[future]
+                    try:
+                        future.result()
+                    except Exception as e:
+                        logger.error("sync_bets failed for profile %s: %s", profile[1], e)
 
         except Exception as e:
             logger.error("Sync bets __call__ error: %s", e)
