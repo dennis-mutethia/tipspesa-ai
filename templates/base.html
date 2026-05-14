@@ -155,7 +155,7 @@
              * median.co injects window.median (or window.gonative) as its JS bridge.
              */
             function isRunningInApp() {
-                alert(navigator.userAgent);
+                alert(window.navigator.userAgent);
 
                 if (window.median || window.gonative) return true;
 
