@@ -69,7 +69,7 @@ if __name__ == "__main__":
         func=predict_task,
         trigger=CronTrigger(
             hour="*",   # Every hour
-            minute="0/30", # Every 30mins
+            minute="0",
             second="0"
         ),
         id="predict_task",
@@ -82,7 +82,7 @@ if __name__ == "__main__":
         func=autobet_task,
         trigger=CronTrigger(
             hour="*",         # Every hour
-            minute="20,50",    # Every 20th & 50th min
+            minute="20",    
             second="0"
         ),
         id="autobet_task",

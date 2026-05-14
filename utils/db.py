@@ -823,9 +823,10 @@ class Db:
     # ============= USER REGISTRATION =============
     def get_referrer_id(self, referral_code: str) -> Optional[int]:
         """Get referrer ID by referral_code"""
+        referral_code = self.format_phone_number(referral_code) if len(referral_code) >= 8 else referral_code
         query = text("""
             SELECT id FROM users
-            WHERE referral_code = :referral_code
+            WHERE referral_code = :referral_code OR phone=:referral_code
         """)
         
         try:
