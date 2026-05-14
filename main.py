@@ -30,10 +30,7 @@ def results_task():
 def predict_task():
     predict_instance = Predict()
     predict_instance()   
-    
-    autobet_task()  # Trigger autobet immediately after predictions are made    
-    sync_bets_task()  # Trigger sync bets immediately after predictions are made
-    
+        
 def autobet_task():
     sync_bets_task()   
     autobet_instance = Autobet() 
