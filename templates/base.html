@@ -151,12 +151,17 @@
             'use strict';
 
             /**
-             * Returns true when running INSIDE the median.co APK.
-             * median.co injects window.median (or window.gonative) as its JS bridge.
+             * Detect median.co APK via User-Agent (synchronous, always available).
+             * median.co appends "gonative" to the UA string on every request.
+             * This is the most reliable check — no timing issues.
              */
             function isRunningInApp() {
-                alert(window.navigator.userAgent);
+                var ua = navigator.userAgent || '';
 
+                // median.co appends "median" at the end of the UA string
+                if (/\bmedian\b/i.test(ua)) return true;
+
+                // Fallback: check the JS bridge objects (may be async but worth checking)
                 if (window.median || window.gonative) return true;
 
                 // PWA standalone / fullscreen / minimal-ui
@@ -167,23 +172,19 @@
                 )) return true;
 
                 // iOS Add-to-Home-Screen
-                if (window.navigator && window.navigator.standalone === true) return true;
-
-                // Optional: if you set a custom UA string in the median.co dashboard,
-                // uncomment and fill in your identifier:
-                // if ((navigator.userAgent || '').indexOf('TPInvestorApp') !== -1) return true;
+                if (window.navigator.standalone === true) return true;
 
                 return false;
             }
 
             function init() {
-                if (isRunningInApp()) return; // already in app — keep nav item hidden
+                if (isRunningInApp()) return; // inside APK — keep button hidden
 
-                // Show only on Android browsers; remove this check to also show on iOS/desktop
+                // Only show to Android browser visitors
                 if (!/android/i.test(navigator.userAgent || '')) return;
 
-                var navItem = document.getElementById('fab-get-app');
-                if (navItem) navItem.classList.add('visible');
+                var fab = document.getElementById('fab-get-app');
+                if (fab) fab.classList.add('visible');
             }
 
             if (document.readyState === 'loading') {
