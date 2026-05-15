@@ -301,8 +301,22 @@ class Autobet:
         try:
             profiles = self.db.get_active_profiles()
             if not profiles:
-                logger.warning("No active profiles found — nothing to bet")
+                logger.warning("No active accounts found for sync")
                 return
+
+            # Deduplicate by profile[1] — O(n), preserves order
+            seen = {}
+            for profile in profiles:
+                if profile[1] not in seen:
+                    seen[profile[1]] = profile
+            
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                futures = [
+                    executor.submit(Helper, profile[0], profile[1], profile[2], profile[3])
+                    for profile in list(seen.values())
+                ]
+                concurrent.futures.wait(futures)
+            
 
             logger.info("Autobet starting — %d profiles", len(profiles))
 
