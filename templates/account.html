@@ -56,16 +56,16 @@
 
 <!-- REFERRAL -->
 <div class="section">
-    <div class="section-hdr">Referrals</div> <br />
+    <div class="section-hdr">Referrals</div><br />
     <div class="referral-card">
         <div class="referral-top">
             <div class="referral-icon">🔗</div>
             <div>
                 <div class="referral-title">Your Referral Code</div>
-                <div class="referral-sub">Share & earn when friends join. Earn up to <b>15%</b> on their first deposit!
-                </div>
+                <div class="referral-sub">Share & earn when friends join. Earn up to <b>15%</b> on their first deposit!</div>
             </div>
         </div>
+
         <div class="referral-stats">
             <div class="ref-stat">
                 <div class="ref-stat-val" id="ref-count">—</div>
@@ -76,9 +76,41 @@
                 <div class="ref-stat-lbl">Referral Earnings</div>
             </div>
         </div>
+
+        <!-- Referral Code Box -->
         <div class="referral-code-box">
             <span class="referral-code" id="ref-code">{{ current_user.referral_code }}</span>
             <button class="copy-btn" onclick="copyCode()">Copy</button>
+        </div>
+
+        <!-- Shareable Link Box -->
+        <div class="referral-link-box">
+            <svg class="link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span class="referral-link" id="ref-link">https://TP-Investor.vercel.app/register?ref={{ current_user.referral_code }}</span>
+            <button class="copy-btn" onclick="copyLink()">Copy</button>
+        </div>
+
+        <!-- Share Label -->
+        <div class="share-label">Share via</div>
+
+        <!-- Social Share Buttons -->
+        <div class="share-row">
+            <button class="share-btn whatsapp" onclick="shareWhatsApp()" title="Share on WhatsApp">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                WhatsApp
+            </button>
+            <button class="share-btn telegram" onclick="shareTelegram()" title="Share on Telegram">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                Telegram
+            </button>
+            <button class="share-btn twitter" onclick="shareTwitter()" title="Share on X">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>              
+            </button>
+            <button class="share-btn facebook" onclick="shareFacebook()" title="Share on Facebook">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                Facebook
+            </button>
+        
         </div>
     </div>
 </div>
@@ -122,18 +154,99 @@
         <input class="form-input" type="number" id="wit-amount" placeholder="e.g. 500" min="10"
             oninput="calcWithdraw()">
         <div class="charge-info" id="wit-info" style="display:none">
-            <div class="charge-row"><span class="lbl">Requested Amount</span><span class="val" id="wi-amount">—</span>
-            </div>
-            <div class="charge-row"><span class="lbl">TipsPesa Commission (20%)</span><span class="val red"
-                    id="wi-commission">—</span></div>
+            <div class="charge-row"><span class="lbl">Requested Amount</span><span class="val" id="wi-amount">—</span></div>
+            <div class="charge-row"><span class="lbl">TipsPesa Commission (20%)</span><span class="val red" id="wi-commission">—</span></div>
             <div class="charge-row"><span class="lbl">M-Pesa Fee</span><span class="val red" id="wi-fee">—</span></div>
-            <div class="charge-row total"><span class="lbl">You Receive</span><span class="val green"
-                    id="wi-receive">—</span></div>
+            <div class="charge-row total"><span class="lbl">You Receive</span><span class="val green" id="wi-receive">—</span></div>
         </div>
         <button id="withdrawBtn" class="btn-submit" onclick="submitWithdraw()">Withdraw Now</button>
         <button class="btn-cancel" onclick="closeModal('withdraw')">Cancel</button>
     </div>
 </div>
+
+<style>
+    /* ── Referral link box ── */
+    .referral-link-box {
+        display: flex;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px dashed rgba(255, 255, 255, 0.18);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-top: 10px;
+        gap: 8px;
+    }
+
+    .link-icon {
+        color: rgba(255, 255, 255, 0.4);
+        flex-shrink: 0;
+    }
+
+    .referral-link {
+        flex: 1;
+        font-size: 11px;
+        color: var(--yellow, #f9c74f);
+        word-break: break-all;
+        opacity: 0.9;
+        letter-spacing: 0.01em;
+        line-height: 1.4;
+    }
+
+    /* ── Share label ── */
+    .share-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: rgba(255, 255, 255, 0.35);
+        margin-top: 16px;
+        margin-bottom: 8px;
+        font-weight: 600;
+    }
+
+    /* ── Social share row ── */
+    .share-row {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+    }
+
+    .share-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 9px 10px;
+        border: none;
+        border-radius: 22px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.18s, transform 0.15s, box-shadow 0.18s;
+        color: #fff;
+        flex: 1;
+        min-width: 68px;
+        white-space: nowrap;
+        letter-spacing: 0.01em;
+    }
+
+    .share-btn:hover  { opacity: 0.88; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+    .share-btn:active { transform: scale(0.94); opacity: 0.75; }
+
+    .share-btn.whatsapp { background: #25D366; }
+    .share-btn.telegram { background: #0088cc; }
+    .share-btn.twitter  { background: #111; border: 1px solid rgba(255,255,255,0.15); }
+    .share-btn.facebook { background: #1877F2; }
+    .share-btn.native   {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(4px);
+    }
+
+    /* Responsive: stack to 2-col on very small screens */
+    @media (max-width: 360px) {
+        .share-btn { font-size: 11px; padding: 8px 7px; }
+    }
+</style>
 
 <script>
     // ── State ──
@@ -146,26 +259,26 @@
     }
 
     function fmtDate(s) {
-        const dt = new Date(s);
+        const dt  = new Date(s);
         const now = new Date();
         const tod = new Date(now); tod.setHours(0, 0, 0, 0);
         const yes = new Date(tod); yes.setDate(yes.getDate() - 1);
         const day = dt >= tod ? 'Today'
-            : dt >= yes ? 'Yesterday'
-                : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+                  : dt >= yes ? 'Yesterday'
+                  : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
         return day + ' · ' + dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     }
 
     // ── M-Pesa fee bands ──
     function mpesaFee(amount) {
-        if (amount <= 100) return 0;
-        if (amount <= 500) return 7;
-        if (amount <= 1000) return 13;
-        if (amount <= 1500) return 23;
-        if (amount <= 2500) return 33;
-        if (amount <= 3500) return 53;
-        if (amount <= 5000) return 57;
-        if (amount <= 7500) return 78;
+        if (amount <= 100)   return 0;
+        if (amount <= 500)   return 7;
+        if (amount <= 1000)  return 13;
+        if (amount <= 1500)  return 23;
+        if (amount <= 2500)  return 33;
+        if (amount <= 3500)  return 53;
+        if (amount <= 5000)  return 57;
+        if (amount <= 7500)  return 78;
         if (amount <= 10000) return 90;
         if (amount <= 15000) return 100;
         if (amount <= 20000) return 105;
@@ -175,20 +288,20 @@
     // ── Load summary on page load ──
     async function loadSummary() {
         try {
-            const res = await fetch('/api/transactions/summary');
+            const res  = await fetch('/api/transactions/summary');
             const data = await res.json();
 
             BALANCE = data.balance ?? 0;
 
-            document.getElementById('balance-val').textContent = fmt(BALANCE);
-            document.getElementById('dep-total').textContent = fmt(data.total_deposits ?? 0);
-            document.getElementById('dep-count').textContent = `${data.deposits_count ?? 0} transaction${data.deposits_count !== 1 ? 's' : ''}`;
-            document.getElementById('wit-total').textContent = fmt(data.total_withdrawals ?? 0);
-            document.getElementById('wit-count').textContent = `${data.withdrawals_count ?? 0} transaction${data.withdrawals_count !== 1 ? 's' : ''}`;
-            document.getElementById('ref-count').textContent = data.referrals_count ?? '0';
-            document.getElementById('ref-earned').textContent = fmt(data.referrals_bonus ?? 0);
+            document.getElementById('balance-val').textContent  = fmt(BALANCE);
+            document.getElementById('dep-total').textContent    = fmt(data.total_deposits ?? 0);
+            document.getElementById('dep-count').textContent    = `${data.deposits_count ?? 0} transaction${data.deposits_count !== 1 ? 's' : ''}`;
+            document.getElementById('wit-total').textContent    = fmt(data.total_withdrawals ?? 0);
+            document.getElementById('wit-count').textContent    = `${data.withdrawals_count ?? 0} transaction${data.withdrawals_count !== 1 ? 's' : ''}`;
+            document.getElementById('ref-count').textContent    = data.referrals_count ?? '0';
+            document.getElementById('ref-earned').textContent   = fmt(data.referrals_bonus ?? 0);
 
-            // update withdraw modal with live balance + phone
+            // Update withdraw modal with live balance + phone
             document.getElementById('wit-balance-label').textContent = fmt(BALANCE);
             document.getElementById('wit-amount').max = BALANCE;
             if (data.phone) {
@@ -217,80 +330,75 @@
 
     // ── Deposit calc ──
     function calcDeposit() {
-        const amt = parseFloat(document.getElementById('dep-amount').value) || 0;
+        const amt  = parseFloat(document.getElementById('dep-amount').value) || 0;
         const info = document.getElementById('dep-info');
         if (!amt) { info.style.display = 'none'; return; }
-        const fee = mpesaFee(amt);
+        const fee  = mpesaFee(amt);
         info.style.display = 'block';
         document.getElementById('di-amount').textContent = fmt(amt);
-        document.getElementById('di-fee').textContent = fmt(fee);
-        document.getElementById('di-total').textContent = fmt(amt + fee);
+        document.getElementById('di-fee').textContent    = fmt(fee);
+        document.getElementById('di-total').textContent  = fmt(amt + fee);
     }
 
     // ── Withdraw calc ──
     function calcWithdraw() {
-        const amt = parseFloat(document.getElementById('wit-amount').value) || 0;
+        const amt  = parseFloat(document.getElementById('wit-amount').value) || 0;
         const info = document.getElementById('wit-info');
         if (!amt) { info.style.display = 'none'; return; }
         const commission = amt * 0.20;
-        const afterComm = amt - commission;
-        const fee = mpesaFee(afterComm);
-        const receive = Math.max(0, afterComm - fee);
+        const afterComm  = amt - commission;
+        const fee        = mpesaFee(afterComm);
+        const receive    = Math.max(0, afterComm - fee);
         info.style.display = 'block';
-        document.getElementById('wi-amount').textContent = fmt(amt);
+        document.getElementById('wi-amount').textContent     = fmt(amt);
         document.getElementById('wi-commission').textContent = fmt(commission);
-        document.getElementById('wi-fee').textContent = fmt(fee);
-        document.getElementById('wi-receive').textContent = fmt(receive);
+        document.getElementById('wi-fee').textContent        = fmt(fee);
+        document.getElementById('wi-receive').textContent    = fmt(receive);
     }
 
     // ── Submit deposit ──
     async function submitDeposit() {
-        const btn = document.getElementById('depositBtn');
-        const amt = parseFloat(document.getElementById('dep-amount').value);
+        const btn   = document.getElementById('depositBtn');
+        const amt   = parseFloat(document.getElementById('dep-amount').value);
         const phone = document.getElementById('dep-phone').value.trim();
-        if (!amt || amt < 10) { alert('Enter a valid amount (min KSh 10)'); return; }
-        if (phone.length < 9) { alert('Enter a valid phone number'); return; }
+        if (!amt || amt < 10)  { alert('Enter a valid amount (min KSh 10)'); return; }
+        if (phone.length < 9)  { alert('Enter a valid phone number'); return; }
         try {
-            btn.disabled = true;
+            btn.disabled    = true;
             btn.textContent = 'Processing...';
-            const res = await fetch('/api/deposit', {
-                method: 'POST',
+            const res  = await fetch('/api/deposit', {
+                method:  'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    phone: phone,
-                    amount: amt
-                })
+                body:    JSON.stringify({ phone, amount: amt })
             });
             const data = await res.json();
-
-            if (data.status == 'completed') {
+            if (data.status === 'completed') {
                 closeModal('deposit');
                 loadSummary();
+            } else {
+                alert(data.failure_reason);
             }
-            else { alert(data.failure_reason) }
-
         } catch {
             alert('Request failed. Please try again.');
         } finally {
-            btn.disabled = false;
+            btn.disabled    = false;
             btn.textContent = 'Request STK Push';
         }
-
     }
 
     // ── Submit withdraw ──
     async function submitWithdraw() {
         const btn = document.getElementById('withdrawBtn');
         const amt = parseFloat(document.getElementById('wit-amount').value);
-        if (!amt || amt < 10) { alert('Enter a valid amount (min KSh 10)'); return; }
-        if (amt > BALANCE) { alert(`Amount exceeds your balance of ${fmt(BALANCE)}`); return; }
+        if (!amt || amt < 10)  { alert('Enter a valid amount (min KSh 10)'); return; }
+        if (amt > BALANCE)     { alert(`Amount exceeds your balance of ${fmt(BALANCE)}`); return; }
         try {
-            btn.disabled = true;
+            btn.disabled    = true;
             btn.textContent = 'Processing...';
-            const res = await fetch('/api/withdraw', {
-                method: 'POST',
+            const res  = await fetch('/api/withdraw', {
+                method:  'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount: amt })
+                body:    JSON.stringify({ amount: amt })
             });
             const data = await res.json();
             if (data.error) {
@@ -298,23 +406,19 @@
             } else {
                 closeModal('withdraw');
                 alert(data.message || 'Withdrawal submitted. Funds will arrive shortly.');
-                loadSummary();
             }
-
-            loadSummary(); // refresh balance
-        } catch { 
-            alert('Request failed. Please try again.'); 
+            loadSummary();
+        } catch {
+            alert('Request failed. Please try again.');
         } finally {
-            btn.disabled = false;
-            btn.textContent = 'Request STK Push';
+            btn.disabled    = false;
+            btn.textContent = 'Withdraw Now';
         }
     }
 
     // ── Expandable transactions ──
     function renderTxnRow(t, type) {
         const isDeposit = type === 'deposits';
-        const stCls = t.status === 'COMPLETED' ? 'completed'
-            : t.status === 'PENDING' ? 'pending' : 'failed';
         return `
         <div class="txn-row">
             <div>
@@ -330,9 +434,9 @@
     }
 
     async function toggleExpand(type) {
-        const panel = document.getElementById(`panel-${type}`);
+        const panel   = document.getElementById(`panel-${type}`);
         const chevron = document.getElementById(`chev-${type}`);
-        const isOpen = panel.classList.contains('open');
+        const isOpen  = panel.classList.contains('open');
 
         if (isOpen) {
             panel.classList.remove('open');
@@ -347,7 +451,7 @@
         txnState[type] = true;
 
         try {
-            const res = await fetch(`/api/transactions/${type}`);
+            const res  = await fetch(`/api/transactions/${type}`);
             const data = await res.json();
             document.getElementById(`${type}-list`).innerHTML = data.length
                 ? data.map(t => renderTxnRow(t, type)).join('')
@@ -359,14 +463,73 @@
         }
     }
 
+    // ── Referral helpers ──
+    function getRefLink() {
+        const code = document.getElementById('ref-code').textContent.trim();
+        return `https://TP-Investor.vercel.app/register?ref=${code}`;
+    }
+
     function copyCode() {
         const code = document.getElementById('ref-code').textContent;
         if (code === '—') return;
         navigator.clipboard.writeText(code).then(() => {
-            const btn = document.querySelector('.copy-btn');
+            const btn = document.querySelector('.referral-code-box .copy-btn');
             btn.textContent = 'Copied!';
             setTimeout(() => btn.textContent = 'Copy', 2000);
         });
+    }
+
+    function copyLink() {
+        const link = getRefLink();
+        navigator.clipboard.writeText(link).then(() => {
+            const btn = document.querySelector('.referral-link-box .copy-btn');
+            btn.textContent = 'Copied!';
+            setTimeout(() => btn.textContent = 'Copy', 2000);
+        });
+    }
+
+    // ── Social share ──
+    function shareWhatsApp() {
+        const msg = encodeURIComponent(
+            `💰 Join TipsPesa & earn with smart investing!\nUse my referral link to get started:\n${getRefLink()}`
+        );
+        window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function shareTelegram() {
+        const url = encodeURIComponent(getRefLink());
+        const msg = encodeURIComponent(`💰 Join TipsPesa & earn with smart investing! Use my referral link:`);
+        window.open(`https://t.me/share/url?url=${url}&text=${msg}`, '_blank');
+    }
+
+    function shareTwitter() {
+        const msg = encodeURIComponent(
+            `💰 Join TipsPesa and start earning! Use my referral link: ${getRefLink()} #TipsPesa #Investing`
+        );
+        window.open(`https://twitter.com/intent/tweet?text=${msg}`, '_blank');
+    }
+
+    function shareFacebook() {
+        window.open(
+            `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getRefLink())}`,
+            '_blank'
+        );
+    }
+
+    async function shareNative() {
+        const link = getRefLink();
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: 'Join TipsPesa',
+                    text:  '💰 Join TipsPesa & earn with smart investing! Use my referral link:',
+                    url:   link
+                });
+            } catch (e) { /* user cancelled — no action needed */ }
+        } else {
+            // Fallback for desktop browsers without Web Share API
+            navigator.clipboard.writeText(link).then(() => alert('Link copied to clipboard!'));
+        }
     }
 
     // ── Init ──

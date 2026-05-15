@@ -235,7 +235,7 @@ def login():
             next_page = request.args.get('next')
             if next_page:
                 return _redirect_with_jwt(user, next_page)
-            return _redirect_with_jwt(user, 'bets')
+            return _redirect_with_jwt(user, 'account')
         else:
             flash('Invalid phone number or password.', 'error')
 
@@ -276,7 +276,7 @@ def register():
                 next_page = request.args.get('next')
                 if next_page:
                     return _redirect_with_jwt(user, next_page)
-                return _redirect_with_jwt(user, 'bets')
+                return _redirect_with_jwt(user, 'account')
         
         else:
             flash('An account with that phone number already exists or invalid phone number.', 'error')
