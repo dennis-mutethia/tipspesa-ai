@@ -35,6 +35,7 @@ def autobet_task():
     sync_bets_task()   
     autobet_instance = Autobet() 
     autobet_instance()  
+    sync_bets_task()
     
 def sync_bets_task():
     sync_bets_instance = SyncBets()
