@@ -294,7 +294,7 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
             return None
 
         # ── 2. Explicitly excluded picks ─────────────────────────────
-        if bet_pick in EXCLUDED_PICKS:
+        if bet_pick in EXCLUDED_PICKS or sub_type_id==1:
             logger.info("Rejected — excluded pick: %s", bet_pick)
             return None
 
