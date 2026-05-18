@@ -354,20 +354,7 @@ def bets():
 
 @app.route('/account', methods=['GET', 'POST'])
 @login_required
-def account():    
-    order_tracking_id = request.args.get("OrderTrackingId")
-    if order_tracking_id:
-        tx = Pesapal().get_transaction_status(order_tracking_id=order_tracking_id)
-        status = tx.get('payment_status_description').lower()
-        confirmation_code = tx.get('confirmation_code')
-        phone = tx.get('payment_account')
-        db.update_transaction(
-            ref_id=order_tracking_id,
-            status=status, 
-            phone=phone,
-            confirmation_code=confirmation_code
-        )    
-    
+def account():   
     return render_template('account.html')
 
 
@@ -532,10 +519,20 @@ def payment(order_tracking_id):
     return render_template('pesapal.html', order_tracking_id=order_tracking_id)
 
 @app.route('/pesapal-ipn', methods=['POST'])
-def pesapal_ipn():
-    order_tracking_id = request.args.get("OrderTrackingId")
+def pesapal_ipn():        
     data = request.get_json()
-    print(data)
+    order_tracking_id = data.get('OrderTrackingId')
+    if order_tracking_id:
+        tx = Pesapal().get_transaction_status(order_tracking_id=order_tracking_id)
+        status = tx.get('payment_status_description').lower()
+        confirmation_code = tx.get('confirmation_code')
+        phone = tx.get('payment_account')
+        db.update_transaction(
+            ref_id=order_tracking_id,
+            status=status, 
+            phone=phone,
+            confirmation_code=confirmation_code
+        )    
     
     return jsonify({
         "success": True,
