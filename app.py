@@ -530,7 +530,17 @@ def withdraw():
 @login_required
 def payment(order_tracking_id):
     return render_template('pesapal.html', order_tracking_id=order_tracking_id)
-        
+
+@app.route('/pesapal-ipn', methods=['POST'])
+def pesapal_ipn():
+    order_tracking_id = request.args.get("OrderTrackingId")
+    data = request.get_json()
+    print(data)
+    
+    return jsonify({
+        "success": True,
+        "message": "received"
+    }), 200       
 
 @app.route('/logout', methods=['GET'])
 @login_required

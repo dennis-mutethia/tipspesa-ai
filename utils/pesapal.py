@@ -117,7 +117,7 @@ class Pesapal:
             "amount": amount,
             "description": "Payment For Premium Tips",
             "callback_url": self.callback_url,
-            "notification_id": "69d97e59-3b5f-4b9a-a022-dc2211b9c5a7",
+            "notification_id": "e62ea910-b111-4e3a-b114-da5ecda8b7c6",
             "billing_address": {
                 "phone_number": phone
             }
