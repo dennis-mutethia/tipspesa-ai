@@ -86,7 +86,7 @@
         <!-- Shareable Link Box -->
         <div class="referral-link-box">
             <svg class="link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            <span class="referral-link" id="ref-link">https://tp-investor.vercel.app/register?ref={{ current_user.referral_code }}</span>
+            <span class="referral-link" id="ref-link">https://TP-Investor.vercel.app/register?ref={{ current_user.referral_code }}</span>
             <button class="copy-btn" onclick="copyLink()">Copy</button>
         </div>
 
@@ -119,18 +119,24 @@
 <div class="modal-overlay" id="modal-deposit">
     <div class="modal">
         <div class="modal-title">Deposit via M-Pesa</div>
-        <div class="modal-sub">You'll be redirected to payment page</div>
+        <div class="modal-sub">You'll receive an STK push on your phone</div>
         <div class="mpesa-badge">
             <div class="mpesa-dot"></div> M-Pesa Secure Payment
         </div>
         <label class="form-label">Amount (KSh)</label>
         <input class="form-input" type="number" id="dep-amount" placeholder="e.g. 500" min="10" oninput="calcDeposit()">
+        <label class="form-label">M-Pesa Phone Number</label>
+        <div class="phone-wrap">
+            <div class="phone-prefix">🇰🇪 +254</div>
+            <input class="form-input" type="tel" id="dep-phone" placeholder="7XX XXX XXX" maxlength="9"
+                style="margin-bottom:0;flex:1">
+        </div>
         <div class="charge-info" id="dep-info" style="display:none">
             <div class="charge-row"><span class="lbl">Amount</span><span class="val" id="di-amount">—</span></div>
             <div class="charge-row"><span class="lbl">M-Pesa Fee</span><span class="val red" id="di-fee">—</span></div>
             <div class="charge-row total"><span class="lbl">You Pay</span><span class="val" id="di-total">—</span></div>
         </div>
-        <button id="depositBtn" class="btn-submit" onclick="submitDeposit()">Deposit Now</button>
+        <button id="depositBtn" class="btn-submit" onclick="submitDeposit()">Request STK Push</button>
         <button class="btn-cancel" onclick="closeModal('deposit')">Cancel</button>
     </div>
 </div>
@@ -354,19 +360,21 @@
     async function submitDeposit() {
         const btn   = document.getElementById('depositBtn');
         const amt   = parseFloat(document.getElementById('dep-amount').value);
+        const phone = document.getElementById('dep-phone').value.trim();
         if (!amt || amt < 10)  { alert('Enter a valid amount (min KSh 10)'); return; }
+        if (phone.length < 9)  { alert('Enter a valid phone number'); return; }
         try {
             btn.disabled    = true;
             btn.textContent = 'Processing...';
             const res  = await fetch('/api/deposit', {
                 method:  'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body:    JSON.stringify({ amount: amt })
+                body:    JSON.stringify({ phone, amount: amt })
             });
             const data = await res.json();
-            if (data.status === 'success') {
-                closeModal('deposit');                
-                window.location.href = `/payment/${data.order_tracking_id}`;
+            if (data.status === 'completed') {
+                closeModal('deposit');
+                loadSummary();
             } else {
                 alert(data.failure_reason);
             }
@@ -458,7 +466,7 @@
     // ── Referral helpers ──
     function getRefLink() {
         const code = document.getElementById('ref-code').textContent.trim();
-        return `https://tp-investor.vercel.app/register?ref=${code}`;
+        return `https://TP-Investor.vercel.app/register?ref=${code}`;
     }
 
     function copyCode() {

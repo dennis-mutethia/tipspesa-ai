@@ -16,9 +16,9 @@ logging.basicConfig(
 
 if __name__ == "__main__":
     # # Withdraw()()
-    #Predict()()
-    # Autobet()()  
-    # SyncBets()()      
+    Predict()()
+    Autobet()()  
+    SyncBets()()      
     # Results()()
        
     
@@ -29,5 +29,5 @@ if __name__ == "__main__":
     # print(tx)
     # #tx.payment_status_description
     
-    pesapal.register_IPN_URL()
-    print(pesapal.get_IPN_list())
+    # pesapal.register_IPN_URL()
+    # print(pesapal.get_IPN_list())

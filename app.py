@@ -367,6 +367,7 @@ def deposit():
         return jsonify({"error": "No JSON body provided"}), 400
     
     amount = int(data.get('amount'))
+    phone = data.get('phone')
 
     if amount is None:
         return jsonify({"error": "Missing 'amount' or 'phone'"}), 422
@@ -380,10 +381,33 @@ def deposit():
         amount=amount, 
         type='deposit'
     )    
+    
+    Pesapal().trigger_stk_push(order_tracking_id, phone)
+    
+    while True:
+        time.sleep(5)    
+        tx = Pesapal().get_transaction_status(order_tracking_id=order_tracking_id)
+        print(tx)
+        status = tx.get('payment_status_description').lower()
+        failure_reason = tx.get('error').get('code').replace('_', ' ').capitalize()
+        
+        if status in ["pending", "processing"]:
+            continue
+        else:     
+            confirmation_code = tx.get('confirmation_code')
+            phone = tx.get('payment_account')   
+            db.update_transaction(
+                ref_id=order_tracking_id,
+                status=status, 
+                phone=phone,
+                confirmation_code=confirmation_code
+            )  
+            break
 
     return jsonify({
-        "status": "success",
-        "order_tracking_id": order_tracking_id
+        "status": status,
+        "order_tracking_id": order_tracking_id,
+        "failure_reason": failure_reason if status != "completed" else None 
     }), 201
 
 # @app.route("/api/paynecta-callback", methods=['POST'])

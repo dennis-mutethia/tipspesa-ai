@@ -1,4 +1,5 @@
 apscheduler
+beautifulsoup4
 cloudscraper
 Flask
 Flask-Login
