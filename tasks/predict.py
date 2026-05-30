@@ -26,14 +26,16 @@ from utils.league_config import (
 
 logger = logging.getLogger(__name__)
 
-MIN_PROB = 87   # raised from 85 — data shows 85-86 band is consistently lossy
+MIN_PROB = 90   
 MIN_ODD  = 1.15
 MAX_ODD  = 1.55
 
 # Picks that are explicitly excluded regardless of odds/prob.
 EXCLUDED_PICKS = {
-    "UNDER 2.5", "UNDER 3.5", "UNDER 4.5", "YES", "NO", "GG", "NG",
-    "BOTH TEAMS TO SCORE", "DRAW",
+    "DRAW",
+    "UNDER 2.5", "UNDER 3.5", "UNDER 4.5", "UNDER 5.5", 
+    #"YES", "GG", "BOTH TEAMS TO SCORE", 
+    "NO", "NG",
 }
 
 
@@ -142,7 +144,7 @@ class Predict:
 
         prompt = f"""
 You are an elite soccer betting analyst whose performance is measured by a strict
-win-rate target of ≥ 82 %. Your job is NOT to find a bet for every match — your
+win-rate target of ≥ 90 %. Your job is NOT to find a bet for every match — your
 job is to find the FEW matches where evidence is overwhelming. When in doubt, output
 NO_BET. Fewer, higher-quality picks are always better than volume.
 
@@ -219,11 +221,11 @@ OVERALL_PROB CALIBRATION (STRICTLY ENFORCED):
 • If data confidence (factor 7) < 5: cap overall_prob at 70. Output NO_BET.
 • If pundit consensus (factor 8) ≤ 3 (sources mostly disagree): deduct 5 from
   overall_prob before applying any other rule.
-• OVER 1.5: only assign overall_prob ≥ 87 when BOTH teams have avg ≥ 1.3 goals/game
+• OVER 1.5: only assign overall_prob ≥ 90 when BOTH teams have avg ≥ 1.3 goals/game
   AND H2H avg total goals > 2.0. Otherwise cap at 84.
-• OVER 2.5: only assign overall_prob ≥ 87 when BOTH teams avg ≥ 2.0 goals/game
-  AND H2H avg total goals > 2.8. Otherwise cap at 83 (effectively a NO_BET).
-• 1X2: only assign overall_prob ≥ 88 when the favoured team has won ≥ 4 of last 5
+• OVER 2.5: only assign overall_prob ≥ 90 when BOTH teams avg ≥ 2.0 goals/game
+  AND H2H avg total goals > 2.8. Otherwise cap at 90 (effectively a NO_BET).
+• 1X2: only assign overall_prob ≥ 90 when the favoured team has won ≥ 4 of last 5
   at home/away AND the opponent has lost ≥ 3 of last 5 in that context.
 • Value gap = your prob − adjusted implied prob. Only pick outcomes with gap ≥ +5 %.
 
@@ -242,18 +244,6 @@ Tier thresholds for this match:
   - Min true probability : {tier_config['min_prob']} %
   - Odd range            : {tier_config['min_odd']} – {tier_config['max_odd']}
   - Max overall_prob     : 90 (hard cap)
-
-Pick-specific guards (in addition to tier thresholds):
-  OVER 0.5  : odd 1.03–1.15 | prob ≥ 89
-  OVER 1.5  : odd 1.15–1.32 | prob ≥ 86
-              If odd 1.20–1.28 → require prob ≥ 89
-              If odd 1.28–1.32 → require prob ≥ 90
-  OVER 2.5  : odd 1.28–1.42 | prob ≥ 88
-              If odd 1.30–1.40 → require prob ≥ 91
-              If odd 1.35–1.42 → require prob ≥ 92
-  UNDER 2.5 : odd ≥ 1.28 | prob ≥ 87
-  UNDER 3.5 : odd 1.15–1.40 | prob ≥ 87
-  1X2       : odd 1.20–1.45 | prob ≥ 88
 
 NO_BET TRIGGERS (output NO_BET immediately if any applies):
   • overall_prob < {tier_config['min_prob']}
@@ -372,7 +362,7 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
         else:
             pick_cfg = type_cfg
 
-        static_max_prob  = pick_cfg.get("max_prob", 98)
+        static_max_prob  = pick_cfg.get("max_prob", 100)
         dynamic_max_prob = self.dynamic_cfg.get("prob_ceilings", {}).get(bet_pick, 98)
         effective_max_prob = min(static_max_prob, dynamic_max_prob, 90)  # hard cap 90
 

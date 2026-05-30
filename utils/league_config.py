@@ -33,9 +33,9 @@ LEAGUE_TIERS = {
             "Serbia", "Bulgaria", "Greece", "Cyprus",
             "Nicaragua",
         ],
-        "min_prob": 88,   # raised from 85 — tier_2 losses are frequent at 85-87
+        "min_prob": 90,   
         "min_odd": 1.15,
-        "max_odd": 1.40,  # tightened from 1.45
+        "max_odd": 1.60,  
     },
     "tier_3": {
         "keywords": [
@@ -45,9 +45,9 @@ LEAGUE_TIERS = {
             "feminine", "femenina", "women", "dam",   # women's leagues
             "tercera", "regional",
         ],
-        "min_prob": 89,   # raised from 85 — tier_3 is consistently worst
+        "min_prob": 90,   
         "min_odd": 1.18,
-        "max_odd": 1.30,  # tightened from 1.35
+        "max_odd": 1.40,  
     },
 }
 
@@ -135,43 +135,34 @@ STATIC_BAD_HOURS = [
 
 # ── Per-pick bet-type config ──────────────────────────────────────────────────
 BET_TYPE_CONFIG = {
-    1: {   # 1X2
-        # sub_type=1 overall: 70.1% (n=97) — needs stricter controls
-        # 1X2 losses cluster at odds 1.30-1.45 → tighten max_odd
-        "min_prob": 88,   # raised from 85 — 70.1% overall is too low
-        "min_odd":  1.20,  # raised — odds <1.20 rarely offered on 1X2
-        "max_odd":  1.45,  # tightened from 1.55
+    1: {   
+        "min_prob": 90,   
+        "min_odd":  1.20,  
+        "max_odd":  1.60,  
     },
     18: {  # TOTAL GOALS
         "over_0.5": {
-            "min_prob": 89,
+            "min_prob": 90,
             "min_odd":  1.03,
-            "max_odd":  1.15,
-            "max_prob": 98,
+            "max_odd":  1.20,
+            "max_prob": 100,
         },
 
-        # over_1.5 — 80.1% overall
-        # prob=85 zone is 69.4% (49 picks, 15 losses) → raise min_prob to 86
-        # prob=88 + odd>1.25 → 75.9% (29 picks, 7 losses) → add override
         "over_1.5": {
-            "min_prob": 86,          # raised from 85; 85-bucket loses 30%
+            "min_prob": 90,          
             "min_odd":  1.15,
-            "max_odd":  1.32,        # tightened from 1.35; losses above 1.32
-            "max_prob": 90,
+            "max_odd":  1.35,        
+            "max_prob": 100,
             "odd_prob_overrides": [
-                # Zone 1.20-1.28 already bad; now also 1.25-1.32 at prob=88
-                {"odd_min": 1.20, "odd_max": 1.28, "min_prob": 89},
-                {"odd_min": 1.28, "odd_max": 1.32, "min_prob": 90},
+                {"odd_min": 1.20, "odd_max": 1.35, "min_prob": 90},
+                {"odd_min": 1.28, "odd_max": 1.40, "min_prob": 90},
             ],
         },
 
-        # over_2.5 — 69.9% — WORST PERFORMER
-        # Losses cluster: Australia, Czechia, Latvia, USA — all in weak list
-        # Odd zone 1.30-1.40 loses 35.4% of the time
         "over_2.5": {
-            "min_prob": 88,          # raised from 87
-            "min_odd":  1.28,        # raised from 1.25
-            "max_odd":  1.42,        # tightened from 1.45
+            "min_prob": 90,         
+            "min_odd":  1.28,        
+            "max_odd":  1.50,        
             "max_prob": 90,
             "odd_prob_overrides": [
                 {"odd_min": 1.30, "odd_max": 1.40, "min_prob": 91},  # bad zone
@@ -180,46 +171,43 @@ BET_TYPE_CONFIG = {
         },
 
         "over_3.5": {
-            "min_prob": 88,
+            "min_prob": 90,
             "min_odd":  1.25,
             "max_odd":  1.50,
-            "max_prob": 93,
+            "max_prob": 100,
         },
 
         # ── UNDER lines ──────────────────────────────────────────────
         "under_2.5": {
-            "min_prob": 87,          # raised from 85
+            "min_prob": 90,          # raised from 85
             "min_odd":  1.28,
             "max_odd":  1.55,
-            "max_prob": 96,
+            "max_prob": 100,
         },
 
-        # under_3.5 — 83.3% (n=30) — keep but tighten
         "under_3.5": {
-            "min_prob": 87,
+            "min_prob": 90,
             "min_odd":  1.15,
-            "max_odd":  1.40,
-            "max_prob": 96,
+            "max_odd":  1.45,
+            "max_prob": 100,
         },
 
-        # under_4.5 — 68.4% — still excluded
         "under_4.5": {
             "min_prob": 99,          # hard block
             "min_odd":  1.15,
-            "max_odd":  1.30,
-            "max_prob": 96,
+            "max_odd":  1.35,
+            "max_prob": 100,
         },
 
         "under_5.5": {
-            "min_prob": 88,
+            "min_prob": 90,
             "min_odd":  1.15,
-            "max_odd":  1.40,
-            "max_prob": 96,
+            "max_odd":  1.45,
+            "max_prob": 100,
         },
     },
 
-    29: {  # BTTS / GG / YES/NO
-        # YES: 66.7% (n=9) — blocked
+    29: {  
         "yes": {"min_prob": 99, "min_odd": 1.30, "max_odd": 1.60},
         "no":  {"min_prob": 99, "min_odd": 1.30, "max_odd": 1.60},
     },
@@ -258,7 +246,7 @@ def get_league_tier(league: str, competition: str = "") -> dict:
         return {**{k: v for k, v in tier_2.items() if k != "leagues"}, "tier": "tier_2"}
 
     # Unknown — conservative defaults
-    return {"tier": "unknown", "min_prob": 88, "min_odd": 1.15, "max_odd": 1.35}
+    return {"tier": "unknown", "min_prob": 90, "min_odd": 1.15, "max_odd": 1.40}
 
 
 def is_over25_weak_country(league: str) -> bool:
