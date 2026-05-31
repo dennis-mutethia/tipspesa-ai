@@ -22,7 +22,7 @@ LEAGUE_TIERS = {
             "Latvia", "Lithuania",
         ],
         "min_prob": 87,   # raised from 85 — data shows 85-86 band loses 30%
-        "min_odd": 1.15,
+        "min_odd": 1.05,
         "max_odd": 1.50,  # tightened from 1.55 — losses cluster >1.45 in 1X2
     },
     "tier_2": {
@@ -34,7 +34,7 @@ LEAGUE_TIERS = {
             "Nicaragua",
         ],
         "min_prob": 90,   
-        "min_odd": 1.15,
+        "min_odd": 1.05,
         "max_odd": 1.60,  
     },
     "tier_3": {
@@ -46,7 +46,7 @@ LEAGUE_TIERS = {
             "tercera", "regional",
         ],
         "min_prob": 90,   
-        "min_odd": 1.18,
+        "min_odd": 1.05,
         "max_odd": 1.40,  
     },
 }
@@ -137,7 +137,7 @@ STATIC_BAD_HOURS = [
 BET_TYPE_CONFIG = {
     1: {   
         "min_prob": 90,   
-        "min_odd":  1.20,  
+        "min_odd":  1.05,  
         "max_odd":  1.60,  
     },
     18: {  # TOTAL GOALS
@@ -145,71 +145,63 @@ BET_TYPE_CONFIG = {
             "min_prob": 90,
             "min_odd":  1.03,
             "max_odd":  1.20,
-            "max_prob": 100,
         },
 
         "over_1.5": {
             "min_prob": 90,          
-            "min_odd":  1.15,
-            "max_odd":  1.35,        
-            "max_prob": 100,
-            "odd_prob_overrides": [
-                {"odd_min": 1.20, "odd_max": 1.35, "min_prob": 90},
-                {"odd_min": 1.28, "odd_max": 1.40, "min_prob": 90},
-            ],
+            "min_odd":  1.05,
+            "max_odd":  1.35,  
         },
 
         "over_2.5": {
             "min_prob": 90,         
-            "min_odd":  1.28,        
-            "max_odd":  1.50,        
-            "max_prob": 90,
-            "odd_prob_overrides": [
-                {"odd_min": 1.30, "odd_max": 1.40, "min_prob": 91},  # bad zone
-                {"odd_min": 1.35, "odd_max": 1.42, "min_prob": 92},  # worst zone
-            ],
+            "min_odd":  1.05,        
+            "max_odd":  1.50,  
         },
 
         "over_3.5": {
             "min_prob": 90,
-            "min_odd":  1.25,
+            "min_odd":  1.05,
             "max_odd":  1.50,
-            "max_prob": 100,
         },
 
         # ── UNDER lines ──────────────────────────────────────────────
         "under_2.5": {
             "min_prob": 90,          # raised from 85
-            "min_odd":  1.28,
+            "min_odd":  1.05,
             "max_odd":  1.55,
-            "max_prob": 100,
         },
 
         "under_3.5": {
             "min_prob": 90,
-            "min_odd":  1.15,
+            "min_odd":  1.05,
             "max_odd":  1.45,
-            "max_prob": 100,
         },
 
         "under_4.5": {
             "min_prob": 99,          # hard block
-            "min_odd":  1.15,
+            "min_odd":  1.05,
             "max_odd":  1.35,
-            "max_prob": 100,
         },
 
         "under_5.5": {
             "min_prob": 90,
-            "min_odd":  1.15,
+            "min_odd":  1.05,
             "max_odd":  1.45,
-            "max_prob": 100,
         },
     },
 
     29: {  
-        "yes": {"min_prob": 99, "min_odd": 1.30, "max_odd": 1.60},
-        "no":  {"min_prob": 99, "min_odd": 1.30, "max_odd": 1.60},
+        "yes": {
+            "min_prob": 90, 
+            "min_odd": 1.05, 
+            "max_odd": 1.60
+        },
+        "no":  {
+            "min_prob": 90, 
+            "min_odd": 1.05, 
+            "max_odd": 1.60
+        },
     },
 }
 

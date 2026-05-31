@@ -27,7 +27,7 @@ from utils.league_config import (
 logger = logging.getLogger(__name__)
 
 MIN_PROB = 90   
-MIN_ODD  = 1.15
+MIN_ODD  = 1.05
 MAX_ODD  = 1.55
 
 # Picks that are explicitly excluded regardless of odds/prob.

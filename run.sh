@@ -1,10 +1,10 @@
 #!/bin/bash
 
 #stop container
-docker stop tipspesa-ai  
+docker stop linux-lab-ai  
 
 #remove container
-docker rm tipspesa-ai  
+docker rm linux-lab-ai  
 
 #remove eks image if exists
 docker rmi -f dennismuga/tipspesa-ai
