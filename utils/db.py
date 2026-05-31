@@ -4,7 +4,7 @@ import os
 import re
 import secrets
 from typing import List, Dict, Any, Set, Optional
-from datetime import datetime, timedelta
+from datetime import datetime
 from types import SimpleNamespace
 
 from sqlalchemy import create_engine, text
@@ -81,14 +81,14 @@ class Db:
         query = text(f"""
             WITH m AS (
                 SELECT * FROM matches
-                WHERE kickoff::date {comparator} CURRENT_TIMESTAMP::date {day} {status}
+                WHERE kickoff::date {comparator} CURRENT_DATE{day} {status}
                 ORDER BY odd DESC, overall_prob DESC
                 LIMIT :limit
             )
             SELECT * FROM m
             ORDER BY kickoff, overall_prob, odd, match_id
         """)
-
+        
         try:
             with self.engine.connect() as conn:
                 result = conn.execute(query, {'limit': limit})
