@@ -452,20 +452,31 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
                 "1": match.get("home_team"),
                 "X": "DRAW",
                 "2": match.get("away_team"),
+                
+                "0.5": "OVER 0.5",
                 "1.5": "OVER 1.5",
-                "OVER_1.5": "OVER 1.5",
                 "2.5": "OVER 2.5",
+                
+                "OVER_0.5": "OVER 0.5",
+                "OVER_1.5": "OVER 1.5",
                 "OVER_2.5": "OVER 2.5",
                 "OVER_3.5": "OVER 3.5",
+                
                 "UNDER_2.5": "UNDER 2.5",
                 "UNDER_3.5": "UNDER 3.5",
                 "UNDER_4.5": "UNDER 4.5",
                 "UNDER_5.5": "UNDER 5.5",
+                
+                "TOTAL=0.5": "OVER 0.5",
                 "TOTAL=1.5": "OVER 1.5",
                 "TOTAL=2.5": "OVER 2.5",
                 "TOTAL=3.5": "UNDER 3.5",
+                
+                "TOTAL_0_5": "OVER 0.5",
                 "TOTAL_1_5": "OVER 1.5",
                 "TOTAL_2_5": "OVER 2.5",
+                
+                "OVER_0_5": "OVER 0.5",
                 "OVER_1_5": "OVER 1.5",
                 "OVER_2_5": "OVER 2.5",
             }
