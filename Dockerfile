@@ -20,5 +20,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy application code
 COPY . .
 
+EXPOSE 8000
+
 # Run application
 ENTRYPOINT ["python", "main.py"]

@@ -386,24 +386,15 @@ def deposit():
         "order_tracking_id": order_tracking_id
     }), 201
 
-# @app.route("/api/paynecta-callback", methods=['POST'])
-# def paynecta_callback():
-#     event = request.get_json()
-#     transaction = event.get("data").get("transaction")
-#     ref_id = transaction.get("reference")
-#     status = transaction.get("status")
-#     phone = transaction.get("mobile_number")
-#     confirmation_code = event.get("data").get("MpesaReceiptNumber")
-#     db.update_transaction(
-#         ref_id=ref_id,
-#         status=status, 
-#         phone=phone,
-#         confirmation_code=confirmation_code
-#     )       
 
-#     return jsonify({
-#         "status": "success"
-#     }), 200
+@app.route("/api/v1/payments/c2b/callback", methods=['POST'])
+def c2b_callback():
+    event = request.get_json()
+    logger.info("Received M-Pesa C2B Callback: %s", event)
+    
+    return jsonify({
+        "status": "success"
+    }), 200
 
 # @app.route("/api/deposit", methods=['POST'])
 # @login_required

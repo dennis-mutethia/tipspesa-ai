@@ -11,5 +11,6 @@
                 "terminal.integrated.defaultProfile.linux#": "/bin/bash"
             }
         }
-    }
+    },
+    "forwardPorts": [8000]
 }
