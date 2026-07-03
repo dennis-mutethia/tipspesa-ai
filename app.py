@@ -103,7 +103,7 @@ def get_matches():
     current_time = datetime.now(NAIROBI_TZ)
     
     matches = helper.fetch_matches(
-        day='-1',
+        day='-14',
         comparator='>=',
         status="",
         limit=1000,
