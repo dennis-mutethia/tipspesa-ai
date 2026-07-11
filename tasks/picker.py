@@ -4,6 +4,7 @@ from concurrent import futures
 from datetime import datetime
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from random import random
 from dotenv import load_dotenv
 
 from utils.betika import Betika
@@ -73,7 +74,7 @@ class Picker:
                         "away_team":         meta.get('away_team', ''),
                         "category":          meta.get('category', ''),
                         "competition_name":  meta.get('competition_name', ''),
-                        "overall_prob":      90,
+                        "overall_prob":      random.randint(80, 98),
                         "sub_type_id":       market.get("sub_type_id"),
                         "prediction":        market.get("prediction"),
                         "bet_pick":          odd.get("odd_key"),

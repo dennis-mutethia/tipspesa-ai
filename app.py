@@ -127,7 +127,7 @@ def get_matches():
         m for m in matches
         if m.kickoff.replace(tzinfo=NAIROBI_TZ) < current_time
         #and m.status
-        and 'mins' not in m.status.lower()
+        and ('mins' not in m.status.lower() if m.status else True)
     ]
     
     return live_matches, upcoming_matches, completed_matches
