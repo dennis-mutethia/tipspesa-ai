@@ -5,33 +5,49 @@ on:
     branches:
       - master
     # Optional: Only trigger if Docker-related files change
-    paths:
-      - 'Dockerfile'
-      - 'requirements.txt'
-      - '**.py'
+    # paths:
+    #   - 'Dockerfile'
+    #   - 'requirements.txt'
+    #   - '**.py'
 
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Setup SSH Key
+        env:
+          HOST_SERVER: ${{ secrets.HOST_SERVER }}
+          HOST_KEY: ${{ secrets.HOST_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$HOST_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$HOST_SERVER" >> ~/.ssh/known_hosts 2>/dev/null
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
       - name: Login to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: $DOCKERHUB_USERNAME
+          password: $DOCKERHUB_TOKEN
 
       - name: Extract metadata (tags, labels)
         id: meta
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
         uses: docker/metadata-action@v5
         with:
-          images: ${{ secrets.DOCKERHUB_USERNAME }}/tipspesa-ai
+          images: $DOCKERHUB_USERNAME/tipspesa-ai
           tags: |
             type=raw,value=latest
             type=sha,format=short
@@ -46,18 +62,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Setup SSH Key
-        env:
-          HOST_SERVER: ${{ secrets.HOST_SERVER }}
-          HOST_KEY: ${{ secrets.HOST_KEY }}
-        run: |
-          mkdir -p ~/.ssh
-          echo "$HOST_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H "$HOST_SERVER" >> ~/.ssh/known_hosts 2>/dev/null
-
       - name: Deploy to Server
         env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
           HOST_SERVER: ${{ secrets.HOST_SERVER }}
         run: |
           ssh root@$HOST_SERVER << 'EOF'
@@ -66,7 +74,7 @@ jobs:
             cd ~/linux-lab
             
             # Create .env
-            printf '%s\n' "${{ secrets.ENV_FILE }}" > .env
+            printf '%s\n' "$ENV_FILE" > .env
 
             #stop container
             docker stop linux-lab
@@ -75,10 +83,10 @@ jobs:
             docker rm linux-lab
 
             #remove eks image if exists
-            docker rmi -f dennismuga/tipspesa-ai
+            docker rmi -f $DOCKERHUB_USERNAME/tipspesa-ai
 
             #run container
-            docker run -d --env-file .env --name linux-lab dennismuga/tipspesa-ai 
+            docker run -d --env-file .env --name linux-lab $DOCKERHUB_USERNAME/tipspesa-ai
 
             # IMPORTANT: ensure container is healthy
             docker ps
