@@ -17,7 +17,7 @@ MAX_ODD  = 1.2
 # Picks that are explicitly excluded regardless of odds/prob.
 EXCLUDED_PICKS = {
     "draws",
-    "under 0.5", "under 1.5", "under 2.5", 
+    "under 0.5", "under 1.5", "under 2.5", "under 3.5", "under 4.5"
 }
 
 class Picker:
