@@ -1,14 +1,9 @@
-# tasks/pick.py
+# tasks/picker.py
 
 from concurrent import futures
 from datetime import datetime
-import math
-import os
-import json
 import logging
-import re
-import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from dotenv import load_dotenv
 
 from utils.betika import Betika
@@ -18,6 +13,12 @@ logger = logging.getLogger(__name__)
 
 MIN_ODD  = 1.1
 MAX_ODD  = 1.2
+
+# Picks that are explicitly excluded regardless of odds/prob.
+EXCLUDED_PICKS = {
+    "draws",
+    "under 0.5", "under 1.5", "under 2.5", 
+}
 
 class Picker:
     def __init__(self):
@@ -40,21 +41,23 @@ class Picker:
         try:     
             markets = []
             for datum in match_details.get('data', []):
-                market = {
-                    "sub_type_id": int(datum.get('sub_type_id')),
-                    "prediction": datum.get('name'),
-                    "odds": [
-                        {
-                            "odd_key":           odd.get('odd_key'),
-                            "odd_value":         odd.get('odd_value'),
-                            "special_bet_value": odd.get('special_bet_value'),
-                            "outcome_id":        odd.get('outcome_id'),
-                        }
-                        for odd in datum.get('odds', []) if MIN_ODD < float(odd.get('odd_value')) < MAX_ODD
-                    ]
-                }
-                
-                markets.append(market)
+                prediction = datum.get('name')
+                if prediction not in EXCLUDED_PICKS: 
+                    market = {
+                        "sub_type_id": int(datum.get('sub_type_id')),
+                        "prediction": prediction,
+                        "odds": [
+                            {
+                                "odd_key":           odd.get('odd_key'),
+                                "odd_value":         odd.get('odd_value'),
+                                "special_bet_value": odd.get('special_bet_value'),
+                                "outcome_id":        odd.get('outcome_id'),
+                            }
+                            for odd in datum.get('odds', []) if MIN_ODD < float(odd.get('odd_value')) < MAX_ODD
+                        ]
+                    } 
+                            
+                    markets.append(market)
 
             if not markets:
                 logger.warning("No markets found for: %s", parent_match_id)
@@ -104,11 +107,11 @@ class Picker:
             total, page, events = self.betika.get_events(limit, page, live)
             matches.extend(
                 {
-                    "start_time":    datetime.strptime(
+                    "start_time":      datetime.strptime(
                         event.get('start_time'), '%Y-%m-%d %H:%M:%S'
                     ),
-                    "parent_match_id": int(event.get('parent_match_id')),
-                    "category":        event.get('category', ''),
+                    "parent_match_id":  int(event.get('parent_match_id')),
+                    "category":         event.get('category', ''),
                     "competition_name": event.get('competition_name', ''),
                 }
                 for event in events
