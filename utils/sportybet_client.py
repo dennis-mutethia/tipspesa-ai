@@ -185,23 +185,28 @@ class SportybetClient:
             data = self.post(endpoint, payload)
             if data and "data" in data:
                 results = [] 
-                for item in data["data"]:                    
-                    if item.get("status") > 0:  # Only consider matches that have started                        
+                for item in data["data"]:     
+                    if item.get("status") > 0:  # Only consider matches that have started  
+                        set_score = item.get("setScore")
+                        result = {
+                            "parent_match_id": item.get("eventId", "").replace("sr:match:", ""),
+                            "home_team": item.get("homeTeamName"),
+                            "away_team": item.get("awayTeamName"),
+                            "bet_pick": None,
+                            "home":set_score.split(":")[0] if set_score else None,
+                            "away": set_score.split(":")[1] if set_score else None,
+                            "status": None
+                        } 
+                                             
                         outcomes = item.get("markets", [{}])[0].get("outcomes", [{}]) if item.get("markets") else None
-                        if outcomes:
-                            set_score = item.get("setScore")
+                        if outcomes:  
+                            result["bet_pick"] = outcomes[0].get("desc") if "desc" in outcomes[0] else None
                             status = "WON" if outcomes[0].get("isWinning") == 1 else "LOST"
                             status = status if item.get("status") >= 3 else item.get("playedSeconds").split(":")[0] + " mins" if item.get("playedSeconds") else None                            
-                            if status:                                                          
-                                results.append({
-                                    "parent_match_id": item.get("eventId", "").replace("sr:match:", ""),
-                                    "home_team": item.get("homeTeamName"),
-                                    "away_team": item.get("awayTeamName"),
-                                    "bet_pick": outcomes[0].get("desc") if "desc" in outcomes[0] else None,
-                                    "home":set_score.split(":")[0] if set_score else None,
-                                    "away": set_score.split(":")[1] if set_score else None,
-                                    "status": status
-                                })
+                            if status: 
+                                result["status"] = status                                                       
+                                
+                        results.append(result)
                                 
                 return results
             
