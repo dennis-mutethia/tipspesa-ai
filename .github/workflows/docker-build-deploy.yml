@@ -48,8 +48,8 @@ jobs:
 
       - name: Setup SSH Key
         env:
-          HOST_SERVER: ${{ github.ref_name == 'main' && secrets.HOST_SERVER || secrets.DEV_HOST_SERVER }}
-          HOST_KEY: ${{ github.ref_name == 'main' && secrets.HOST_KEY || secrets.DEV_HOST_KEY }}
+          HOST_SERVER: ${{ secrets.HOST_SERVER }}
+          HOST_KEY: ${{ secrets.HOST_KEY }}
         run: |
           mkdir -p ~/.ssh
           echo "$HOST_KEY" > ~/.ssh/id_rsa
@@ -58,7 +58,7 @@ jobs:
 
       - name: Deploy to Server
         env:
-          HOST_SERVER: ${{ github.ref_name == 'main' && secrets.HOST_SERVER || secrets.DEV_HOST_SERVER }}
+          HOST_SERVER: ${{ secrets.HOST_SERVER }}
         run: |
           ssh root@$HOST_SERVER << 'EOF'
             set -e
@@ -66,7 +66,7 @@ jobs:
             cd ~/linux-lab
             
             # Create .env
-            printf '%s\n' "${{ github.ref_name == 'main' && secrets.ENV_FILE || secrets.DEV_ENV_FILE }}" > .env
+            printf '%s\n' "${{ secrets.ENV_FILE }}" > .env
 
             #stop container
             docker stop linux-lab
