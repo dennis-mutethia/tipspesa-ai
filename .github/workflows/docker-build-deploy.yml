@@ -59,31 +59,43 @@ jobs:
 
       - name: Deploy to Server
         env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
           HOST_SERVER: ${{ secrets.HOST_SERVER }}
         run: |
-          ssh root@$HOST_SERVER << 'EOF'
+          # write the .env locally on the runner first, then scp it over —
+          # avoids heredoc quoting/escaping issues entirely
+          printf '%s\n' "$ENV_FILE" > .env
+          scp -i ~/.ssh/id_rsa .env root@$HOST_SERVER:~/linux-lab/.env
+
+          ssh -i ~/.ssh/id_rsa root@$HOST_SERVER IMAGE="$DOCKERHUB_USERNAME/tipspesa-ai" bash -s << 'EOF'
             set -e
-            
             cd ~/linux-lab
-            
-            # Create .env
-            printf '%s\n' "$ENV_FILE" > .env
 
-            #stop container
-            docker stop linux-lab
+            # stop container if it exists and is running (ignore errors)
+            docker stop linux-lab 2>/dev/null || true
 
-            #remove container
-            docker rm linux-lab
+            # remove container if it exists (ignore errors)
+            docker rm linux-lab 2>/dev/null || true
 
-            #remove eks image if exists
-            docker rmi -f ${{ secrets.DOCKERHUB_USERNAME }}/tipspesa-ai
+            # remove old image if it exists (ignore errors)
+            docker rmi -f "$IMAGE" 2>/dev/null || true
 
-            #run container
-            docker run -d --env-file .env --name linux-lab ${{ secrets.DOCKERHUB_USERNAME }}/tipspesa-ai
+            # pull explicitly so you get a fresh image even if tag didn't change locally
+            docker pull "$IMAGE"
 
-            # IMPORTANT: ensure container is healthy
-            docker ps
+            # run container
+            docker run -d --env-file .env --name linux-lab "$IMAGE"
 
+            # give it a moment then check health
+            sleep 3
+            docker ps --filter "name=linux-lab"
+
+            if [ "$(docker inspect -f '{{.State.Running}}' linux-lab 2>/dev/null)" != "true" ]; then
+              echo "Container failed to start!"
+              docker logs linux-lab --tail 50
+              exit 1
+            fi
           EOF
 
       - name: Deployment Summary
