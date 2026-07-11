@@ -1,5 +1,6 @@
 
 import logging
+from tasks.picker import Picker
 from tasks.predict import Predict
 from tasks.results import Results
 from tasks.autobet import Autobet
@@ -15,11 +16,12 @@ logging.basicConfig(
 )
 
 if __name__ == "__main__":
+    Picker()()
     # # Withdraw()()
-    Predict()()
+    #Predict()()
     Autobet()()  
     #SyncBets()()      
-    # Results()()
+    #Results()()
        
     
     # pesapal = Pesapal()
