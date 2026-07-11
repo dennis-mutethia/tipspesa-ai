@@ -125,7 +125,7 @@ def get_matches():
     completed_matches = [
         m for m in matches
         if m.kickoff.replace(tzinfo=NAIROBI_TZ) < current_time
-        and m.status
+        #and m.status
         and 'mins' not in m.status.lower()
     ]
     
