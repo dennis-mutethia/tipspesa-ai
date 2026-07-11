@@ -266,7 +266,7 @@ class Autobet:
             )
 
             # STEP 3: bankroll allocation (Kelly)
-            usable = bankroll * 0.5
+            usable = bankroll #* 0.5
             stakes = self.calculate_stake(bankroll, slips)
 
             # STEP 4: execute bets

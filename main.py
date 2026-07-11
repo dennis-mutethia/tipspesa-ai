@@ -8,6 +8,7 @@ from apscheduler.triggers.cron import CronTrigger
 import pytz 
 
 from tasks.autobet import Autobet
+from tasks.picker import Picker
 from tasks.predict import Predict
 from tasks.results import Results
 from tasks.sync_bets import SyncBets
@@ -30,6 +31,10 @@ def results_task():
 def predict_task():
     predict_instance = Predict()
     predict_instance()   
+
+def picker_task():
+    picker_instance = Picker()
+    picker_instance()   
         
 def autobet_task():
     sync_bets_task()   
@@ -64,13 +69,13 @@ if __name__ == "__main__":
     )
         
     scheduler.add_job(
-        func=predict_task,
+        func=picker_task,
         trigger=CronTrigger(
             hour="*",   
             minute="0/30",  # every 30mins
             second="0"
         ),
-        id="predict_task",
+        id="picker_task",
         replace_existing=True,
         misfire_grace_time=60,  # 1min grace
         coalesce=True

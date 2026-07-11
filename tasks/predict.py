@@ -613,9 +613,6 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
         logger.info("Filtered out %d blacklisted matches early", skipped)
         return filtered
 
-    def chunk_list(self, lst, n):
-        size = math.ceil(len(lst) / n)
-        return [lst[i:i + size] for i in range(0, len(lst), size)]
 
     def predict_batch(self, match_id, gemini):
         if not gemini.models:
