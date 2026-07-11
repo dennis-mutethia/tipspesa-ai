@@ -113,7 +113,8 @@ def get_matches():
     
     live_matches = [
         m for m in matches
-        if m.status and 'mins' in m.status.lower()
+        if m.status 
+        and 'mins' in m.status.lower()
     ]
     
     upcoming_matches = [
