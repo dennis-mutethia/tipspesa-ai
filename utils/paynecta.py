@@ -1,6 +1,7 @@
 
 import logging
 import os
+import time
 from dotenv import load_dotenv
 import requests
 
@@ -53,6 +54,7 @@ def initialize_payment(phone: int, amount: int):
         return response_json
     except Exception as e:
         logger.error("Error initializing payment: %s", e)
+        time.sleep(10)
         return None
     
 
