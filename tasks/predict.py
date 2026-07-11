@@ -479,6 +479,10 @@ Return ONLY the JSON below. No prose, no markdown fences, no explanation.
                 "OVER_0_5": "OVER 0.5",
                 "OVER_1_5": "OVER 1.5",
                 "OVER_2_5": "OVER 2.5",
+                
+                "OVER_0_5_GOALS": "OVER 0.5",
+                "OVER_1_5_GOALS": "OVER 1.5",
+                "OVER_2_5_GOALS": "OVER 2.5",
             }
             bet_pick = PICK_ALIASES.get(bet_pick, bet_pick)
 
