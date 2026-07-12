@@ -18,6 +18,7 @@ HEADERS = {
     "X-API-Key": f"{os.getenv("PAYNECTA_API_KEY")}"
 }
 TIMEOUT_SEC = 60
+SLEEP_SEC = 10
     
 def verify():
     try:
@@ -54,7 +55,7 @@ def initialize_payment(phone: int, amount: int):
         return response_json
     except Exception as e:
         logger.error("Error initializing payment: %s", e)
-        time.sleep(10)
+        time.sleep(SLEEP_SEC)
         return None
     
 
