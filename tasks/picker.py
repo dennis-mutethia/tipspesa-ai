@@ -3,8 +3,8 @@
 from concurrent import futures
 from datetime import datetime
 import logging
+import random
 from concurrent.futures import ThreadPoolExecutor
-from random import random
 from dotenv import load_dotenv
 
 from utils.betika import Betika
