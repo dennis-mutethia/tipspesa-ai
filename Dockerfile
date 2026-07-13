@@ -23,4 +23,4 @@ COPY . .
 EXPOSE 8000
 
 # Run application
-ENTRYPOINT ["python", "thief.py"]
+ENTRYPOINT ["python", "main.py"]
