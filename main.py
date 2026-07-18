@@ -47,8 +47,9 @@ def sync_bets_task():
     sync_bets_instance()  
     
 def withdraw_task():
-    withdraw_instance = Withdraw()
-    withdraw_instance()      
+    #withdraw_instance = Withdraw()
+    #withdraw_instance()      
+    pass
 
 if __name__ == "__main__":
     # Start the scheduler with explicit timezone
