@@ -30,7 +30,7 @@ class Results:
             day='-1', 
             comparator='>=',
             status="""
-                AND kickoff > CURRENT_TIMESTAMP - INTERVAL '12 hour' 
+                AND kickoff > CURRENT_TIMESTAMP - INTERVAL '24 hour' 
                 AND kickoff < CURRENT_TIMESTAMP
                 AND (status NOT IN ('WON', 'LOST') OR status IS NULL)
             """, #only matches in play
