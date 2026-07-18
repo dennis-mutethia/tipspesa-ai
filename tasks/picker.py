@@ -16,10 +16,14 @@ MIN_ODD  = 1.1
 MAX_ODD  = 1.2
 
 # Picks that are explicitly excluded regardless of odds/prob.
-EXCLUDED_PICKS = {
+EXCLUDED_PICKS = [
     "draws",
     "under 0.5", "under 1.5", "under 2.5", "under 3.5", "under 4.5"
-}
+]
+
+INCLUDED_PICKS = [
+    "MULTIGOALS", "10 MINUTES - 1X2 FROM 1ST TO 10TH"
+]
 
 class Picker:
     def __init__(self):
@@ -43,7 +47,7 @@ class Picker:
             markets = []
             for datum in match_details.get('data', []):
                 prediction = datum.get('name')
-                if prediction not in EXCLUDED_PICKS: 
+                if prediction in INCLUDED_PICKS and prediction not in EXCLUDED_PICKS: 
                     market = {
                         "sub_type_id": int(datum.get('sub_type_id')),
                         "prediction": prediction,

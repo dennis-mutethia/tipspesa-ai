@@ -69,13 +69,13 @@ if __name__ == "__main__":
     )
         
     scheduler.add_job(
-        func=predict_task,
+        func=picker_task,
         trigger=CronTrigger(
             hour="*",   
             minute="0/30",  # every 30mins
             second="0"
         ),
-        id="prefict_task",
+        id="picker_task",
         replace_existing=True,
         misfire_grace_time=60,  # 1min grace
         coalesce=True

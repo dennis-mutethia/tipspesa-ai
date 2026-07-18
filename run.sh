@@ -10,4 +10,4 @@ docker rm linux-lab-ai
 docker rmi -f dennismuga/tipspesa-ai
 
 #run container
-docker run -d --env-file .env --name ubuntu-lab-ai dennismuga/tipspesa-ai 
+#linai 
