@@ -16,14 +16,16 @@ MIN_ODD  = 1.1
 MAX_ODD  = 1.2
 
 # Picks that are explicitly excluded regardless of odds/prob.
-EXCLUDED_PICKS = [
+EXCLUDED_MARKETS = [
     "draws",
     "under 0.5", "under 1.5", "under 2.5", "under 3.5", "under 4.5"
 ]
 
-INCLUDED_PICKS = [
+INCLUDED_MARKETS = [
     "MULTIGOALS"
 ]
+
+INCLUDED_PICKS = [ "1-4" ]
 
 class Picker:
     def __init__(self):
@@ -47,7 +49,7 @@ class Picker:
             markets = []
             for datum in match_details.get('data', []):
                 prediction = datum.get('name')
-                if prediction in INCLUDED_PICKS and prediction not in EXCLUDED_PICKS: 
+                if prediction in INCLUDED_MARKETS and prediction not in EXCLUDED_MARKETS: 
                     market = {
                         "sub_type_id": int(datum.get('sub_type_id')),
                         "prediction": prediction,
@@ -85,7 +87,7 @@ class Picker:
                         "odd":               odd.get('odd_value'),
                         "special_bet_value": odd.get('special_bet_value'),
                         "outcome_id":        odd.get('outcome_id')                        
-                    }
+                    } if odd.get("odd_key") in INCLUDED_PICKS else {}
                     
                     self.db.insert_matches([picked_match])
                     logger.info(
