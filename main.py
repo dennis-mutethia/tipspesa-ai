@@ -60,7 +60,7 @@ if __name__ == "__main__":
         func=results_task,
         trigger=CronTrigger(
             hour="*",   # Every hour
-            minute="*", # Every minute
+            minute="*/5", # Every minute
             second="0"  
         ),
         id="results_cron",
