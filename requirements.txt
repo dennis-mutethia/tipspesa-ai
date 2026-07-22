@@ -4,6 +4,7 @@ Flask
 Flask-Login
 flask-jwt-extended
 google-genai
+lipana
 psycopg2-binary
 python-dotenv
 pytz

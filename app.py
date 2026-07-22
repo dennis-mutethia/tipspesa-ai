@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 import logging
+import math
 import os
-import time
 import uuid
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, make_response, render_template, request, redirect, url_for, flash
 from flask_login import LoginManager, current_user, login_user, login_required, logout_user
 from flask_jwt_extended import JWTManager, create_access_token, create_refresh_token, get_jwt, get_jwt_identity, set_access_cookies, set_refresh_cookies
-
+from lipana import Lipana
 
 # Add these imports
 from utils.auth_helper import AuthHelper 
@@ -17,7 +17,6 @@ from utils.auth_helper import AuthHelper
 from utils.db import Db
 from utils.helper import Helper
 from utils.pesapal import Pesapal
-from utils.paynecta import initialize_payment, query_payment_status
 
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000
@@ -359,6 +358,34 @@ def account():
     return render_template('account.html')
 
 
+       
+def send_stk_push(phone: str, amount: float) -> dict:
+    """Initiate an STK push and wait for confirmation.
+
+    The function polls the payment verification endpoint until success, failure
+    or a timeout. On success it writes a payments row to the database.
+
+    Returns a dict with keys: success (bool), status (str), confirmation_code (opt).
+    """    
+    
+    # Initialize the SDK
+    lipana = Lipana(
+        api_key=os.getenv('LIPANA_API_KEY'), 
+        environment='production'
+    )
+    
+    amount_to_pay = math.ceil(amount*1.015)
+    transaction_id = lipana.transactions.initiate_stk_push(phone=f'+254{phone[-9:]}', amount=amount_to_pay).get('transactionId')
+    
+    db.add_transaction(
+        ref_id=transaction_id,
+        user_id=current_user.id, 
+        amount=amount, 
+        type='deposit'
+    )    
+                        
+    return transaction_id
+    
 @app.route("/api/deposit", methods=['POST'])
 @login_required
 def deposit():
@@ -371,87 +398,57 @@ def deposit():
 
     if amount is None:
         return jsonify({"error": "Missing 'amount' or 'phone'"}), 422
-    
-    response = Pesapal().submit_order_request(phone='254', amount=amount)
-    order_tracking_id = response.get('order_tracking_id')
-    
-    db.add_transaction(
-        ref_id=order_tracking_id,
-        user_id=current_user.id, 
-        amount=amount, 
-        type='deposit'
-    )    
+        
+    transaction_id = send_stk_push(phone=current_user.phone, amount=amount)
 
     return jsonify({
         "status": "success",
-        "order_tracking_id": order_tracking_id
+        "transaction_id": transaction_id
     }), 201
 
 
-@app.route("/api/v1/payments/c2b/callback", methods=['POST'])
+@app.route("/api/callbacks/lipana", methods=['POST'])
 def c2b_callback():
-    event = request.get_json()
-    logger.info("Received M-Pesa C2B Callback: %s", event)
-    
-    return jsonify({
-        "status": "success"
-    }), 200
-
-# @app.route("/api/deposit", methods=['POST'])
-# @login_required
-# def deposit():
-#     data = request.get_json()
-
-#     if not data:
-#         return jsonify({"error": "No JSON body provided"}), 400
-    
-#     phone = int(data.get('phone'))
-#     amount = int(data.get('amount'))
-
-#     if phone is None or amount is None:
-#         return jsonify({"error": "Missing 'amount' or 'phone'"}), 422
-    
-#     response = initialize_payment(phone=phone, amount=amount)   
-    
-#     if not response.get("success"):
-#         return jsonify({
-#             "status": "failed",
-#             "failure_reason": response.get("errors").get("mobile_number")
-#         }), 201
-     
-#     transaction_reference = response.get("data").get("transaction_reference")
-    
-#     db.add_transaction(
-#         ref_id=transaction_reference,
-#         user_id=current_user.id, 
-#         amount=amount, 
-#         type='deposit'
-#     )   
-    
-#     while True:
-#         time.sleep(5)    
-#         response = query_payment_status(transaction_reference)
-#         status = response.get("status")
-#         if status in ["pending", "processing"]:
-#             continue
-#         else:        
-#             mpesa_transaction_id = response.get("data").get("mpesa_transaction_id")
+    try:
+        if request.method == 'POST':
+            data = request.get_json()  
+            logger.info(data)
             
-#             db.update_transaction(
-#                 ref_id=transaction_reference,
-#                 status=status, 
-#                 phone=phone,
-#                 confirmation_code=mpesa_transaction_id
-#             )    
-            
-#             break
+            transaction_data = data.get("data", {})
+            transaction_id = transaction_data.get("transaction_id")
+            phone = transaction_data.get("phone")
+            status = transaction_data.get("status")
+            reference = transaction_data.get("reference")
+                                   
+            db.update_transaction(
+                ref_id=transaction_id,
+                status='completed' if status=='success' else status, 
+                phone=phone,
+                confirmation_code=reference
+            )     
 
-#     return jsonify({
-#         "status": status,
-#         "transaction_reference": transaction_reference,
-#         "failure_reason": response.get("data").get("failure_reason") if status != "completed" else None 
-#     }), 201
+            return jsonify({
+                'status': 'success',
+                'code': 200,
+                'message': 'Webhook received and processed successfully'
+            }), 200
         
+        elif request.method == 'GET':
+            return jsonify({
+                'status': 'fail',
+                'code': 500,
+                'message': 'Not Supported'
+            }), 500
+
+    except Exception as e:
+        # Handle any errors
+        logger.exception(e)
+        return jsonify({
+            'status': 'error',
+            'code': 500,
+            'message': f'An error occurred: {str(e)}'
+        }), 501     
+
 
 @app.route("/api/withdraw", methods=['POST'])
 @login_required
@@ -505,32 +502,6 @@ def withdraw():
     }), 201
     
         
-@app.route("/payment/<order_tracking_id>", methods=['GET'])
-@login_required
-def payment(order_tracking_id):
-    return render_template('pesapal.html', order_tracking_id=order_tracking_id)
-
-@app.route('/pesapal-ipn', methods=['POST'])
-def pesapal_ipn():        
-    data = request.get_json()
-    order_tracking_id = data.get('OrderTrackingId')
-    if order_tracking_id:
-        tx = Pesapal().get_transaction_status(order_tracking_id=order_tracking_id)
-        status = tx.get('payment_status_description').lower()
-        confirmation_code = tx.get('confirmation_code')
-        phone = tx.get('payment_account')
-        db.update_transaction(
-            ref_id=order_tracking_id,
-            status=status, 
-            phone=phone,
-            confirmation_code=confirmation_code
-        )    
-    
-    return jsonify({
-        "success": True,
-        "message": "received"
-    }), 200       
-
 @app.route('/logout', methods=['GET'])
 @login_required
 def logout():

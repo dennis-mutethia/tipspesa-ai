@@ -327,7 +327,7 @@
         const amt  = parseFloat(document.getElementById('dep-amount').value) || 0;
         const info = document.getElementById('dep-info');
         if (!amt) { info.style.display = 'none'; return; }
-        const fee  = mpesaFee(amt);
+        const fee  = Math.ceil(amt*0.015);
         info.style.display = 'block';
         document.getElementById('di-amount').textContent = fmt(amt);
         document.getElementById('di-fee').textContent    = fmt(fee);
@@ -365,8 +365,9 @@
             });
             const data = await res.json();
             if (data.status === 'success') {
-                closeModal('deposit');                
-                window.location.href = `/payment/${data.order_tracking_id}`;
+                closeModal('deposit');  
+                // alert("Deposit Initiated... Input MPESA PIN");              
+                // window.location.href = `/payment/${data.order_tracking_id}`;
             } else {
                 alert(data.failure_reason);
             }
