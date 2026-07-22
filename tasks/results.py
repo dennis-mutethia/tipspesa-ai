@@ -45,7 +45,9 @@ class Results:
                 logger.info(
                     "Updated match: %s vs %s [%s] %s:%s → %s",
                     match.get("home_team"), match.get("away_team"), match.get("bet_pick"), match.get("home"), match.get("away"), match.get("status"),
-                )        
+                )  
+                
+            self.db.update_match_results_multigoals()      
             
         else:
             logger.info("Sleeping for %d minutes", 60)

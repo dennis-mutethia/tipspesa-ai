@@ -514,6 +514,30 @@ class Db:
                 })
         except SQLAlchemyError as e:
             logger.error("Error updating match results: %s", e)
+            
+            
+    def update_match_results_multigoals(self) -> None:
+        query = text("""
+            UPDATE matches
+            SET status = 'WON'
+            WHERE (
+                bet_pick = '1-4'
+                AND (home_results+away_results) > 0
+                AND (home_results+away_results) < 5
+            )
+            OR (
+                status = 'LOST' AND (
+                    home_results IS NULL
+                    OR away_results IS NULL
+                )
+            )
+        """)
+
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(query)
+        except SQLAlchemyError as e:
+            logger.error("Error updating match results: %s", e)
 
     def get_active_profiles(self) -> List[tuple]:
         query = text("""
