@@ -269,7 +269,7 @@ class Autobet:
 
             # STEP 3: bankroll allocation (Kelly)
             usable = bankroll * USABLE_BANKROLL_PERC
-            stakes = self.calculate_stake(bankroll, slips)
+            stakes = self.calculate_stake(usable, slips)
 
             # STEP 4: execute bets
             for i, (slip, stake) in enumerate(zip(slips, stakes)):
