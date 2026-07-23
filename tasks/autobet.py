@@ -8,7 +8,9 @@ from utils.db import Db
 logger = logging.getLogger(__name__)
 
 MAX_BANKROLL = 10000  # cap bankroll for Kelly calculations to prevent overbetting
-USABLE_BANKROLL_PERC = 0.5 #use 70% of bankroll
+
+USABLE_BANKROLL_PERC = 0.5 #use 50% of bankroll
+
 MIN_ODD = 1.6  # minimum odd threshold for a slip (single or combined) to be considered for betting
 
 class Autobet:
