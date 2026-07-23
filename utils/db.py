@@ -559,7 +559,8 @@ class Db:
         query = text("""
             SELECT p.phone, p.password, p.profile_id, token
             FROM profiles p
-            JOIN users u ON u.id=:user_id
+            JOIN users u ON u.profile_id=p.profile_id
+            WHERE u.id=:user_id
         """)
 
         try:
