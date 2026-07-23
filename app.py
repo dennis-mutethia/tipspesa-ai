@@ -17,6 +17,7 @@ from utils.auth_helper import AuthHelper
 from utils.db import Db
 from utils.helper import Helper
 from utils.pesapal import Pesapal
+from utils.waha import WAHA
 
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000
@@ -493,6 +494,10 @@ def withdraw():
             phone=current_user.phone,
             confirmation_code=confirmation_code
         )    
+        #notify
+        sms = f'New withdraw Request \nPHONE: `{current_user.phone}`` \nAMOUNT: `{amount*0.8}`'
+        WAHA().send_text(f"254{profile[0][-9:]}@c.us", sms) 
+        
     else:
         message = 'Request could not be processed. Try again later'
     
