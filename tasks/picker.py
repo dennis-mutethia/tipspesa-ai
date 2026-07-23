@@ -27,6 +27,8 @@ INCLUDED_MARKETS = [
 
 INCLUDED_PICKS = [ "1-4" ]
 
+BLACKLISTED_COUNTRIES = ["CHINA"]
+
 class Picker:
     def __init__(self):
         load_dotenv()
@@ -130,8 +132,11 @@ class Picker:
         for m in sorted_matches:
             if last_pick and m['start_time'] < last_pick:
                 continue
-        
-            filtered.append(m['parent_match_id'])
+            
+            if m['category'].upper() not in BLACKLISTED_COUNTRIES:        
+                filtered.append(m['parent_match_id'])
+            else:
+                skipped += 1
 
         logger.info("Filtered out %d blacklisted matches early", skipped)
         return filtered

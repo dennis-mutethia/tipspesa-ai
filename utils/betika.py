@@ -132,7 +132,9 @@ class Betika():
                     "home_team": home,
                     "away_team": away,
                     "parent_match_id": parent_match_id,
-                    "start_time": start_time
+                    "start_time": start_time,
+                    "competition_name": competition_name,
+                    "category": category
                 }
                 events.append(event)
 
