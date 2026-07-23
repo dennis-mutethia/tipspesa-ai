@@ -541,9 +541,9 @@ class Db:
 
     def get_active_profiles(self) -> List[tuple]:
         query = text("""
-            SELECT p.phone, p.password, profile_id, p.token, u.id
+            SELECT p.phone, p.password, p.profile_id, p.token, u.id
             FROM profiles p
-            LEFT JOIN users u ON u.is_active IS TRUE
+            LEFT JOIN users u ON u.is_active IS TRUE AND u.profile_id=p.profile_id
             WHERE p.is_active IS TRUE
         """)
 
