@@ -495,7 +495,7 @@ def withdraw():
             confirmation_code=confirmation_code
         )    
         #notify
-        sms = f'New withdraw Request \nPHONE: `{current_user.phone}`` \nAMOUNT: `{int(amount*0.8)}`'
+        sms = f'New withdraw Request \nPHONE: `{current_user.phone}` \nAMOUNT: `{int(amount)}` \nNET:  `{int(amount*0.8)}`'
         WAHA().send_text(f"254{profile[0][-9:]}@c.us", sms) 
         
     else:
