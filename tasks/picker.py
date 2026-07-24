@@ -27,7 +27,7 @@ INCLUDED_MARKETS = [
 
 INCLUDED_PICKS = [ "1-4" ]
 
-BLACKLISTED_COUNTRIES = ["CHINA"]
+BLACKLISTED_COUNTRIES = ["ARGENTINA", "BRAZIL", "CHINA"]
 
 class Picker:
     def __init__(self):
