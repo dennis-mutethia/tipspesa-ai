@@ -84,7 +84,7 @@
       <div class="metric"><div class="metric-label">Total Won</div><div class="metric-value green">${fmt(won)} (${wonCount})</div></div>
       <div class="metric"><div class="metric-label">Total Lost</div><div class="metric-value red">${fmt(lost)} (${lostCount})</div></div>
       <div class="metric"><div class="metric-label">Net Profit/Loss</div><div class="metric-value ${profit < 0 ? 'red' : 'green'}">${profit >= 0 ? '+' : ''}${fmt(profit)}</div>
-<div class="metric-label">${roi} Return On Investments</div>
+<div class="metric-label ${profit < 0 ? 'red' : 'green'}">${roi}% Return On Investments</div>
 </div>
       <div class="metric"><div class="metric-label">Pending</div><div class="metric-value yellow">${fmt(pending)} (${pendingCount})</div></div>
     `;
