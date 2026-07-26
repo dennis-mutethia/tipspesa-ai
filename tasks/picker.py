@@ -92,7 +92,7 @@ class Picker:
                     } if odd.get("odd_key") in INCLUDED_PICKS else None
                     
                     if picked_match:
-                        #self.db.insert_matches([picked_match])
+                        self.db.insert_matches([picked_match])
                         logger.info(
                             "Accepted: %s | %s | odd=%.2f prob=%d",
                             picked_match.get("bet_pick"),
