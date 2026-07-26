@@ -16,10 +16,10 @@ logging.basicConfig(
 )
 
 if __name__ == "__main__":
-    #Picker()()
+    Picker()()
     # # Withdraw()()
     #Predict()()
-    Autobet()()  
+    #Autobet()()  
     #SyncBets()()      
     #Results()()
        

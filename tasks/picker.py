@@ -16,16 +16,16 @@ MIN_ODD  = 1.1
 MAX_ODD  = 1.2
 
 # Picks that are explicitly excluded regardless of odds/prob.
-EXCLUDED_MARKETS = [
-    "draws",
-    "under 0.5", "under 1.5", "under 2.5", "under 3.5", "under 4.5"
-]
+# EXCLUDED_MARKETS = [
+#     "draws",
+#     "under 0.5", "under 1.5", "under 2.5", "under 3.5", "under 4.5"
+# ]
 
 INCLUDED_MARKETS = [
-    "MULTIGOALS"
+    "TOTAL" #"MULTIGOALS"
 ]
 
-INCLUDED_PICKS = [ "1-4" ]
+INCLUDED_PICKS = [ "over 0.5" ]
 
 BLACKLISTED_COUNTRIES = ["ARGENTINA", "BRAZIL", "CHINA", "REPUBLIC OF KOREA"]
 
@@ -51,7 +51,7 @@ class Picker:
             markets = []
             for datum in match_details.get('data', []):
                 prediction = datum.get('name')
-                if prediction in INCLUDED_MARKETS and prediction not in EXCLUDED_MARKETS: 
+                if prediction in INCLUDED_MARKETS: 
                     market = {
                         "sub_type_id": int(datum.get('sub_type_id')),
                         "prediction": prediction,
@@ -89,18 +89,19 @@ class Picker:
                         "odd":               odd.get('odd_value'),
                         "special_bet_value": odd.get('special_bet_value'),
                         "outcome_id":        odd.get('outcome_id')                        
-                    } if odd.get("odd_key") in INCLUDED_PICKS else {}
+                    } if odd.get("odd_key") in INCLUDED_PICKS else None
                     
-                    self.db.insert_matches([picked_match])
-                    logger.info(
-                        "Accepted: %s | %s | odd=%.2f prob=%d",
-                        picked_match.get("bet_pick"),
-                        picked_match.get("category"),
-                        float(picked_match.get("odd", 0)),
-                        int(picked_match.get("overall_prob", 0)),
-                    )
-                    
-                    return 1                        
+                    if picked_match:
+                        #self.db.insert_matches([picked_match])
+                        logger.info(
+                            "Accepted: %s | %s | odd=%.2f prob=%d",
+                            picked_match.get("bet_pick"),
+                            picked_match.get("category"),
+                            float(picked_match.get("odd", 0)),
+                            int(picked_match.get("overall_prob", 0)),
+                        )
+                        
+                        return 1                        
 
         except Exception as e:
             logger.error("pick_match error [%s]: %s", parent_match_id, e)
