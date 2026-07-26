@@ -1,10 +1,10 @@
 # tasks/picker.py
 
-from concurrent import futures
-from datetime import datetime
 import logging
 import random
-from concurrent.futures import ThreadPoolExecutor
+from concurrent import futures
+from datetime import datetime
+
 from dotenv import load_dotenv
 
 from utils.betika import Betika
@@ -155,7 +155,7 @@ class Picker:
 
             logger.info("Found %d unpicked matches", len(new_match_ids))            
             
-            with ThreadPoolExecutor() as executor:
+            with futures.ThreadPoolExecutor() as executor:
                 futures_ = [
                     executor.submit(self.pick_match, match_id)
                     for match_id in new_match_ids
