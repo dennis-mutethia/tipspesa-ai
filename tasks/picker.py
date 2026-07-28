@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from utils.betika import Betika
 from utils.db import Db
 
+
 logger = logging.getLogger(__name__)
 
 MIN_ODD  = 1.05
