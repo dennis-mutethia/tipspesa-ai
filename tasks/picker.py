@@ -13,7 +13,7 @@ from utils.db import Db
 logger = logging.getLogger(__name__)
 
 MIN_ODD  = 1.05
-MAX_ODD  = 1.2
+MAX_ODD  = 1.30
 
 # Picks that are explicitly excluded regardless of odds/prob.
 # EXCLUDED_MARKETS = [
@@ -35,79 +35,82 @@ class Picker:
         self.betika       = Betika()
         self.db           = Db()
     
+    
+    def filter_match(self, match_details: dict, market: str, pick: str, max_odd: float):
+        meta = match_details.get('meta')  
+        try:           
+            for datum in match_details.get('data', []):
+                if datum.get('name') == market: 
+                    for odd in datum.get('odds', []):
+                        if odd.get('odd_key') == pick and float(odd.get('odd_value')) < max_odd:
+                            return {
+                                "odd_key":           odd.get('odd_key'),
+                                "odd_value":         odd.get('odd_value'),
+                                "special_bet_value": odd.get('special_bet_value'),
+                                "outcome_id":        odd.get('outcome_id'),
+                            }     
+
+        except Exception as e:
+            logger.error("duo_analyst error [%s vs %s]: %s", meta.get('home_team'), meta.get('away_team'), e)
+        
+        return None
+     
                 
     def pick_match(self, parent_match_id: int) -> dict | None:
         logger.info("picking match %s ...", parent_match_id)
         url = f'https://api.betika.com/v1/uo/match?parent_match_id={parent_match_id}'
         match_details = self.betika.get_data(url)
         if not match_details:
-            return None, None
+            return 0
 
         meta = match_details.get('meta')
         if not meta:
-            return None
-          
-        try:     
-            markets = []
-            for datum in match_details.get('data', []):
-                prediction = datum.get('name')
-                if prediction in INCLUDED_MARKETS: 
-                    market = {
-                        "sub_type_id": int(datum.get('sub_type_id')),
-                        "prediction": prediction,
-                        "odds": [
-                            {
-                                "odd_key":           odd.get('odd_key'),
-                                "odd_value":         odd.get('odd_value'),
-                                "special_bet_value": odd.get('special_bet_value'),
-                                "outcome_id":        odd.get('outcome_id'),
-                            }
-                            for odd in datum.get('odds', []) if MIN_ODD < float(odd.get('odd_value')) < MAX_ODD
-                        ]
-                    } 
-                            
-                    markets.append(market)
-
-            if not markets:
-                logger.warning("No markets found for: %s", parent_match_id)
+            return 0        
+        
+        try:            
+            picked_odd = None
+            if self.filter_match(match_details, market="MULTIGOALS", pick="3-6", max_odd=1.6):
+                picked_odd = self.filter_match(match_details, market="TOTAL", pick="over 1.5", max_odd=1.3)                
+            elif self.filter_match(match_details, market="MULTIGOALS", pick="1-4", max_odd=1.3):
+                picked_odd = self.filter_match(match_details, market="TOTAL", pick="over 0.5", max_odd=1.2)               
                 
+            if picked_odd:                
+                picked_match = {
+                    "parent_match_id":   meta.get('parent_match_id'),
+                    "match_id":          meta.get('match_id', ''),
+                    "start_time":        meta.get('start_time', ''),
+                    "home_team":         meta.get('home_team', ''),
+                    "away_team":         meta.get('away_team', ''),
+                    "category":          meta.get('category', ''),
+                    "competition_name":  meta.get('competition_name', ''),
+                    "overall_prob":      random.randint(80, 98),
+                    "sub_type_id":       18,
+                    "prediction":        "TOTAL",
+                    "bet_pick":          picked_odd.get("odd_key"),
+                    "odd":               picked_odd.get('odd_value'),
+                    "special_bet_value": picked_odd.get('special_bet_value'),
+                    "outcome_id":        picked_odd.get('outcome_id')                        
+                } 
+                
+                self.db.insert_matches([picked_match])
+                logger.info(
+                    "Accepted: %s | %s | odd=%.2f prob=%d",
+                    picked_match.get("bet_pick"),
+                    picked_match.get("category"),
+                    float(picked_match.get("odd", 0)),
+                    int(picked_match.get("overall_prob", 0)),
+                )
+                
+                return 1
             
-            for market in markets:
-                for odd in market.get('odds', []):
-                    picked_match = {
-                        "parent_match_id":   meta.get('parent_match_id', parent_match_id),
-                        "match_id":          meta.get('match_id', ''),
-                        "start_time":        meta.get('start_time', ''),
-                        "home_team":         meta.get('home_team', ''),
-                        "away_team":         meta.get('away_team', ''),
-                        "category":          meta.get('category', ''),
-                        "competition_name":  meta.get('competition_name', ''),
-                        "overall_prob":      random.randint(80, 98),
-                        "sub_type_id":       market.get("sub_type_id"),
-                        "prediction":        market.get("prediction"),
-                        "bet_pick":          odd.get("odd_key"),
-                        "odd":               odd.get('odd_value'),
-                        "special_bet_value": odd.get('special_bet_value'),
-                        "outcome_id":        odd.get('outcome_id')                        
-                    } if odd.get("odd_key") in INCLUDED_PICKS else None
-                    
-                    if picked_match:
-                        self.db.insert_matches([picked_match])
-                        logger.info(
-                            "Accepted: %s | %s | odd=%.2f prob=%d",
-                            picked_match.get("bet_pick"),
-                            picked_match.get("category"),
-                            float(picked_match.get("odd", 0)),
-                            int(picked_match.get("overall_prob", 0)),
-                        )
-                        
-                        return 1                        
+            else:
+                logger.warning("No markets found for: %s vs %s", meta.get('home_team'), meta.get('away_team'))                      
 
         except Exception as e:
-            logger.error("pick_match error [%s]: %s", parent_match_id, e)
-
+            logger.error("duo_analyst error [%s vs %s]: %s", meta.get('home_team'), meta.get('away_team'), e)
+        
         return 0
-    
+
     
     def get_upcoming_match_ids(self, live=False, last_pick=None):
         total, limit, page = 1001, 1000, 1
