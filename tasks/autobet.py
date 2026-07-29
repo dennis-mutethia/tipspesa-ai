@@ -2,6 +2,7 @@ import concurrent.futures
 import logging
 import math
 
+from utils.betika import Betika
 from utils.helper import Helper
 from utils.db import Db
 
@@ -11,12 +12,37 @@ MAX_BANKROLL = 10000  # cap bankroll for Kelly calculations to prevent overbetti
 
 USABLE_BANKROLL_PERC = 0.7 #use 70% of bankroll
 
-MIN_ODD = 1.5  # minimum odd threshold for a slip (single or combined) to be considered for betting
+MIN_ODD = 1.33  # minimum odd threshold for a slip (single or combined) to be considered for betting
 
 class Autobet:
     def __init__(self):
+        self.betika       = Betika()
         self.db = Db()
 
+              
+    def is_odd_available(self, parent_match_id: int, sub_type_id: int, odd_key: str) -> bool | None:
+        logger.info("picking match %s ...", parent_match_id)
+        url = f'https://api.betika.com/v1/uo/match?parent_match_id={parent_match_id}'
+        match_details = self.betika.get_data(url)
+        if not match_details:
+            return False
+
+        meta = match_details.get('meta')
+        if not meta:
+            return False        
+        
+        try:     
+            for datum in match_details.get('data', []):
+                if int(datum.get('sub_type_id')) == sub_type_id: 
+                    for odd in datum.get('odds', []):
+                        if odd.get('odd_key') == odd_key:
+                            return True            
+
+        except Exception as e:
+            logger.error("duo_analyst error [%s vs %s]: %s", meta.get('home_team'), meta.get('away_team'), e)
+        
+        return False         
+                
     # =========================================================
     # 1. CORRELATION FILTER
     # =========================================================
@@ -34,14 +60,14 @@ class Autobet:
             time_block = m.kickoff.hour if m.kickoff else None
 
             if m.league in used_leagues:
-                logger.debug(
+                logger.info(
                     "Correlation filter — skipping %s (league '%s' already used)",
                     m.match_id, m.league
                 )
                 continue
 
             if time_block in used_time_blocks:
-                logger.debug(
+                logger.info(
                     "Correlation filter — skipping %s (time block %s already used)",
                     m.match_id, time_block
                 )
@@ -63,7 +89,7 @@ class Autobet:
     def ev(self, match):
         prob = match.overall_prob / 100
         ev_score = (prob * match.odd) - 1
-        logger.debug(
+        logger.info(
             "EV [%s] prob=%.2f odd=%.2f → EV=%.4f",
             getattr(match, 'match_id', '?'), prob, match.odd, ev_score
         )
@@ -76,7 +102,7 @@ class Autobet:
         b = odd - 1
         q = 1 - prob
         kelly = max((b * prob - q) / b, 0)
-        logger.debug(
+        logger.info(
             "Kelly: prob=%.2f odd=%.2f → fraction=%.4f",
             prob, odd, kelly
         )
@@ -98,46 +124,14 @@ class Autobet:
             list of slips, where each slip is a list of match objects
         """
         logger.info(
-            "Building kickoff-ordered slips: %d matches | MIN_ODD=%d",
+            "Building kickoff-ordered slips: %d matches | MIN_ODD=%s",
             len(matches), MIN_ODD
-        )
-
-        # Filter out matches with unavailable markets (no valid odd)
-        available = []
-        for m in matches:
-            if not m.odd or m.odd <= 0:
-                logger.debug(
-                    "Market unavailable — skipping match %s (odd=%s)",
-                    getattr(m, 'match_id', '?'), m.odd
-                )
-                continue
-            available.append(m)
-
-        logger.info(
-            "Market check: %d/%d matches have valid odds",
-            len(available), len(matches)
-        )
-
-        if not available:
-            logger.warning("No matches with available markets.")
-            return []
-
-        # Sort by kickoff time ascending (None kickoffs go to the end)
-        available.sort(key=lambda m: m.kickoff if m.kickoff else float('inf'))
-
-        logger.debug(
-            "Matches sorted by kickoff: %s",
-            [
-                (getattr(m, 'match_id', '?'), str(m.kickoff))
-                for m in available
-            ]
-        )
-        
+        )        
         
         slips = []        
         current_slip = []
         current_total_odd = 1.0
-        for match in available:
+        for match in matches:
             current_slip.append(match)
             current_total_odd *= match.odd
 
@@ -160,9 +154,10 @@ class Autobet:
                 current_total_odd = 1.0
 
         logger.info(
-            "Slip builder complete: %d slips built from %d available matches",
-            len(slips), len(available)
+            "Slip builder complete: %d slips built from %d available matches. Total Odd: %s",
+            len(slips), len(matches), current_total_odd
         )
+        
         return slips
 
     # =========================================================
@@ -188,13 +183,13 @@ class Autobet:
             kelly     = self.kelly_fraction(slip_prob, slip_odd)
             kelly_adjusted.append(max(kelly, 0))
 
-            logger.debug(
+            logger.info(
                 "Slip %d: slip_prob=%.4f slip_odd=%.2f kelly=%.4f",
                 i + 1, slip_prob, slip_odd, kelly
             )
 
         total_kelly = sum(kelly_adjusted)
-        logger.debug("Total kelly across all slips: %.4f", total_kelly)
+        logger.info("Total kelly across all slips: %.4f", total_kelly)
 
         stakes = []
         for i, k in enumerate(kelly_adjusted):
@@ -252,12 +247,37 @@ class Autobet:
             if not matches:
                 logger.info("No unplaced matches for user: %s", user.phone)
                 return
+            
+
+            # Filter out matches with unavailable markets (no valid odd)
+            available = []
+            for m in matches:
+                if not self.is_odd_available(m.parent_match_id, m.sub_type_id, m.bet_pick):
+                    logger.info(
+                        "Market unavailable — skipping match %s (odd=%s)",
+                        getattr(m, 'match_id', '?'), m.odd
+                    )
+                    continue
+                available.append(m)
+
+            logger.info(
+                "Market check: %d/%d matches have valid odds",
+                len(available), len(matches)
+            )
+
+            if not available:
+                logger.warning("No matches with available markets.")
+                return []
+
+            # Sort by kickoff time ascending (None kickoffs go to the end)
+            available.sort(key=lambda m: m.kickoff if m.kickoff else float('inf'))
+            
 
             # STEP 1: correlation filter (uncomment to enable)
             # matches = self.correlation_filter(matches)
 
             # STEP 2: build kickoff-ordered slips
-            slips = self.build_kickoff_slips(matches)
+            slips = self.build_kickoff_slips(available)
 
             if not slips:
                 logger.info(
