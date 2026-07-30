@@ -8,7 +8,7 @@ from utils.db import Db
 
 logger = logging.getLogger(__name__)
 
-MAX_BANKROLL = 10000  # cap bankroll for Kelly calculations to prevent overbetting
+MAX_BANKROLL = 1000  # cap bankroll for Kelly calculations to prevent overbetting
 
 USABLE_BANKROLL_PERC = 0.7 #use 70% of bankroll
 
