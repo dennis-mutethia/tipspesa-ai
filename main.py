@@ -36,11 +36,9 @@ def picker_task():
     picker_instance = Picker()
     picker_instance()   
         
-def autobet_task():
-    sync_bets_task()   
+def autobet_task():   
     autobet_instance = Autobet() 
     autobet_instance()  
-    sync_bets_task()
     
 def sync_bets_task():
     sync_bets_instance = SyncBets()
@@ -60,7 +58,7 @@ if __name__ == "__main__":
         func=results_task,
         trigger=CronTrigger(
             hour="*",   # Every hour
-            minute="*/5", # Every 5 minutes
+            minute="*/10", # Every 5 minutes
             second="0"  
         ),
         id="results_cron",
@@ -86,7 +84,7 @@ if __name__ == "__main__":
         func=autobet_task,
         trigger=CronTrigger(
             hour="*",         # Every hour
-            minute="*/5",    
+            minute="*/15",    
             second="0"
         ),
         id="autobet_task",
@@ -99,7 +97,7 @@ if __name__ == "__main__":
         func=sync_bets_task,
         trigger=CronTrigger(
             hour="*",           # Every hour
-            minute="*/5",      # At 5 mins intervals (0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)
+            minute="*/13",      # At 13 mins intervals (0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)
             second="0"
         ),
         id="sync_bets_task",
