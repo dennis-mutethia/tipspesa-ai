@@ -72,8 +72,8 @@ class Picker:
             picked_odd = None
             #if self.filter_match(match_details, market="MULTIGOALS", pick="3-6", max_odd=1.6):
                 #picked_odd = self.filter_match(match_details, market="TOTAL", pick="over 1.5", max_odd=1.3)                
-            if self.filter_match(match_details, market="MULTIGOALS", pick="1-4", max_odd=1.3):
-                picked_odd = self.filter_match(match_details, market="TOTAL", pick="over 0.5", max_odd=1.2)               
+            if self.filter_match(match_details, market="MULTIGOALS", pick="1-4", max_odd=1.3, min_odd=1.0):
+                picked_odd = self.filter_match(match_details, market="TOTAL", pick="over 0.5", max_odd=1.2, min_odd=1.05)               
                 
             if picked_odd:                
                 picked_match = {
