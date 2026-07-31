@@ -37,13 +37,13 @@ class Picker:
         self.db           = Db()
     
     
-    def filter_match(self, match_details: dict, market: str, pick: str, max_odd: float):
+    def filter_match(self, match_details: dict, market: str, pick: str, max_odd: float, min_odd: float=1.05):
         meta = match_details.get('meta')  
         try:           
             for datum in match_details.get('data', []):
                 if datum.get('name') == market: 
                     for odd in datum.get('odds', []):
-                        if odd.get('odd_key') == pick and float(odd.get('odd_value')) < max_odd:
+                        if odd.get('odd_key') == pick and min_odd < float(odd.get('odd_value')) < max_odd:
                             return {
                                 "odd_key":           odd.get('odd_key'),
                                 "odd_value":         odd.get('odd_value'),
