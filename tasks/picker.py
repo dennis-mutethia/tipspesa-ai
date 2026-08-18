@@ -95,11 +95,10 @@ class Picker:
                 
                 self.db.insert_matches([picked_match])
                 logger.info(
-                    "Accepted: %s vs %s | %s | %s | odd=%.2f prob=%d",
+                    "Accepted: %s vs %s | %s | odd=%.2f prob=%d",
                     picked_match.get("home_team"),
                     picked_match.get("away_team"),
                     picked_match.get("bet_pick"),
-
                     float(picked_match.get("odd", 0)),
                     int(picked_match.get("overall_prob", 0)),
                 )
