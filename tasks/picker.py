@@ -13,7 +13,7 @@ from utils.db import Db
 
 logger = logging.getLogger(__name__)
 
-MIN_ODD  = 1.05
+MIN_ODD  = 1.06
 MAX_ODD  = 1.30
 
 # Picks that are explicitly excluded regardless of odds/prob.
