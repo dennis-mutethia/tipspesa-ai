@@ -13,7 +13,7 @@ from utils.db import Db
 
 logger = logging.getLogger(__name__)
 
-MIN_ODD  = 1.06
+MIN_ODD  = 1.07
 MAX_ODD  = 1.30
 
 # Picks that are explicitly excluded regardless of odds/prob.
@@ -73,7 +73,7 @@ class Picker:
             #if self.filter_match(match_details, market="MULTIGOALS", pick="3-6", max_odd=1.6):
                 #picked_odd = self.filter_match(match_details, market="TOTAL", pick="over 1.5", max_odd=1.3)                
             if self.filter_match(match_details, market="MULTIGOALS", pick="1-4", max_odd=1.3, min_odd=1.0):
-                picked_odd = self.filter_match(match_details, market="TOTAL", pick="over 0.5", max_odd=1.2, min_odd=1.05)               
+                picked_odd = self.filter_match(match_details, market="TOTAL", pick="over 0.5", max_odd=1.2, min_odd=1.06)               
                 
             if picked_odd:                
                 picked_match = {
