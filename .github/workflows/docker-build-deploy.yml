@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - master
+
+  schedule:
+      - cron: '5 19 * * *'  # This runs the job every day at midnight 5th min (Kenyan time)
+
+
     # Optional: Only trigger if Docker-related files change
     # paths:
     #   - 'Dockerfile'
