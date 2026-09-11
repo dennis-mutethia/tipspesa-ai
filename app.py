@@ -19,6 +19,7 @@ from utils.helper import Helper
 from utils.pesapal import Pesapal
 from utils.waha import WAHA
 
+
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-key')
