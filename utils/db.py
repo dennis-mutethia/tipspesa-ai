@@ -6,7 +6,7 @@ import secrets
 from typing import List, Dict, Any, Set, Optional
 from datetime import datetime
 from types import SimpleNamespace
-
+import psycopg2
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
