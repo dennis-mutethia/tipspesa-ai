@@ -14,6 +14,8 @@ from dotenv import load_dotenv
 
 from utils.entities import User
 
+load_dotenv()
+
 logger = logging.getLogger(__name__)
 
 
