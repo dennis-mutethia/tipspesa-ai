@@ -144,7 +144,7 @@ def matches():
         'completed_matches': [m.to_dict() for m in completed_matches]
     })
     
-    logger.info(json_matches)
+    logger.info(json_matches.get_data(as_text=True))
 
     return json_matches
     
