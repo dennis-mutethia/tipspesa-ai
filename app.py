@@ -110,6 +110,7 @@ def get_matches():
         limit=1000,
     )
     logger.info("Fetched %d matches", len(matches))
+    logger.info(matches.to_dict())
     matches.sort(key=lambda x: x.kickoff, reverse=True)
     
     live_matches = [
