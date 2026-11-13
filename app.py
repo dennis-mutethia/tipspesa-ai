@@ -138,11 +138,15 @@ def get_matches():
 def matches():    
     live_matches, upcoming_matches, completed_matches = get_matches()  # use your actual class name
     
-    return jsonify({
+    json_matches = jsonify({
         'live_matches': [m.to_dict() for m in live_matches],
         'upcoming_matches': [m.to_dict() for m in upcoming_matches],
         'completed_matches': [m.to_dict() for m in completed_matches]
     })
+    
+    logger.info(json_matches)
+
+    return json_matches
     
     
 @app.route("/api/bets", methods=["GET"])
