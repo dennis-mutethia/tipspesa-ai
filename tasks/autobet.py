@@ -12,7 +12,7 @@ MAX_BANKROLL = 1000  # cap bankroll for Kelly calculations to prevent overbettin
 
 USABLE_BANKROLL_PERC = 0.7 #use 70% of bankroll
 
-MIN_ODD = 1.4  # minimum odd threshold for a slip (single or combined) to be considered for betting
+MIN_ODD = 3  # minimum odd threshold for a slip (single or combined) to be considered for betting
 
 class Autobet:
     def __init__(self):
