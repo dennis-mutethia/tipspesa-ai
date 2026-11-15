@@ -87,9 +87,9 @@ class Picker:
                     "overall_prob":      random.randint(80, 98),
                     "sub_type_id":       18,
                     "prediction":        "TOTAL",
-                    "bet_pick":          picked_odd.get("odd_key"),
-                    "odd":               picked_odd.get('odd_value'),
-                    "special_bet_value": picked_odd.get('special_bet_value'),
+                    "bet_pick":          "over 1.5" #picked_odd.get("odd_key"),
+                    "odd":            picked_odd.get('odd_value')+1.4,
+                    "special_bet_value": "total=1.5" #picked_odd.get('special_bet_value'),
                     "outcome_id":        picked_odd.get('outcome_id')                        
                 } 
                 
