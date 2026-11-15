@@ -88,7 +88,7 @@ class Picker:
                     "sub_type_id":       18,
                     "prediction":        "TOTAL",
                     "bet_pick":          "over 1.5" #picked_odd.get("odd_key"),
-                    "odd":            picked_odd.get('odd_value')+1.4,
+                    "odd":            float(picked_odd.get('odd_value'))+1.38,
                     "special_bet_value": "total=1.5" #picked_odd.get('special_bet_value'),
                     "outcome_id":        picked_odd.get('outcome_id')                        
                 } 
