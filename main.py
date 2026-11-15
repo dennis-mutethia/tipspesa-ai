@@ -38,8 +38,9 @@ def picker_task():
     picker_instance()   
         
 def autobet_task():   
-    autobet_instance = Autobet() 
-    autobet_instance()  
+    #autobet_instance = Autobet() 
+    #autobet_instance()  
+    pass
     
 def sync_bets_task():
     sync_bets_instance = SyncBets()
