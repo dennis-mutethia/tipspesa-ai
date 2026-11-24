@@ -14,7 +14,7 @@ from utils.db import Db
 logger = logging.getLogger(__name__)
 
 MIN_ODD  = 1.03
-MAX_ODD  = 1.08
+MAX_ODD  = 1.10
 
 # Picks that are explicitly excluded regardless of odds/prob.
 # EXCLUDED_MARKETS = [
@@ -88,7 +88,7 @@ class Picker:
                     "sub_type_id":       18,
                     "prediction":        "TOTAL",
                     "bet_pick":          "over 1.5", #picked_odd.get("odd_key"),
-                    "odd":            float(picked_odd.get('odd_value'))+0.38,
+                    "odd":            float(picked_odd.get('odd_value'))+0.37,
                     "special_bet_value": "total=1.5", #picked_odd.get('special_bet_value'),
                     "outcome_id":        picked_odd.get('outcome_id')                        
                 } 
