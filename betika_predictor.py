@@ -1,468 +1,611 @@
+#!/usr/bin/env python3
 """
-Upcoming-football prediction engine using API-Football fixtures and form.
+Daily football prediction engine — free-data hybrid edition.
 
-Data sources:
-- API-Football v3 (upcoming fixtures, team search and recent results)
+Sources
+-------
+1) open-matchday (2026/27 CSV compilation): broad fixtures/results coverage.
+   Informational, non-commercial use only under the repository's published terms.
+2) openfootball/football.json: CC0/public-domain fixtures and results; used as
+   a supplementary source for selected major leagues.
 
-Betika is intentionally not called: GitHub Actions received HTTP 403 from its endpoint.
+No API keys, API-Football subscription, Betika endpoint, or paid packages.
 
-Setup:
-    pip install requests python-dotenv
-    export API_FOOTBALL_KEY="your_api_football_key"
+Install:
+    pip install -r requirements.txt
+
+Run:
     python betika_predictor.py
 
-The model is a transparent Poisson baseline, not a guarantee or betting advice.
-It deliberately refuses to invent team form when API-Football cannot match a team.
+Optional environment variables:
+    MATCH_DATE=2026-12-19       # defaults to today's Africa/Nairobi date
+    MIN_TEAM_MATCHES=5         # minimum recent completed matches per team
+    MAX_PREDICTIONS=100        # maximum output predictions
+    OPEN_MATCHDAY_ENABLED=1    # set 0 to disable this non-commercial dataset
+    OUTPUT_FILE=betika_predictions.json
+
+Important:
+- open-matchday is published for informational, non-commercial use only.
+  Do not use it in a monetized/commercial TipsPesa product without permission
+  from the data publisher and/or relevant upstream providers.
+- The model deliberately skips matches without enough recent form data.
+- Probabilities are model estimates, not guaranteed outcomes or betting advice.
 """
 
+from __future__ import annotations
+
+import csv
+import io
 import json
 import math
 import os
 import re
 import sys
 import time
-from datetime import datetime, timezone
+import zipfile
+from collections import defaultdict
+from datetime import date, datetime, timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
 
 import requests
 
-BETIKA_URL = (
-    "https://api.betika.com/v1/uo/matches"
-    "?tab=upcoming&period_id=-1&sport_id=14&sort_id=2"
-    "&esports=false&is_srl=false&page=1&limit=100"
+Nairobi = ZoneInfo("Africa/Nairobi")
+TODAY = date.fromisoformat(os.getenv("MATCH_DATE", datetime.now(Nairobi).date().isoformat()))
+SEASON = os.getenv("SEASON_CODE", "2627")
+MIN_TEAM_MATCHES = max(3, int(os.getenv("MIN_TEAM_MATCHES", "5")))
+MAX_PREDICTIONS = max(1, int(os.getenv("MAX_PREDICTIONS", "100")))
+OPEN_MATCHDAY_ENABLED = os.getenv("OPEN_MATCHDAY_ENABLED", "1").strip().lower() not in {
+    "0", "false", "no", "off"
+}
+OUTPUT_FILE = os.getenv("OUTPUT_FILE", "betika_predictions.json")
+
+OPEN_MATCHDAY_ZIP = (
+    "https://github.com/oladeeayo/open-matchday/archive/refs/heads/master.zip"
 )
-FOOTBALL_API = "https://v3.football.api-sports.io"
-API_KEY = os.getenv("API_FOOTBALL_KEY", "").strip()
-CACHE_DIR = Path(".football_cache")
-CACHE_DIR.mkdir(exist_ok=True)
+OPENFOOTBALL_RAW = "https://raw.githubusercontent.com/openfootball/football.json/master"
+
+# Competition overlap: OpenFootball supplements Open-Matchday for these leagues.
+# The broad Open-Matchday feed remains the fixture/results source for other leagues.
+OPENFOOTBALL_LEAGUES = {
+    "en.1": "ENG_1_premier-league",
+    "es.1": "ESP_1_la-liga",
+    "de.1": "GER_1_bundesliga",
+    "it.1": "ITA_1_serie-a",
+    "fr.1": "FRA_1_ligue-1",
+}
+
 SESSION = requests.Session()
 SESSION.headers.update({
-    "User-Agent": "Mozilla/5.0",
-    "Accept": "application/json",
-    "Referer": "https://www.betika.com/",
+    "User-Agent": "TipsPesaDailyPredictor/2.0 (+https://github.com/)",
+    "Accept": "application/json,text/csv,application/zip,*/*",
 })
-API_CALLS = 0
+CACHE_DIR = Path(".football_cache")
+CACHE_DIR.mkdir(exist_ok=True)
+REQUEST_COUNT = 0
 
 
-def get_json(url, *, headers=None, params=None, cache_seconds=900):
-    """GET JSON with a small disk cache to reduce API quota usage."""
-    cache_key = re.sub(r"[^a-zA-Z0-9_-]", "_", url + json.dumps(params or {}, sort_keys=True))
-    cache_file = CACHE_DIR / f"{cache_key[:180]}.json"
-    if cache_file.exists() and time.time() - cache_file.stat().st_mtime < cache_seconds:
-        return json.loads(cache_file.read_text(encoding="utf-8"))
-
-    response = SESSION.get(url, headers=headers, params=params, timeout=25)
+def http_get(url: str, timeout: int = 45) -> requests.Response:
+    global REQUEST_COUNT
+    response = SESSION.get(url, timeout=timeout)
+    REQUEST_COUNT += 1
     response.raise_for_status()
-    data = response.json()
-    cache_file.write_text(json.dumps(data), encoding="utf-8")
-    return data
+    return response
 
 
-def api_get(path, params=None, cache_seconds=21600):
-    global API_CALLS
-    if not API_KEY:
-        raise RuntimeError(
-            "Missing API_FOOTBALL_KEY. Get an API key from https://www.api-football.com/"
-        )
-    API_CALLS += 1
-    data = get_json(
-        f"{FOOTBALL_API}/{path.lstrip('/')}",
-        headers={"x-apisports-key": API_KEY},
-        params=params,
-        cache_seconds=cache_seconds,
-    )
-    errors = data.get("errors")
-    if errors:
-        raise RuntimeError(f"API-Football error: {errors}")
-    return data.get("response", [])
-
-
-def norm(value):
-    value = (value or "").lower()
-    value = value.replace("&", "and")
+def norm_team(value: Any) -> str:
+    value = str(value or "").lower().replace("&", " and ")
     value = re.sub(r"\b(fc|cf|sc|afc|club|the)\b", " ", value)
     return re.sub(r"[^a-z0-9]+", "", value)
 
 
-def find_value(obj, keys):
-    """Find first non-empty matching key recursively."""
-    if isinstance(obj, dict):
-        for key in keys:
-            if key in obj and obj[key] not in (None, ""):
-                return obj[key]
-        for value in obj.values():
-            found = find_value(value, keys)
-            if found not in (None, ""):
-                return found
-    elif isinstance(obj, list):
-        for value in obj:
-            found = find_value(value, keys)
-            if found not in (None, ""):
-                return found
-    return None
+def team_similarity(a: str, b: str) -> float:
+    na, nb = norm_team(a), norm_team(b)
+    if not na or not nb:
+        return 0.0
+    if na == nb:
+        return 1.0
+    return SequenceMatcher(None, na, nb).ratio()
 
 
-def extract_betika_matches(payload):
-    """Tolerant parser for Betika's changing response envelope."""
-    candidates = []
-
-    def walk(node):
-        if isinstance(node, dict):
-            home = find_value_shallow(node, (
-                "home_team", "homeTeam", "home_team_name", "homeTeamName",
-                "home", "team_home", "teamHome"
-            ))
-            away = find_value_shallow(node, (
-                "away_team", "awayTeam", "away_team_name", "awayTeamName",
-                "away", "team_away", "teamAway"
-            ))
-            if home is not None and away is not None:
-                home_name = team_name(home)
-                away_name = team_name(away)
-                if home_name and away_name and home_name != away_name:
-                    candidates.append({
-                        "home": home_name,
-                        "away": away_name,
-                        "competition": find_value_shallow(node, (
-                            "competition_name", "league_name", "leagueName",
-                            "competition", "league", "category_name"
-                        )),
-                        "kickoff": find_value_shallow(node, (
-                            "start_time", "startTime", "match_time", "matchTime",
-                            "kickoff", "event_date", "date", "match_date"
-                        )),
-                        "raw": node,
-                    })
-            for value in node.values():
-                walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
-
-    walk(payload)
-    # De-duplicate fixtures found at nested levels.
-    unique, seen = [], set()
-    for match in candidates:
-        key = (norm(match["home"]), norm(match["away"]), str(match["kickoff"]))
-        if key not in seen:
-            seen.add(key)
-            unique.append(match)
-    return unique
-
-
-def find_value_shallow(obj, keys):
-    if not isinstance(obj, dict):
+def parse_date(value: str) -> date | None:
+    if not value:
         return None
-    for key in keys:
-        value = obj.get(key)
-        if value not in (None, ""):
-            return value
-    return None
-
-
-def team_name(value):
-    if isinstance(value, str):
-        return value.strip()
-    if isinstance(value, dict):
-        for key in ("name", "team_name", "teamName", "label", "competitor"):
-            if value.get(key):
-                return str(value[key]).strip()
-    return None
-
-
-def search_team(name):
-    results = api_get("teams", {"search": name}, cache_seconds=86400)
-    if not results:
-        return None, 0.0
-    target = norm(name)
-    ranked = sorted(
-        ((SequenceMatcher(None, target, norm(item["team"]["name"])).ratio(), item)
-         for item in results if item.get("team", {}).get("name")),
-        key=lambda x: x[0],
-        reverse=True,
-    )
-    score, item = ranked[0]
-    if score < 0.78:
-        return None, score
-    return item["team"], score
-
-
-def season_for_date(date_text=None):
-    """API-Football season is the calendar year in which the season starts."""
-    if date_text:
+    value = value.strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d"):
         try:
-            dt = datetime.fromisoformat(str(date_text).replace("Z", "+00:00"))
-            return dt.year if dt.month >= 7 else dt.year - 1
+            return datetime.strptime(value[:10], fmt).date()
         except ValueError:
             pass
-    now = datetime.now(timezone.utc)
-    return now.year if now.month >= 7 else now.year - 1
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+    except ValueError:
+        return None
 
 
-def recent_results(team_id, season):
-    rows = api_get(
-        "fixtures",
-        {"team": team_id, "last": 10, "season": season, "timezone": "Africa/Nairobi"},
-        cache_seconds=1800,
+def parse_kickoff(day_text: str, time_text: str = "") -> str:
+    day = parse_date(day_text)
+    if not day:
+        return ""
+    hhmm = (time_text or "").strip()
+    if re.fullmatch(r"\d{1,2}:\d{2}", hhmm):
+        return f"{day.isoformat()} {hhmm} (source-local time; timezone not asserted)"
+    return day.isoformat()
+
+
+def as_int(value: Any) -> int | None:
+    if value in (None, ""):
+        return None
+    try:
+        return int(float(str(value).strip()))
+    except (TypeError, ValueError):
+        return None
+
+
+def read_csv_bytes(content: bytes) -> list[dict[str, str]]:
+    text = content.decode("utf-8-sig", errors="replace")
+    return list(csv.DictReader(io.StringIO(text)))
+
+
+def download_open_matchday() -> tuple[list[dict], list[dict], dict]:
+    if not OPEN_MATCHDAY_ENABLED:
+        print("Open-Matchday disabled by OPEN_MATCHDAY_ENABLED.")
+        return [], [], {"enabled": False, "leagues": 0}
+
+    print("Downloading Open-Matchday current-season dataset...")
+    response = http_get(OPEN_MATCHDAY_ZIP, timeout=90)
+    results, fixtures = [], []
+    league_count = 0
+
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        names = archive.namelist()
+        root_prefix = next(
+            (name.split("/")[0] + "/" for name in names
+             if name.endswith("/LEAGUE_INDEX.md")),
+            None,
+        )
+        if not root_prefix:
+            raise RuntimeError("Open-Matchday ZIP has an unexpected structure.")
+
+        for name in names:
+            if not name.startswith(root_prefix + "data/") or not name.endswith(f"_{SEASON}.csv"):
+                continue
+            base = Path(name).name
+            folder = Path(name).parent.name
+            if base.startswith("results_"):
+                rows = read_csv_bytes(archive.read(name))
+                for row in rows:
+                    home, away = row.get("home", "").strip(), row.get("away", "").strip()
+                    match_date = parse_date(row.get("date", ""))
+                    hg, ag = as_int(row.get("ft_home")), as_int(row.get("ft_away"))
+                    if not home or not away or not match_date or hg is None or ag is None:
+                        continue
+                    results.append({
+                        "date": match_date.isoformat(),
+                        "home": home,
+                        "away": away,
+                        "home_goals": hg,
+                        "away_goals": ag,
+                        "league": folder,
+                        "source": "open-matchday",
+                        "stats": {
+                            key: as_int(row.get(key))
+                            for key in (
+                                "home_shots", "away_shots", "home_sot", "away_sot",
+                                "home_corners", "away_corners", "home_yellow", "away_yellow",
+                                "home_red", "away_red", "home_fouls", "away_fouls",
+                            )
+                        },
+                    })
+                league_count += 1
+            elif base.startswith("fixtures_"):
+                rows = read_csv_bytes(archive.read(name))
+                for row in rows:
+                    home, away = row.get("home", "").strip(), row.get("away", "").strip()
+                    match_date = parse_date(row.get("date", ""))
+                    if not home or not away or not match_date:
+                        continue
+                    fixtures.append({
+                        "date": match_date.isoformat(),
+                        "kickoff": parse_kickoff(row.get("date", ""), row.get("time", "")),
+                        "home": home,
+                        "away": away,
+                        "league": folder,
+                        "source": "open-matchday",
+                    })
+
+    return results, fixtures, {
+        "enabled": True,
+        "leagues": league_count,
+        "finished_matches": len(results),
+        "fixtures": len(fixtures),
+        "source": "open-matchday",
+    }
+
+
+def download_openfootball() -> tuple[list[dict], list[dict], dict]:
+    season_folder = f"{TODAY.year}-{str(TODAY.year + 1)[-2:]}"
+    # For dates in Jan-Jun, the current European season started the previous year.
+    if TODAY.month < 7:
+        season_folder = f"{TODAY.year - 1}-{str(TODAY.year)[-2:]}"
+    results, fixtures = [], []
+    loaded, failed = [], []
+
+    print(f"Downloading OpenFootball supplementary files for {season_folder}...")
+    for league_code, matchday_folder in OPENFOOTBALL_LEAGUES.items():
+        url = f"{OPENFOOTBALL_RAW}/{season_folder}/{league_code}.json"
+        try:
+            payload = http_get(url).json()
+            league_name = payload.get("name", league_code)
+            for item in payload.get("matches", []):
+                match_date = parse_date(item.get("date", ""))
+                home, away = item.get("team1", "").strip(), item.get("team2", "").strip()
+                if not match_date or not home or not away:
+                    continue
+                score = item.get("score") or {}
+                ft = score.get("ft")
+                common = {
+                    "date": match_date.isoformat(),
+                    "home": home,
+                    "away": away,
+                    "league": matchday_folder,
+                    "league_name": league_name,
+                    "source": "openfootball",
+                }
+                if isinstance(ft, list) and len(ft) == 2 and ft[0] is not None and ft[1] is not None:
+                    results.append({
+                        **common,
+                        "home_goals": int(ft[0]),
+                        "away_goals": int(ft[1]),
+                        "stats": {},
+                    })
+                else:
+                    fixtures.append({
+                        **common,
+                        "kickoff": parse_kickoff(item.get("date", "")),
+                    })
+            loaded.append(league_code)
+        except Exception as exc:
+            failed.append({"league": league_code, "error": str(exc)[:180]})
+
+    return results, fixtures, {
+        "loaded_leagues": loaded,
+        "failed_leagues": failed,
+        "finished_matches": len(results),
+        "fixtures": len(fixtures),
+        "source": "openfootball",
+    }
+
+
+def match_key(row: dict) -> tuple:
+    return (
+        row.get("date"),
+        norm_team(row.get("home")),
+        norm_team(row.get("away")),
     )
-    finished = []
-    for row in rows:
-        status = row.get("fixture", {}).get("status", {}).get("short")
-        goals = row.get("goals") or {}
-        if status not in {"FT", "AET", "PEN"}:
+
+
+def merge_results(primary: list[dict], secondary: list[dict]) -> list[dict]:
+    merged = {match_key(row): row for row in primary}
+    for row in secondary:
+        key = match_key(row)
+        if key not in merged:
+            merged[key] = row
+        else:
+            # Preserve the richer Open-Matchday statistics if available.
+            if row.get("stats") and not merged[key].get("stats"):
+                merged[key]["stats"] = row["stats"]
+    return sorted(merged.values(), key=lambda x: x["date"])
+
+
+def merge_fixtures(primary: list[dict], secondary: list[dict]) -> list[dict]:
+    merged = {match_key(row): row for row in primary}
+    for row in secondary:
+        merged.setdefault(match_key(row), row)
+    return sorted(merged.values(), key=lambda x: (x["date"], x["league"]))
+
+
+def get_recent_team_matches(team: str, results: list[dict], before_date: str) -> list[dict]:
+    target = norm_team(team)
+    relevant = []
+    for row in results:
+        if row["date"] >= before_date:
             continue
-        if goals.get("home") is None or goals.get("away") is None:
-            continue
-        finished.append(row)
-    return finished[-10:]
+        home_score = team_similarity(team, row["home"])
+        away_score = team_similarity(team, row["away"])
+        if max(home_score, away_score) >= 0.90:
+            relevant.append((row, home_score >= away_score))
+    relevant.sort(key=lambda pair: pair[0]["date"])
+    return relevant[-10:]
 
 
-def team_form(team, season):
-    matches = recent_results(team["id"], season)
-    scored, conceded, points, form = [], [], 0, []
-    home_scored, home_conceded, away_scored, away_conceded = [], [], [], []
+def league_baseline(league: str, results: list[dict]) -> tuple[float, float]:
+    rows = [r for r in results if r["league"] == league]
+    if len(rows) < 8:
+        rows = results
+    if not rows:
+        return 1.35, 1.10
+    home_avg = sum(r["home_goals"] for r in rows) / len(rows)
+    away_avg = sum(r["away_goals"] for r in rows) / len(rows)
+    return max(0.65, min(2.2, home_avg)), max(0.55, min(1.9, away_avg))
 
-    for row in matches:
-        teams = row["teams"]
-        goals = row["goals"]
-        is_home = teams["home"]["id"] == team["id"]
-        gf = goals["home"] if is_home else goals["away"]
-        ga = goals["away"] if is_home else goals["home"]
-        scored.append(gf)
-        conceded.append(ga)
-        if gf > ga:
+
+def team_form(team: str, results: list[dict], before_date: str) -> dict | None:
+    matches = get_recent_team_matches(team, results, before_date)
+    if len(matches) < MIN_TEAM_MATCHES:
+        return None
+
+    gf, ga, points, form = [], [], 0, []
+    home_gf, home_ga, away_gf, away_ga = [], [], [], []
+    weights = []
+
+    for index, (row, is_home) in enumerate(matches):
+        scored = row["home_goals"] if is_home else row["away_goals"]
+        conceded = row["away_goals"] if is_home else row["home_goals"]
+        gf.append(scored)
+        ga.append(conceded)
+        weights.append(1.0 + index * 0.08)
+        if scored > conceded:
             points += 3
             form.append("W")
-        elif gf == ga:
+        elif scored == conceded:
             points += 1
             form.append("D")
         else:
             form.append("L")
         if is_home:
-            home_scored.append(gf)
-            home_conceded.append(ga)
+            home_gf.append(scored)
+            home_ga.append(conceded)
         else:
-            away_scored.append(gf)
-            away_conceded.append(ga)
+            away_gf.append(scored)
+            away_ga.append(conceded)
 
-    if not matches:
-        return None
+    def weighted(values: list[int], value_weights: list[float] | None = None) -> float | None:
+        if not values:
+            return None
+        w = value_weights[-len(values):] if value_weights else [1.0] * len(values)
+        return sum(v * wt for v, wt in zip(values, w)) / sum(w)
 
-    avg = lambda values: sum(values) / len(values) if values else None
     return {
         "played": len(matches),
         "form": "".join(form[-5:]),
-        "points": points,
-        "ppg": points / len(matches),
-        "gf": avg(scored),
-        "ga": avg(conceded),
-        "home_gf": avg(home_scored),
-        "home_ga": avg(home_conceded),
-        "away_gf": avg(away_scored),
-        "away_ga": avg(away_conceded),
-        "results": [
+        "ppg": round(points / len(matches), 3),
+        "gf": weighted(gf, weights),
+        "ga": weighted(ga, weights),
+        "home_gf": weighted(home_gf),
+        "home_ga": weighted(home_ga),
+        "away_gf": weighted(away_gf),
+        "away_ga": weighted(away_ga),
+        "last_matches": [
             {
-                "date": row["fixture"]["date"],
-                "opponent": (
-                    row["teams"]["away"]["name"] if row["teams"]["home"]["id"] == team["id"]
-                    else row["teams"]["home"]["name"]
+                "date": row["date"],
+                "opponent": row["away"] if is_home else row["home"],
+                "score": (
+                    f'{row["home_goals"]}-{row["away_goals"]}'
+                    if is_home else f'{row["away_goals"]}-{row["home_goals"]}'
                 ),
-                "score": f'{row["goals"]["home"]}-{row["goals"]["away"]}',
-                "venue": "H" if row["teams"]["home"]["id"] == team["id"] else "A",
+                "venue": "H" if is_home else "A",
+                "source": row["source"],
             }
-            for row in matches
+            for row, is_home in matches[-5:]
         ],
     }
 
 
-def poisson_probability(lam, goals):
+def poisson(lam: float, goals: int) -> float:
     return math.exp(-lam) * (lam ** goals) / math.factorial(goals)
 
 
-def outcome_probabilities(home_lambda, away_lambda, max_goals=10):
-    home = draw = away = 0.0
-    over25 = btts = 0.0
-    for h in range(max_goals + 1):
-        ph = poisson_probability(home_lambda, h)
-        for a in range(max_goals + 1):
-            p = ph * poisson_probability(away_lambda, a)
-            if h > a:
-                home += p
-            elif h == a:
-                draw += p
+def probabilities(home_lambda: float, away_lambda: float) -> dict[str, float]:
+    p_home = p_draw = p_away = p_over = p_btts = 0.0
+    for home_goals in range(11):
+        ph = poisson(home_lambda, home_goals)
+        for away_goals in range(11):
+            p = ph * poisson(away_lambda, away_goals)
+            if home_goals > away_goals:
+                p_home += p
+            elif home_goals == away_goals:
+                p_draw += p
             else:
-                away += p
-            if h + a >= 3:
-                over25 += p
-            if h > 0 and a > 0:
-                btts += p
-    total = home + draw + away
+                p_away += p
+            if home_goals + away_goals >= 3:
+                p_over += p
+            if home_goals > 0 and away_goals > 0:
+                p_btts += p
+    total = p_home + p_draw + p_away
     return {
-        "1": home / total,
-        "X": draw / total,
-        "2": away / total,
-        "over_2_5": over25,
-        "under_2_5": 1 - over25,
-        "btts_yes": btts,
-        "btts_no": 1 - btts,
+        "1": p_home / total,
+        "X": p_draw / total,
+        "2": p_away / total,
+        "over_2_5": p_over,
+        "under_2_5": 1 - p_over,
+        "btts_yes": p_btts,
+        "btts_no": 1 - p_btts,
     }
 
 
-def predict(match):
-    season = season_for_date(match.get("kickoff"))
-    home, h_score = search_team(match["home"])
-    away, a_score = search_team(match["away"])
-    if not home or not away:
-        return {"status": "unmatched", "home_match_score": h_score, "away_match_score": a_score}
+def predict_fixture(fixture: dict, results: list[dict]) -> dict:
+    before = fixture["date"]
+    home_form = team_form(fixture["home"], results, before)
+    away_form = team_form(fixture["away"], results, before)
+    if not home_form or not away_form:
+        return {
+            "status": "skipped_insufficient_history",
+            "required_matches_per_team": MIN_TEAM_MATCHES,
+            "home_history": home_form["played"] if home_form else 0,
+            "away_history": away_form["played"] if away_form else 0,
+        }
 
-    hf = team_form(home, season)
-    af = team_form(away, season)
-    if not hf or not af:
-        return {"status": "insufficient_form", "home_api_name": home["name"], "away_api_name": away["name"]}
+    home_avg, away_avg = league_baseline(fixture["league"], results)
 
-    # Venue-specific averages are preferred; overall averages are fallbacks.
-    h_attack = hf["home_gf"] if hf["home_gf"] is not None else hf["gf"]
-    h_defence = hf["home_ga"] if hf["home_ga"] is not None else hf["ga"]
-    a_attack = af["away_gf"] if af["away_gf"] is not None else af["gf"]
-    a_defence = af["away_ga"] if af["away_ga"] is not None else af["ga"]
+    # Recent scoring/defending relative to competition scoring rates.
+    home_attack = home_form["gf"] / max(0.4, home_avg)
+    away_defence = away_form["ga"] / max(0.4, home_avg)
+    away_attack = away_form["gf"] / max(0.4, away_avg)
+    home_defence = home_form["ga"] / max(0.4, away_avg)
 
-    # Shrink venue splits toward overall recent form to reduce small-sample noise.
-    home_lambda = 0.65 * ((h_attack + a_defence) / 2) + 0.35 * ((hf["gf"] + af["ga"]) / 2)
-    away_lambda = 0.65 * ((a_attack + h_defence) / 2) + 0.35 * ((af["gf"] + hf["ga"]) / 2)
-    # Small home advantage, capped to avoid extreme rates.
-    home_lambda = max(0.15, min(3.5, home_lambda * 1.08))
-    away_lambda = max(0.15, min(3.5, away_lambda))
+    h_venue_attack = home_form["home_gf"]
+    h_venue_defence = home_form["home_ga"]
+    a_venue_attack = away_form["away_gf"]
+    a_venue_defence = away_form["away_ga"]
 
-    probs = outcome_probabilities(home_lambda, away_lambda)
-    best = max(("1", "X", "2"), key=lambda k: probs[k])
-    confidence = probs[best]
-    if confidence >= 0.60:
-        confidence_label = "higher model probability"
-    elif confidence >= 0.48:
-        confidence_label = "moderate model probability"
-    else:
-        confidence_label = "low separation / volatile"
-
-    return {
-        "status": "ok",
-        "home_api_name": home["name"],
-        "away_api_name": away["name"],
-        "home_form": hf,
-        "away_form": af,
-        "expected_goals": {"home": round(home_lambda, 2), "away": round(away_lambda, 2)},
-        "probabilities": {k: round(v * 100, 1) for k, v in probs.items()},
-        "pick": best,
-        "confidence": round(confidence * 100, 1),
-        "confidence_label": confidence_label,
-        "scoreline": max(
-            ((h, a) for h in range(6) for a in range(6)),
-            key=lambda pair: poisson_probability(home_lambda, pair[0]) *
-                             poisson_probability(away_lambda, pair[1]),
-        ),
-    }
-
-
-def main():
-    if not API_KEY:
-        raise RuntimeError(
-            "Missing API_FOOTBALL_KEY. Set it in GitHub Actions Secrets before running."
-        )
-
-    # Use API-Football for fixtures as well as team form. This avoids the 403
-    # returned by Betika when GitHub-hosted runners are blocked by its edge/WAF.
-    # The user's Free plan rejects the `next` parameter, so query one date at
-    # a time. The official fixtures endpoint supports `date=YYYY-MM-DD`.
-    # The workflow runs once daily, so only today's fixtures are needed.
-    # Use Nairobi's calendar date because that is the timezone used for kickoff display.
-    from zoneinfo import ZoneInfo
-
-    today = datetime.now(ZoneInfo("Africa/Nairobi")).date()
-    print(f"Fetching today's football fixtures from API-Football: {today}...")
-
-    fixture_rows = api_get(
-        "fixtures",
-        {
-            "date": today.isoformat(),
-            "timezone": "Africa/Nairobi",
-        },
-        cache_seconds=900,
+    # Venue data is blended with overall form; small samples cannot dominate.
+    home_attack_rate = 0.70 * home_attack + 0.30 * (
+        (h_venue_attack / max(0.4, home_avg)) if h_venue_attack is not None else home_attack
     )
-    matches = []
-    now_utc = datetime.now(timezone.utc)
-    for row in fixture_rows:
-        fixture = row.get("fixture") or {}
-        status = (fixture.get("status") or {}).get("short")
-        kickoff_text = fixture.get("date")
-        try:
-            kickoff_dt = datetime.fromisoformat(str(kickoff_text).replace("Z", "+00:00"))
-        except (TypeError, ValueError):
-            continue
-        if kickoff_dt <= now_utc or status not in {"NS", "TBD"}:
-            continue
+    away_defence_rate = 0.70 * away_defence + 0.30 * (
+        (a_venue_defence / max(0.4, home_avg)) if a_venue_defence is not None else away_defence
+    )
+    away_attack_rate = 0.70 * away_attack + 0.30 * (
+        (a_venue_attack / max(0.4, away_avg)) if a_venue_attack is not None else away_attack
+    )
+    home_defence_rate = 0.70 * home_defence + 0.30 * (
+        (h_venue_defence / max(0.4, away_avg)) if h_venue_defence is not None else home_defence
+    )
 
-        teams = row.get("teams", {})
-        home = (teams.get("home") or {}).get("name")
-        away = (teams.get("away") or {}).get("name")
-        if not home or not away:
-            continue
-        matches.append({
-            "home": home,
-            "away": away,
-            "competition": (row.get("league") or {}).get("name"),
-            "kickoff": (row.get("fixture") or {}).get("date"),
-        })
+    home_lambda = home_avg * home_attack_rate * away_defence_rate
+    away_lambda = away_avg * away_attack_rate * home_defence_rate
+    home_lambda = max(0.20, min(3.5, home_lambda * 1.06))
+    away_lambda = max(0.15, min(3.2, away_lambda))
 
-    if not matches:
-        raise RuntimeError(
-            "API-Football returned no upcoming fixtures for today. "
-            "Check your subscription coverage and API quota."
-        )
+    probs = probabilities(home_lambda, away_lambda)
+    pick = max(("1", "X", "2"), key=lambda key: probs[key])
+    confidence = probs[pick]
+    scoreline = max(
+        ((h, a) for h in range(7) for a in range(7)),
+        key=lambda pair: poisson(home_lambda, pair[0]) * poisson(away_lambda, pair[1]),
+    )
+    return {
+        "status": "predicted",
+        "model": "league-adjusted weighted recent-form Poisson",
+        "home_form": home_form,
+        "away_form": away_form,
+        "league_goal_baseline": {
+            "home_goals": round(home_avg, 3),
+            "away_goals": round(away_avg, 3),
+        },
+        "expected_goals": {"home": round(home_lambda, 2), "away": round(away_lambda, 2)},
+        "probabilities": {key: round(value * 100, 1) for key, value in probs.items()},
+        "pick_1x2": pick,
+        "model_probability": round(confidence * 100, 1),
+        "most_likely_score": f"{scoreline[0]}-{scoreline[1]}",
+        "data_quality": {
+            "home_recent_matches": home_form["played"],
+            "away_recent_matches": away_form["played"],
+            "minimum_history_met": True,
+        },
+    }
 
-    output = []
-    for index, match in enumerate(matches, 1):
-        print(f"[{index}/{len(matches)}] {match['home']} vs {match['away']}")
-        try:
-            analysis = predict(match)
-        except Exception as exc:
-            analysis = {"status": "error", "error": str(exc)}
-        output.append({**{k: v for k, v in match.items() if k != "raw"}, "analysis": analysis})
 
-    output.sort(
-        key=lambda row: row.get("analysis", {}).get("confidence", 0),
+def main() -> int:
+    print(f"Daily football prediction engine | date={TODAY} | timezone=Africa/Nairobi")
+    print(f"History threshold: {MIN_TEAM_MATCHES} matches per team")
+
+    md_results, md_fixtures, md_meta = download_open_matchday()
+    of_results, of_fixtures, of_meta = download_openfootball()
+
+    results = merge_results(md_results, of_results)
+    fixtures = merge_fixtures(md_fixtures, of_fixtures)
+
+    # Supported fixtures only: competition has usable completed results and
+    # both teams have enough recent matches before kickoff.
+    today_fixtures = [f for f in fixtures if f["date"] == TODAY.isoformat()]
+    print(f"Data loaded: {len(results)} finished matches, {len(fixtures)} fixtures.")
+    print(f"Today's raw fixtures: {len(today_fixtures)}")
+
+    predictions = []
+    skipped = []
+    for fixture in today_fixtures:
+        prediction = predict_fixture(fixture, results)
+        row = {
+            "date": fixture["date"],
+            "kickoff": fixture.get("kickoff"),
+            "competition": fixture.get("league_name") or fixture["league"],
+            "home": fixture["home"],
+            "away": fixture["away"],
+            "fixture_source": fixture["source"],
+            "analysis": prediction,
+        }
+        if prediction["status"] == "predicted":
+            predictions.append(row)
+        else:
+            skipped.append(row)
+
+    predictions.sort(
+        key=lambda row: row["analysis"]["model_probability"],
         reverse=True,
     )
-    Path("betika_predictions.json").write_text(
-        json.dumps(output, indent=2, ensure_ascii=False), encoding="utf-8"
+    predictions = predictions[:MAX_PREDICTIONS]
+
+    payload = {
+        "generated_at": datetime.now(Nairobi).isoformat(),
+        "match_date": TODAY.isoformat(),
+        "timezone": "Africa/Nairobi",
+        "data_sources": {
+            "open_matchday": md_meta,
+            "openfootball": of_meta,
+            "open_matchday_terms": (
+                "Informational, non-commercial use only; see source repository disclaimer."
+                if md_meta.get("enabled") else "Disabled"
+            ),
+        },
+        "model": {
+            "name": "league-adjusted weighted recent-form Poisson",
+            "minimum_recent_matches_per_team": MIN_TEAM_MATCHES,
+            "predictions_count": len(predictions),
+            "skipped_insufficient_history": len(skipped),
+            "api_keys_required": False,
+            "limitations": [
+                "No injuries, confirmed lineups, suspensions, weather or bookmaker odds.",
+                "xG is not available consistently across the supported competitions.",
+                "Probabilities are estimates and require historical backtesting/calibration.",
+            ],
+        },
+        "predictions": predictions,
+        "skipped_fixtures": skipped,
+    }
+
+    Path(OUTPUT_FILE).write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
-    print("\nUPCOMING MATCH PREDICTIONS")
-    print("=" * 90)
-    for row in output:
+    print("\nSUPPORTED MATCH PREDICTIONS")
+    print("=" * 88)
+    if not predictions:
+        print("No fixtures met the minimum historical-data requirement today.")
+    for row in predictions:
         a = row["analysis"]
-        print(f"\n{row['home']} vs {row['away']} | {row.get('kickoff') or 'kickoff unknown'}")
-        if a["status"] != "ok":
-            print(f"  Not rated: {a.get('status')} {a.get('error', '')}")
-            continue
         p = a["probabilities"]
-        print(f"  Form: {a['home_api_name']} {a['home_form']['form']} | "
-              f"{a['away_api_name']} {a['away_form']['form']}")
-        print(f"  1: {p['1']}%  X: {p['X']}%  2: {p['2']}%")
-        print(f"  Over 2.5: {p['over_2_5']}% | BTTS Yes: {p['btts_yes']}%")
-        print(f"  Pick: {a['pick']} ({a['confidence']}%, {a['confidence_label']})")
-        print(f"  Expected goals: {a['expected_goals']} | "
-              f"most likely score: {a['scoreline'][0]}-{a['scoreline'][1]}")
-
-    print(f"\nSaved {len(output)} fixtures to betika_predictions.json")
-    print(f"API-Football calls this run (excluding cache hits): {API_CALLS}")
+        print(
+            f'{row["home"]} vs {row["away"]} | {row["competition"]} | '
+            f'{row.get("kickoff") or row["date"]}'
+        )
+        print(
+            f'  Form: {a["home_form"]["form"]} vs {a["away_form"]["form"]} | '
+            f'1 {p["1"]}% / X {p["X"]}% / 2 {p["2"]}%'
+        )
+        print(
+            f'  Pick {a["pick_1x2"]} ({a["model_probability"]}%) | '
+            f'Over 2.5 {p["over_2_5"]}% | BTTS {p["btts_yes"]}% | '
+            f'Expected goals {a["expected_goals"]} | Score {a["most_likely_score"]}'
+        )
+    print(
+        f"\nSaved {len(predictions)} predictions and {len(skipped)} skipped fixtures "
+        f"to {OUTPUT_FILE}."
+    )
+    print(f"HTTP requests made: {REQUEST_COUNT}")
+    print("No API keys or API-Football quota used.")
+    return 0
 
 
 if __name__ == "__main__":
     try:
-        main()
-    except requests.HTTPError as exc:
-        print(f"HTTP error: {exc}", file=sys.stderr)
-        sys.exit(1)
+        raise SystemExit(main())
+    except requests.RequestException as exc:
+        print(f"Network/source error: {exc}", file=sys.stderr)
+        raise SystemExit(1)
     except Exception as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+        print(f"Fatal error: {exc}", file=sys.stderr)
+        raise SystemExit(1)
