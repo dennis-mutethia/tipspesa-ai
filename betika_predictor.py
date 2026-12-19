@@ -371,14 +371,19 @@ def main():
 
     # Use API-Football for fixtures as well as team form. This avoids the 403
     # returned by Betika when GitHub-hosted runners are blocked by its edge/WAF.
-    # Use API-Football's `next` filter instead of combining from/to/status.
-    # Some API-Football gateways/plans reject that filter combination with
-    # validation errors even when all four parameters are supplied.
-    print("Fetching the next 100 scheduled football fixtures from API-Football...")
+    # The user's Free plan rejects the `next` parameter, so query one date at
+    # a time. The official fixtures endpoint supports `date=YYYY-MM-DD`.
+    # The workflow runs once daily, so only today's fixtures are needed.
+    # Use Nairobi's calendar date because that is the timezone used for kickoff display.
+    from zoneinfo import ZoneInfo
+
+    today = datetime.now(ZoneInfo("Africa/Nairobi")).date()
+    print(f"Fetching today's football fixtures from API-Football: {today}...")
+
     fixture_rows = api_get(
         "fixtures",
         {
-            "next": 100,
+            "date": today.isoformat(),
             "timezone": "Africa/Nairobi",
         },
         cache_seconds=900,
@@ -410,7 +415,7 @@ def main():
 
     if not matches:
         raise RuntimeError(
-            "API-Football returned no upcoming fixtures for the next 3 days. "
+            "API-Football returned no upcoming fixtures for today. "
             "Check your subscription coverage and API quota."
         )
 
