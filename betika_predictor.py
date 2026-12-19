@@ -21,6 +21,7 @@ Optional environment variables:
     MATCH_DATE=2026-12-19       # defaults to today's Africa/Nairobi date
     MIN_TEAM_MATCHES=5         # minimum recent completed matches per team
     MAX_PREDICTIONS=100        # maximum output predictions
+    MIN_CONFIDENCE_PERCENT=80 # minimum 1X2 probability to print/save
     OPEN_MATCHDAY_ENABLED=1    # set 0 to disable this non-commercial dataset
     OUTPUT_FILE=betika_predictions.json
 
@@ -57,6 +58,7 @@ TODAY = date.fromisoformat(os.getenv("MATCH_DATE", datetime.now(Nairobi).date().
 SEASON = os.getenv("SEASON_CODE", "2627")
 MIN_TEAM_MATCHES = max(3, int(os.getenv("MIN_TEAM_MATCHES", "5")))
 MAX_PREDICTIONS = max(1, int(os.getenv("MAX_PREDICTIONS", "100")))
+MIN_CONFIDENCE_PERCENT = max(0.0, min(100.0, float(os.getenv("MIN_CONFIDENCE_PERCENT", "80"))))
 OPEN_MATCHDAY_ENABLED = os.getenv("OPEN_MATCHDAY_ENABLED", "1").strip().lower() not in {
     "0", "false", "no", "off"
 }
@@ -533,11 +535,22 @@ def main() -> int:
         else:
             skipped.append(row)
 
-    predictions.sort(
+    total_model_predictions = len(predictions)
+
+    # model_probability is the highest of the three 1X2 probabilities
+    # (home win, draw, away win). Only retain picks meeting the threshold.
+    high_confidence_predictions = [
+        row for row in predictions
+        if row["analysis"]["model_probability"] >= MIN_CONFIDENCE_PERCENT
+    ]
+    below_threshold_count = total_model_predictions - len(high_confidence_predictions)
+
+    high_confidence_predictions.sort(
         key=lambda row: row["analysis"]["model_probability"],
         reverse=True,
     )
-    predictions = predictions[:MAX_PREDICTIONS]
+    high_confidence_predictions = high_confidence_predictions[:MAX_PREDICTIONS]
+    predictions = high_confidence_predictions
 
     payload = {
         "generated_at": datetime.now(Nairobi).isoformat(),
@@ -554,6 +567,10 @@ def main() -> int:
         "model": {
             "name": "league-adjusted weighted recent-form Poisson",
             "minimum_recent_matches_per_team": MIN_TEAM_MATCHES,
+            "minimum_confidence_percent": MIN_CONFIDENCE_PERCENT,
+            "confidence_definition": "Highest 1X2 probability (home win, draw, away win); model estimate, not calibrated certainty.",
+            "total_fixtures_with_sufficient_history": total_model_predictions,
+            "filtered_out_below_confidence_threshold": below_threshold_count,
             "predictions_count": len(predictions),
             "skipped_insufficient_history": len(skipped),
             "api_keys_required": False,
@@ -571,10 +588,13 @@ def main() -> int:
         json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
-    print("\nSUPPORTED MATCH PREDICTIONS")
+    print(f"Minimum 1X2 probability/confidence: {MIN_CONFIDENCE_PERCENT:.1f}%")
+    print(f"Matches with sufficient history: {total_model_predictions}")
+    print(f"Filtered out below threshold: {below_threshold_count}")
+    print("\nHIGH-CONFIDENCE MATCH PREDICTIONS")
     print("=" * 88)
     if not predictions:
-        print("No fixtures met the minimum historical-data requirement today.")
+        print(f"No matches reached {MIN_CONFIDENCE_PERCENT:.1f}% 1X2 probability today.")
     for row in predictions:
         a = row["analysis"]
         p = a["probabilities"]
@@ -592,8 +612,8 @@ def main() -> int:
             f'Expected goals {a["expected_goals"]} | Score {a["most_likely_score"]}'
         )
     print(
-        f"\nSaved {len(predictions)} predictions and {len(skipped)} skipped fixtures "
-        f"to {OUTPUT_FILE}."
+        f"\nSaved only {len(predictions)} predictions meeting the "
+        f"{MIN_CONFIDENCE_PERCENT:.1f}% threshold to {OUTPUT_FILE}."
     )
     print(f"HTTP requests made: {REQUEST_COUNT}")
     print("No API keys or API-Football quota used.")
