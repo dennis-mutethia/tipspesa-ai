@@ -371,22 +371,31 @@ def main():
 
     # Use API-Football for fixtures as well as team form. This avoids the 403
     # returned by Betika when GitHub-hosted runners are blocked by its edge/WAF.
-    from datetime import timedelta
-    today = datetime.now(timezone.utc).date()
-    end_date = today + timedelta(days=3)
-    print(f"Fetching upcoming football fixtures from API-Football: {today} to {end_date}...")
+    # Use API-Football's `next` filter instead of combining from/to/status.
+    # Some API-Football gateways/plans reject that filter combination with
+    # validation errors even when all four parameters are supplied.
+    print("Fetching the next 100 scheduled football fixtures from API-Football...")
     fixture_rows = api_get(
         "fixtures",
         {
-            "from": today.isoformat(),
-            "to": end_date.isoformat(),
+            "next": 100,
             "timezone": "Africa/Nairobi",
-            "status": "NS-TBD",
         },
         cache_seconds=900,
     )
     matches = []
+    now_utc = datetime.now(timezone.utc)
     for row in fixture_rows:
+        fixture = row.get("fixture") or {}
+        status = (fixture.get("status") or {}).get("short")
+        kickoff_text = fixture.get("date")
+        try:
+            kickoff_dt = datetime.fromisoformat(str(kickoff_text).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            continue
+        if kickoff_dt <= now_utc or status not in {"NS", "TBD"}:
+            continue
+
         teams = row.get("teams", {})
         home = (teams.get("home") or {}).get("name")
         away = (teams.get("away") or {}).get("name")
