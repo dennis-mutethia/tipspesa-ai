@@ -1,9 +1,10 @@
 """
-Betika upcoming-football prediction engine.
+Upcoming-football prediction engine using API-Football fixtures and form.
 
 Data sources:
-- Betika unofficial public fixtures endpoint (fixtures + bookmaker odds)
-- API-Football v3 (team search, last results, standings-independent form)
+- API-Football v3 (upcoming fixtures, team search and recent results)
+
+Betika is intentionally not called: GitHub Actions received HTTP 403 from its endpoint.
 
 Setup:
     pip install requests python-dotenv
@@ -363,22 +364,45 @@ def predict(match):
 
 
 def main():
-    print("Fetching Betika upcoming football fixtures...")
-    payload = get_json(BETIKA_URL, cache_seconds=180)
-    matches = extract_betika_matches(payload)
-    if not matches:
-        Path("betika_raw_response.json").write_text(
-            json.dumps(payload, indent=2), encoding="utf-8"
-        )
-        raise RuntimeError(
-            "Could not identify home/away teams in Betika's response. "
-            "Saved betika_raw_response.json; inspect its match object and adjust extract_betika_matches()."
-        )
-
     if not API_KEY:
         raise RuntimeError(
-            f"Found {len(matches)} Betika fixtures, but API_FOOTBALL_KEY is missing. "
-            "Set it before requesting form and statistics."
+            "Missing API_FOOTBALL_KEY. Set it in GitHub Actions Secrets before running."
+        )
+
+    # Use API-Football for fixtures as well as team form. This avoids the 403
+    # returned by Betika when GitHub-hosted runners are blocked by its edge/WAF.
+    from datetime import timedelta
+    today = datetime.now(timezone.utc).date()
+    end_date = today + timedelta(days=3)
+    print(f"Fetching upcoming football fixtures from API-Football: {today} to {end_date}...")
+    fixture_rows = api_get(
+        "fixtures",
+        {
+            "from": today.isoformat(),
+            "to": end_date.isoformat(),
+            "timezone": "Africa/Nairobi",
+            "status": "NS-TBD",
+        },
+        cache_seconds=900,
+    )
+    matches = []
+    for row in fixture_rows:
+        teams = row.get("teams", {})
+        home = (teams.get("home") or {}).get("name")
+        away = (teams.get("away") or {}).get("name")
+        if not home or not away:
+            continue
+        matches.append({
+            "home": home,
+            "away": away,
+            "competition": (row.get("league") or {}).get("name"),
+            "kickoff": (row.get("fixture") or {}).get("date"),
+        })
+
+    if not matches:
+        raise RuntimeError(
+            "API-Football returned no upcoming fixtures for the next 3 days. "
+            "Check your subscription coverage and API quota."
         )
 
     output = []
