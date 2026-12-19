@@ -1,0 +1,30 @@
+name: betika predictor 
+
+on:
+  #schedule:
+  #  - cron: '9 0 * * *'  # Every day at midnight - 12:09 (Kenyan time)
+  #    timezone: "Africa/Nairobi"
+
+  workflow_dispatch:
+
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout repo content
+        uses: actions/checkout@v2
+
+      - name: setup python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: install python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: execute betika predictor script
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python betika_predictor.py
