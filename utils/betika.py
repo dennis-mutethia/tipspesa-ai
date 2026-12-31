@@ -27,22 +27,54 @@ class Betika():
         self.token = None
         self.user_id = None
               
-    def get_data(self, url):   
+    
+    def get_data(self, url):
         try:
-            response = requests.get(url)            
-            return response.json()  # Assuming the response is JSON
-        
-        except requests.exceptions.HTTPError as http_err:
-            logger.error("HTTP error occurred: %s", http_err)
-        except requests.exceptions.ConnectionError as conn_err:
-            logger.error("Connection error occurred: %s", conn_err)
-        except requests.exceptions.Timeout as timeout_err:
-            logger.error("Timeout error occurred: %s", timeout_err)
-        except requests.exceptions.RequestException as req_err:
-            logger.error("An error occurred: %s", req_err)
-        except Exception as err:
-            logger.error("Unexpected error: %s", err)
-        
+            scraper = cloudscraper.create_scraper(
+                browser={
+                    "browser": "chrome",
+                    "platform": "linux",
+                    "mobile": False
+                }
+            )
+
+            response = scraper.get(
+                url,
+                headers=self.headers,
+                timeout=30
+            )
+
+            logger.info(
+                "Betika GET %s returned HTTP %s",
+                url,
+                response.status_code
+            )
+
+            response.raise_for_status()
+
+            try:
+                return response.json()
+
+            except ValueError:
+                logger.error(
+                    "Betika returned non-JSON response: %s",
+                    response.text[:1000]
+                )
+                return None
+
+        except requests.exceptions.RequestException as err:
+            logger.error(
+                "Betika request failed: %s",
+                err
+            )
+            return None
+
+        except Exception:
+            logger.exception(
+                "Unexpected Betika GET error"
+            )
+            return None
+
     def post_data(self, url, payload):
         try:
             # Sending the POST request
