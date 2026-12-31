@@ -16,20 +16,18 @@ class FootballStatistics:
         )
 
     @staticmethod
-    def goal_distribution(expected_goals, max_goals=10):
-        probabilities = []
-
-        for goals in range(max_goals + 1):
-            probabilities.append(
-                FootballStatistics.poisson_probability(
-                    goals,
-                    expected_goals
-                )
+    def goal_distribution(expected_goals, max_goals=12):
+        probabilities = [
+            FootballStatistics.poisson_probability(
+                goals,
+                expected_goals
             )
+            for goals in range(max_goals + 1)
+        ]
 
         total = sum(probabilities)
 
-        if total > 0:
+        if total:
             probabilities = [
                 probability / total
                 for probability in probabilities
@@ -38,16 +36,30 @@ class FootballStatistics:
         return probabilities
 
     @staticmethod
-    def calculate_expected_goals(
-        home_form,
-        away_form
-    ):
+    def _get_average(overall, venue, field):
         """
-        Calculates basic expected goals using recent overall
-        and venue-specific scoring/conceding averages.
+        Prefer venue-specific data when available.
+        Fall back to overall data when venue data is insufficient.
+        """
 
-        This is a baseline model, not yet adjusted for league strength.
-        """
+        if (
+            venue
+            and venue.get("matches_played", 0) >= 3
+            and venue.get(field) is not None
+        ):
+            return float(venue[field])
+
+        if (
+            overall
+            and overall.get("matches_played", 0) > 0
+            and overall.get(field) is not None
+        ):
+            return float(overall[field])
+
+        return None
+
+    @staticmethod
+    def calculate_expected_goals(home_form, away_form):
 
         home_overall = home_form.get("overall") or {}
         home_venue = home_form.get("at_home") or {}
@@ -55,53 +67,44 @@ class FootballStatistics:
         away_overall = away_form.get("overall") or {}
         away_venue = away_form.get("away") or {}
 
-        def average(values):
-            valid = [
-                float(value)
-                for value in values
-                if value is not None and float(value) > 0
-            ]
+        home_attack = FootballStatistics._get_average(
+            home_overall,
+            home_venue,
+            "average_goals_scored"
+        )
 
-            return sum(valid) / len(valid) if valid else None
+        away_defence = FootballStatistics._get_average(
+            away_overall,
+            away_venue,
+            "average_goals_conceded"
+        )
 
-        home_attack = average([
-            home_overall.get("average_goals_scored"),
-            home_venue.get("average_goals_scored")
-        ])
+        away_attack = FootballStatistics._get_average(
+            away_overall,
+            away_venue,
+            "average_goals_scored"
+        )
 
-        away_defence = average([
-            away_overall.get("average_goals_conceded"),
-            away_venue.get("average_goals_conceded")
-        ])
-
-        away_attack = average([
-            away_overall.get("average_goals_scored"),
-            away_venue.get("average_goals_scored")
-        ])
-
-        home_defence = average([
-            home_overall.get("average_goals_conceded"),
-            home_venue.get("average_goals_conceded")
-        ])
+        home_defence = FootballStatistics._get_average(
+            home_overall,
+            home_venue,
+            "average_goals_conceded"
+        )
 
         if home_attack is None or away_defence is None:
-            expected_home = None
-        else:
-            expected_home = (
-                home_attack + away_defence
-            ) / 2
+            return None, None
 
         if away_attack is None or home_defence is None:
-            expected_away = None
-        else:
-            expected_away = (
-                away_attack + home_defence
-            ) / 2
+            return None, None
+
+        expected_home = (home_attack + away_defence) / 2
+        expected_away = (away_attack + home_defence) / 2
 
         return expected_home, expected_away
 
     @staticmethod
     def analyse(home_form, away_form):
+
         expected_home, expected_away = (
             FootballStatistics.calculate_expected_goals(
                 home_form,
@@ -112,10 +115,7 @@ class FootballStatistics:
         if expected_home is None or expected_away is None:
             return {
                 "available": False,
-                "reason": (
-                    "Insufficient historical scoring data "
-                    "to estimate expected goals."
-                )
+                "reason": "Insufficient historical scoring data."
             }
 
         home_distribution = (
@@ -140,6 +140,7 @@ class FootballStatistics:
             for away_goals, away_probability in enumerate(
                 away_distribution
             ):
+
                 probability = (
                     home_probability * away_probability
                 )
