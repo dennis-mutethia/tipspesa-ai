@@ -23,4 +23,4 @@ jobs:
 
       - name: Inspect Betika markets
         run: |
-          python football/inspect_markets.py
+          python inspect_markets.py
