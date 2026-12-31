@@ -60,6 +60,7 @@ class FootballDataCollector:
                         ),
                         "category": event.get("category"),
                         "start_time": event.get("start_time"),
+                        "markets": event.get("odds", []),
                         "source": "betika"
                     })
 
@@ -69,6 +70,7 @@ class FootballDataCollector:
                 page = next_page
 
             except Exception:
+
                 logger.exception(
                     "Fixture collection failed on page %s",
                     page
@@ -79,16 +81,12 @@ class FootballDataCollector:
             key=lambda x: x.get("start_time") or ""
         )
 
-        logger.info(
-            "Collected %d fixtures from Betika",
-            len(fixtures)
-        )
-
         return fixtures
 
     def get_fixture_details(self, parent_match_id):
 
         try:
+
             response = self.betika.get_match_details(
                 parent_match_id=parent_match_id,
                 live=False
@@ -97,10 +95,7 @@ class FootballDataCollector:
             if not response:
                 return None
 
-            meta = response.get("meta")
-
-            if not meta:
-                return None
+            meta = response.get("meta") or {}
 
             return {
                 "parent_match_id": int(parent_match_id),
@@ -111,10 +106,7 @@ class FootballDataCollector:
                 ),
                 "category": meta.get("category"),
                 "start_time": meta.get("start_time"),
-
-                # Preserve original Betika market structure.
                 "data": response.get("data", []),
-
                 "source": "betika",
                 "collected_at": datetime.now(
                     timezone.utc
@@ -122,10 +114,12 @@ class FootballDataCollector:
             }
 
         except Exception:
+
             logger.exception(
                 "Failed retrieving match %s",
                 parent_match_id
             )
+
             return None
 
     def collect_all(self, limit=100, max_pages=100):
@@ -144,12 +138,10 @@ class FootballDataCollector:
             )
 
             if details:
-                collected.append(details)
 
-        logger.info(
-            "Collected details for %d of %d fixtures",
-            len(collected),
-            len(fixtures)
-        )
+                collected.append({
+                    **fixture,
+                    "details": details
+                })
 
         return collected
