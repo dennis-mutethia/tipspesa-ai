@@ -2,7 +2,7 @@
 # football/data_collector.py
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from utils.betika import Betika
 
@@ -19,7 +19,6 @@ class FootballDataCollector:
         fixtures = []
         seen = set()
         page = 1
-        total = None
 
         while page <= max_pages:
 
@@ -42,13 +41,18 @@ class FootballDataCollector:
 
                     match_id = event.get("parent_match_id")
 
-                    if not match_id or match_id in seen:
+                    if not match_id:
+                        continue
+
+                    match_id = int(match_id)
+
+                    if match_id in seen:
                         continue
 
                     seen.add(match_id)
 
                     fixtures.append({
-                        "parent_match_id": int(match_id),
+                        "parent_match_id": match_id,
                         "home_team": event.get("home_team"),
                         "away_team": event.get("away_team"),
                         "competition_name": event.get(
@@ -64,12 +68,9 @@ class FootballDataCollector:
 
                 page = next_page
 
-                if len(fixtures) >= total:
-                    break
-
             except Exception:
                 logger.exception(
-                    "Failed collecting Betika fixtures on page %s",
+                    "Fixture collection failed on page %s",
                     page
                 )
                 break
@@ -79,7 +80,7 @@ class FootballDataCollector:
         )
 
         logger.info(
-            "Collected %d upcoming fixtures",
+            "Collected %d fixtures from Betika",
             len(fixtures)
         )
 
@@ -102,7 +103,7 @@ class FootballDataCollector:
                 return None
 
             return {
-                "parent_match_id": parent_match_id,
+                "parent_match_id": int(parent_match_id),
                 "home_team": meta.get("home_team"),
                 "away_team": meta.get("away_team"),
                 "competition_name": meta.get(
@@ -110,14 +111,19 @@ class FootballDataCollector:
                 ),
                 "category": meta.get("category"),
                 "start_time": meta.get("start_time"),
-                "markets": response.get("data", []),
+
+                # Preserve original Betika market structure.
+                "data": response.get("data", []),
+
                 "source": "betika",
-                "collected_at": datetime.utcnow().isoformat()
+                "collected_at": datetime.now(
+                    timezone.utc
+                ).isoformat()
             }
 
         except Exception:
             logger.exception(
-                "Failed collecting details for match %s",
+                "Failed retrieving match %s",
                 parent_match_id
             )
             return None
@@ -141,7 +147,7 @@ class FootballDataCollector:
                 collected.append(details)
 
         logger.info(
-            "Successfully collected details for %d/%d fixtures",
+            "Collected details for %d of %d fixtures",
             len(collected),
             len(fixtures)
         )
