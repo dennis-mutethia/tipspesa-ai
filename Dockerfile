@@ -23,5 +23,6 @@ COPY . .
 EXPOSE 8000
 
 # Run application
-#ENTRYPOINT ["python", "main.py"]
-ENTRYPOINT ["python", "-m", "run_predictions"]
+ENTRYPOINT ["python", "main.py"]
+
+# ENTRYPOINT ["python", "-m", "run_predictions"]
