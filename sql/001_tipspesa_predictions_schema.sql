@@ -260,6 +260,11 @@ CREATE INDEX IF NOT EXISTS idx_tp_results_settled
     ON tp_prediction_results(settled, settled_at);
 
 
+
+-- Allow NO BET predictions without fabricated probabilities.
+ALTER TABLE tp_predictions
+ALTER COLUMN probability DROP NOT NULL;
+
 -- ============================================================
 -- END OF SCHEMA
 -- ============================================================
