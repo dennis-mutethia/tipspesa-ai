@@ -1,3 +1,4 @@
+
 import logging
 import os
 import sys
@@ -19,66 +20,13 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def print_report(run_id, collection, analysis, saving, status):
-    print("\n")
-    print("=" * 65)
-    print("                 TIPSPESA AI PREDICTION REPORT")
-    print("=" * 65)
+def print_fixture_predictions(home, away, predictions):
 
-    print(f"Run ID:                  {run_id}")
-    print(f"Run status:              {status}")
+    print("\n" + "-" * 70, flush=True)
+    print(f"{home} vs {away}", flush=True)
+    print("-" * 70, flush=True)
 
-    print("-" * 65)
-    print("FIXTURE COLLECTION")
-
-    print(
-        f"Fixtures found:          "
-        f"{collection['fixtures_found']}"
-    )
-
-    print(
-        f"Fixtures eligible:       "
-        f"{collection['fixtures_eligible']}"
-    )
-
-    print(
-        f"Fixtures saved:          "
-        f"{collection['fixtures_saved']}"
-    )
-
-    print(
-        f"Fixture save failures:   "
-        f"{collection['fixtures_failed']}"
-    )
-
-    print("-" * 65)
-    print("PREDICTION ANALYSIS")
-
-    print(
-        f"Fixtures analysed:       "
-        f"{analysis['fixtures_checked']}"
-    )
-
-    print(
-        f"Recommended:             "
-        f"{analysis['recommended_count']}"
-    )
-
-    print(
-        f"NO BET:                  "
-        f"{analysis['no_bet_count']}"
-    )
-
-    print("-" * 65)
-    print("DATABASE")
-
-    print(f"Predictions saved:       {saving['saved']}")
-    print(f"Prediction save errors:  {saving['failed']}")
-
-    print("-" * 65)
-    print("PREDICTIONS")
-
-    for item in analysis["predictions"]:
+    for item in predictions:
 
         probability = item.get("probability")
 
@@ -89,26 +37,71 @@ def print_report(run_id, collection, analysis, saving, status):
         )
 
         print(
-            f"\n{item['home_team']} vs {item['away_team']}"
+            f"\nMarket:       {item['market_name']}",
+            flush=True
         )
 
-        print(f"Selection:    {item['selection']}")
-        print(f"Probability:  {probability_text}")
-        print(f"Recommended:  {item['recommended']}")
+        print(
+            f"Selection:    {item['selection']}",
+            flush=True
+        )
+
+        print(
+            f"Probability:  {probability_text}",
+            flush=True
+        )
+
+        print(
+            f"Recommended:  {item['recommended']}",
+            flush=True
+        )
 
         if item.get("rejection_reason"):
             print(
-                f"Reason:       {item['rejection_reason']}"
+                f"Reason:       {item['rejection_reason']}",
+                flush=True
             )
 
+
+def print_report(run_id, collection, analysis, saving, status):
+
     print("\n")
-    print("=" * 65)
+    print("=" * 70)
+    print("                 TIPSPESA AI PREDICTION REPORT")
+    print("=" * 70)
+
+    print(f"Run ID:                  {run_id}")
+    print(f"Run status:              {status}")
+
+    print("-" * 70)
+    print("FIXTURE COLLECTION")
+
+    print(f"Fixtures found:          {collection['fixtures_found']}")
+    print(f"Fixtures eligible:       {collection['fixtures_eligible']}")
+    print(f"Fixtures saved:          {collection['fixtures_saved']}")
+    print(f"Fixture save failures:   {collection['fixtures_failed']}")
+
+    print("-" * 70)
+    print("MARKET ANALYSIS")
+
+    print(f"Fixtures analysed:       {analysis['fixtures_checked']}")
+    print(f"Market predictions:      {analysis['market_count']}")
+    print(f"Recommended markets:     {analysis['recommended_count']}")
+    print(f"NO BET markets:          {analysis['no_bet_count']}")
+
+    print("-" * 70)
+    print("DATABASE")
+
+    print(f"Predictions saved:       {saving['saved']}")
+    print(f"Prediction save errors:  {saving['failed']}")
+
+    print("=" * 70)
     print("                 END OF PREDICTION REPORT")
-    print("=" * 65)
+    print("=" * 70)
 
 
 def run_predictions(
-    days_ahead=7,
+    days_ahead=0,
     cutoff_hours=6,
     trigger_type="manual"
 ):
@@ -128,9 +121,9 @@ def run_predictions(
 
     analysis = {
         "fixtures_checked": 0,
+        "market_count": 0,
         "recommended_count": 0,
-        "no_bet_count": 0,
-        "predictions": []
+        "no_bet_count": 0
     }
 
     saving = {
@@ -140,12 +133,11 @@ def run_predictions(
     }
 
     started_at = datetime.now(timezone.utc)
-
     error_message = None
 
     try:
 
-        logger.info("Starting TipsPesa AI pipeline")
+        logger.info("Starting TipsPesa AI multi-market pipeline")
 
         if not os.getenv("API_FOOTBALL_KEY"):
             raise ValueError(
@@ -170,7 +162,7 @@ def run_predictions(
 
         logger.info("Created prediction run %s", run_id)
 
-        # STEP 1: Collect fixtures.
+        # STEP 1: Collect today's fixtures.
 
         collector = FixtureCollector(
             db=db,
@@ -190,7 +182,7 @@ def run_predictions(
             collection["fixtures_eligible"]
         )
 
-        # STEP 2: Analyse eligible fixtures.
+        # STEP 2: Analyse and save each fixture independently.
 
         engine = PredictionEngine(
             api=api,
@@ -198,31 +190,101 @@ def run_predictions(
             min_probability_gap=10
         )
 
-        analysis = engine.predict_many(
-            collection["fixtures"]
-        )
+        total = len(collection["fixtures"])
 
         logger.info(
-            "Analysed %s fixtures. Recommended: %s. NO BET: %s.",
-            analysis["fixtures_checked"],
-            analysis["recommended_count"],
-            analysis["no_bet_count"]
+            "Starting multi-market analysis of %s fixtures.",
+            total
         )
 
-        # STEP 3: Save predictions.
+        for index, fixture in enumerate(
+            collection["fixtures"],
+            start=1
+        ):
 
-        saving = repository.save_predictions(
-            run_id,
-            analysis["predictions"]
-        )
+            home = fixture.get("home_team", "Unknown")
+            away = fixture.get("away_team", "Unknown")
 
-        logger.info(
-            "Saved %s predictions. Failed: %s.",
-            saving["saved"],
-            saving["failed"]
-        )
+            logger.info(
+                "[%s/%s] Analysing %s vs %s",
+                index,
+                total,
+                home,
+                away
+            )
 
-        # STEP 4: Record run statistics.
+            try:
+
+                # One API request for this fixture.
+                predictions = engine.predict_fixture(fixture)
+
+                if not predictions:
+                    logger.warning(
+                        "No predictions generated for %s vs %s",
+                        home,
+                        away
+                    )
+                    continue
+
+                analysis["fixtures_checked"] += 1
+                analysis["market_count"] += len(predictions)
+
+                recommended = sum(
+                    1 for item in predictions
+                    if item.get("recommended", False)
+                )
+
+                no_bet = len(predictions) - recommended
+
+                analysis["recommended_count"] += recommended
+                analysis["no_bet_count"] += no_bet
+
+                # Print this fixture's markets immediately.
+                print_fixture_predictions(
+                    home,
+                    away,
+                    predictions
+                )
+
+                # Save this fixture's markets immediately.
+                result = repository.save_predictions(
+                    run_id,
+                    predictions
+                )
+
+                saving["saved"] += result.get("saved", 0)
+                saving["failed"] += result.get("failed", 0)
+
+                saving["prediction_ids"].extend(
+                    result.get("prediction_ids", [])
+                )
+
+                logger.info(
+                    "[%s/%s] Completed %s vs %s | "
+                    "Markets: %s | Saved: %s | Failed: %s",
+                    index,
+                    total,
+                    home,
+                    away,
+                    len(predictions),
+                    result.get("saved", 0),
+                    result.get("failed", 0)
+                )
+
+            except Exception:
+
+                saving["failed"] += 1
+
+                logger.exception(
+                    "[%s/%s] Failed processing %s vs %s. "
+                    "Continuing with next fixture.",
+                    index,
+                    total,
+                    home,
+                    away
+                )
+
+        # STEP 3: Finish the prediction run.
 
         if collection["fixtures_failed"] > 0:
             error_message = (
@@ -235,8 +297,7 @@ def run_predictions(
                 (error_message + " ")
                 if error_message else ""
             ) + (
-                f"{saving['failed']} predictions "
-                "could not be saved."
+                f"{saving['failed']} prediction operations failed."
             )
 
         status = repository.finish_run(
@@ -288,14 +349,12 @@ def run_predictions(
     finally:
 
         if api:
-
             try:
                 api.close()
             except Exception:
                 logger.exception("Could not close API client.")
 
         if db:
-
             try:
                 db.engine.dispose()
             except Exception:
@@ -305,7 +364,7 @@ def run_predictions(
 if __name__ == "__main__":
 
     days_ahead = int(
-        os.getenv("FIXTURE_DAYS_AHEAD", "7")
+        os.getenv("FIXTURE_DAYS_AHEAD", "0")
     )
 
     cutoff_hours = int(
