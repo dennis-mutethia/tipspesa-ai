@@ -12,8 +12,26 @@ logging.basicConfig(
 )
 
 
+def extract_fixtures(payload):
+    if isinstance(payload, list):
+        return payload
+
+    if isinstance(payload, dict):
+        response = payload.get("response")
+
+        if isinstance(response, list):
+            return response
+
+        data = payload.get("data")
+
+        if isinstance(data, list):
+            return data
+
+    return []
+
+
 def main():
-    print("\nTIPSPESA AI - TEAM MAPPING TEST")
+    print("\nTIPSPESA AI - HISTORICAL DATA TEST")
     print("=" * 55)
 
     try:
@@ -33,41 +51,76 @@ def main():
 
         print("API connection successful.")
 
-        print("\n2. Checking saved team mappings...")
-
         mapper = TeamMapper(api=api)
 
-        test_teams = [
+        teams_to_test = [
             "Manchester United",
             "Liverpool",
-            "Arsenal",
         ]
 
-        for team_name in test_teams:
-            result = mapper.resolve(team_name)
+        print("\n2. Retrieving historical fixtures...")
 
-            print(f"\nTeam: {team_name}")
-            print(f"Status: {result.get('status')}")
+        for team_name in teams_to_test:
+            print("\n" + "-" * 55)
+            print(f"Team: {team_name}")
 
-            team = result.get("team")
+            mapping = mapper.resolve(team_name)
 
-            if team:
-                print(f"Matched name: {team.get('name')}")
-                print(f"API team ID: {team.get('id')}")
-                print(f"Source: {team.get('source', 'API search')}")
+            if mapping.get("status") != "matched":
+                print("Team mapping not verified. Skipping.")
+                continue
 
-            else:
-                print("No verified mapping.")
+            team = mapping["team"]
+            team_id = team["id"]
 
-                for candidate in result.get("candidates", [])[:3]:
+            print(f"Verified API team ID: {team_id}")
+
+            try:
+                payload = api.get_completed_fixtures(
+                    team_id=team_id,
+                    last=5,
+                )
+
+                fixtures = extract_fixtures(payload)
+
+                print(f"Fixtures returned: {len(fixtures)}")
+
+                if not fixtures:
+                    print("No completed fixtures returned.")
+                    print("Raw response:")
+                    print(payload)
+                    continue
+
+                for fixture in fixtures[:5]:
+                    if not isinstance(fixture, dict):
+                        continue
+
+                    teams = fixture.get("teams") or {}
+                    goals = fixture.get("goals") or {}
+                    fixture_info = fixture.get("fixture") or {}
+
+                    home = teams.get("home") or {}
+                    away = teams.get("away") or {}
+
+                    status = fixture_info.get("status") or {}
+
                     print(
-                        f"- {candidate.get('name')} "
-                        f"(ID: {candidate.get('id')}, "
-                        f"similarity: {candidate.get('similarity')})"
+                        f"- {home.get('name', 'Unknown')} "
+                        f"{goals.get('home')} - "
+                        f"{goals.get('away')} "
+                        f"{away.get('name', 'Unknown')}"
                     )
 
+                    print(
+                        f"  Date: {fixture_info.get('date')}"
+                        f" | Status: {status.get('short')}"
+                    )
+
+            except Exception as exc:
+                print(f"Historical retrieval failed: {exc}")
+
         print("\n" + "=" * 55)
-        print("TEAM MAPPING TEST COMPLETED")
+        print("HISTORICAL DATA TEST COMPLETED")
 
     finally:
         api.close()
