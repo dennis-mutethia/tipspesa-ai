@@ -36,4 +36,4 @@ jobs:
           FIXTURE_CUTOFF_HOURS: "6"
           PREDICTION_TRIGGER: ${{ github.event_name == 'schedule' && 'scheduled' || 'manual' }}
         run: |
-          python -m run_predictions.py
+          python -m run_predictions
