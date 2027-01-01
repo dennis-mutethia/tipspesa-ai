@@ -123,6 +123,82 @@ class APIFootball:
 
         return teams[0] if teams else None
 
+    def get_fixtures(
+        self,
+        date=None,
+        date_from=None,
+        date_to=None,
+        timezone="UTC",
+        league=None,
+        season=None,
+        status=None,
+        team=None,
+        page=None
+    ):
+        """
+        Fetch fixtures from API-Football.
+
+        Supports:
+        - One specific date.
+        - A date range using date_from and date_to.
+        - Optional competition, season, status and team filters.
+
+        Dates must use YYYY-MM-DD format.
+        """
+
+        if date and (date_from or date_to):
+            raise ValueError(
+                "Use either date or date_from/date_to, not both."
+            )
+
+        if bool(date_from) != bool(date_to):
+            raise ValueError(
+                "Both date_from and date_to must be provided."
+            )
+
+        params = {
+            "timezone": timezone
+        }
+
+        if date:
+            params["date"] = date
+
+        if date_from and date_to:
+            params["from"] = date_from
+            params["to"] = date_to
+
+        if league:
+            params["league"] = league
+
+        if season:
+            params["season"] = season
+
+        if status:
+            params["status"] = status
+
+        if team:
+            params["team"] = team
+
+        if page:
+            params["page"] = page
+
+        response = self._request(
+            "fixtures",
+            params
+        )
+
+        if not response:
+            return []
+
+        fixtures = response.get("response", [])
+
+        logger.info(
+            "API-Football returned %s fixtures.",
+            len(fixtures)
+        )
+
+        return fixtures
+
     def get_completed_fixtures(
         self,
         team_id,
