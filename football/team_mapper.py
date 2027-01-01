@@ -1,124 +1,190 @@
 
+import logging
 import re
 from difflib import SequenceMatcher
 
-from football.api_football import APIFootball
+
+logger = logging.getLogger(__name__)
 
 
 class TeamMapper:
 
-    def __init__(self, api=None):
-        self.api = api or APIFootball()
+    def __init__(self, api):
+        self.api = api
 
     @staticmethod
-    def normalise(name):
+    def normalize(name):
         if not name:
             return ""
 
-        name = str(name).casefold()
+        name = name.casefold()
 
         name = re.sub(
-            r"\b(fc|cf|sc|afc|club|football club)\b",
+            r"\b(football club|fc|cf|sc|afc|club)\b",
             " ",
-            name
+            name,
         )
 
-        name = re.sub(r"[^a-z0-9 ]", " ", name)
+        name = re.sub(r"[^a-z0-9]", "", name)
 
-        return " ".join(name.split())
+        return name
 
     @staticmethod
-    def similarity(first, second):
-        first = TeamMapper.normalise(first)
-        second = TeamMapper.normalise(second)
+    def _extract_response(payload):
+        """
+        API-Football team search returns:
+        {
+            "response": [
+                {
+                    "team": {...},
+                    "venue": {...}
+                }
+            ]
+        }
+        """
 
-        if not first or not second:
-            return 0.0
+        if isinstance(payload, list):
+            return payload
 
-        return SequenceMatcher(
-            None,
-            first,
-            second
-        ).ratio()
+        if isinstance(payload, dict):
+            response = payload.get("response")
+
+            if isinstance(response, list):
+                return response
+
+            data = payload.get("data")
+
+            if isinstance(data, list):
+                return data
+
+        return []
 
     def find_candidates(self, team_name, country=None):
+        if not team_name:
+            return []
 
-        results = self.api.search_teams(
-            team_name,
-            country=country
-        )
+        try:
+            payload = self.api.search_teams(
+                team_name,
+                country=country,
+            )
+
+        except Exception:
+            logger.exception(
+                "Team search failed for %s",
+                team_name,
+            )
+            return []
+
+        results = self._extract_response(payload)
+
+        target = self.normalize(team_name)
 
         candidates = []
 
         for item in results:
 
-            team = item.get("team") or {}
-            venue = item.get("venue") or {}
-
-            api_name = team.get("name")
-
-            if not api_name or not team.get("id"):
+            if not isinstance(item, dict):
                 continue
 
-            score = self.similarity(
-                team_name,
-                api_name
+            # API-Football nests team data inside "team".
+            team = item.get("team") or {}
+
+            # Also support already flattened responses.
+            if not isinstance(team, dict):
+                team = {}
+
+            venue = item.get("venue") or {}
+
+            if not isinstance(venue, dict):
+                venue = {}
+
+            name = team.get("name") or item.get("name")
+            team_id = team.get("id") or item.get("id")
+
+            if not name or not team_id:
+                continue
+
+            team_country = (
+                team.get("country")
+                or item.get("country")
             )
 
+            if country and team_country:
+                if team_country.casefold() != country.casefold():
+                    continue
+
+            normalized_name = self.normalize(name)
+
+            similarity = SequenceMatcher(
+                None,
+                target,
+                normalized_name,
+            ).ratio()
+
             candidates.append({
-                "betika_name": team_name,
-                "api_football_id": team.get("id"),
-                "api_football_name": api_name,
-                "country": team.get("country"),
+                "id": team_id,
+                "name": name,
+                "country": team_country,
                 "code": team.get("code"),
                 "logo": team.get("logo"),
-                "venue": venue.get("name"),
-                "similarity": round(score, 3)
+                "venue": venue,
+                "similarity": round(similarity, 4),
             })
+
+        # Remove duplicate team IDs.
+        unique = {}
+
+        for candidate in candidates:
+            unique[candidate["id"]] = candidate
+
+        candidates = list(unique.values())
 
         candidates.sort(
             key=lambda item: item["similarity"],
-            reverse=True
+            reverse=True,
         )
 
         return candidates
 
     def resolve(self, team_name, country=None):
-
         candidates = self.find_candidates(
             team_name,
-            country
+            country=country,
         )
 
         if not candidates:
             return {
                 "status": "not_found",
                 "team_name": team_name,
-                "candidates": []
+                "team": None,
+                "candidates": [],
             }
 
         best = candidates[0]
 
-        # Require a strong match and a clear margin over
-        # the second candidate before automatic acceptance.
         second_score = (
             candidates[1]["similarity"]
             if len(candidates) > 1
-            else 0.0
+            else 0
         )
 
+        # Automatic matching requires a high score
+        # and a clear margin over the next candidate.
         if (
             best["similarity"] >= 0.95
             and best["similarity"] - second_score >= 0.08
         ):
             return {
                 "status": "matched",
+                "team_name": team_name,
                 "team": best,
-                "candidates": candidates
+                "candidates": candidates[:5],
             }
 
         return {
             "status": "manual_review",
             "team_name": team_name,
-            "candidates": candidates
+            "team": None,
+            "candidates": candidates[:5],
         }
