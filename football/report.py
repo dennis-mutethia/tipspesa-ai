@@ -2,7 +2,8 @@
 import json
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import date, datetime
+from decimal import Decimal
 
 
 logger = logging.getLogger(__name__)
@@ -11,137 +12,124 @@ logger = logging.getLogger(__name__)
 class FootballReport:
 
     @staticmethod
-    def summary(result):
-        """
-        Creates a readable summary of pipeline results.
-        """
+    def _json_serializer(value):
+        if isinstance(value, (datetime, date)):
+            return value.isoformat()
 
-        if not isinstance(result, dict):
-            return "Invalid analysis result."
+        if isinstance(value, Decimal):
+            return float(value)
 
-        lines = [
-            "=" * 55,
-            "TIPSPESA AI - FOOTBALL ANALYSIS REPORT",
-            "=" * 55,
-            f"Status: {result.get('status', 'unknown')}",
-            (
-                "Fixtures analysed: "
-                f"{result.get('fixtures_analysed', 0)}"
-            ),
-            (
-                "Historical matches loaded: "
-                f"{result.get('historical_matches_loaded', 0)}"
-            ),
-            "",
-            "POTENTIAL SELECTIONS",
-            "-" * 55
-        ]
+        if isinstance(value, set):
+            return list(value)
 
-        selections = result.get("selections") or []
-
-        if not selections:
-            lines.append("No selections passed the filters.")
-
-        for index, selection in enumerate(selections, start=1):
-
-            fixture = selection.get("fixture") or {}
-
-            lines.extend([
-                f"{index}. "
-                f"{fixture.get('home_team', '?')} vs "
-                f"{fixture.get('away_team', '?')}",
-                (
-                    f"   Market: {selection.get('market_name')}"
-                ),
-                (
-                    f"   Selection: {selection.get('selection')}"
-                ),
-                f"   Odds: {selection.get('odds')}",
-                (
-                    "   Model probability: "
-                    f"{selection.get('model_probability')}%"
-                ),
-                (
-                    "   Estimated edge: "
-                    f"{selection.get('estimated_edge')}%"
-                ),
-                (
-                    "   Expected value: "
-                    f"{selection.get('expected_value')}%"
-                ),
-                ""
-            ])
-
-        lines.extend([
-            "",
-            "REJECTED FIXTURES",
-            "-" * 55
-        ])
-
-        rejected = result.get("rejected") or []
-
-        if not rejected:
-            lines.append("No rejected fixtures recorded.")
-
-        for item in rejected:
-
-            fixture = item.get("fixture") or {}
-
-            lines.append(
-                f"- {fixture.get('home_team', '?')} vs "
-                f"{fixture.get('away_team', '?')}"
-            )
-
-            for reason in item.get("reason", []):
-                lines.append(f"    Reason: {reason}")
-
-            lines.append("")
-
-        lines.extend([
-            "=" * 55,
-            "End of report",
-            "=" * 55
-        ])
-
-        return "\n".join(lines)
+        return str(value)
 
     @staticmethod
-    def save_json(result, directory="reports"):
-        """
-        Saves the complete analysis result as a JSON report.
-        """
-
+    def summary(result):
         if not isinstance(result, dict):
-            raise ValueError("result must be a dictionary")
+            print("Invalid analysis result.")
+            return
 
-        os.makedirs(directory, exist_ok=True)
+        print("\n" + "=" * 65)
+        print("              TIPSPESA AI - FOOTBALL ANALYSIS")
+        print("=" * 65)
 
-        timestamp = datetime.now(
-            timezone.utc
-        ).strftime("%Y%m%d_%H%M%S")
+        print(f"Total fixtures: {result.get('total_fixtures', 0)}")
+        print(f"Analysed:       {result.get('analysed_count', 0)}")
+        print(f"Rejected:       {result.get('rejected_count', 0)}")
+        print(f"Candidates:     {result.get('candidate_count', 0)}")
 
-        filename = f"football_analysis_{timestamp}.json"
+        print("\n" + "-" * 65)
+        print("SELECTED MARKET CANDIDATES")
+        print("-" * 65)
 
-        path = os.path.join(directory, filename)
+        candidates = result.get("candidates", [])
 
+        if not candidates:
+            print("No candidates met the selection requirements.")
+
+        for index, candidate in enumerate(candidates, start=1):
+            fixture = candidate.get("fixture", {})
+
+            home = fixture.get("home_team", "Unknown")
+            away = fixture.get("away_team", "Unknown")
+
+            market = candidate.get(
+                "market_name",
+                candidate.get("market", "Unknown market"),
+            )
+
+            selection = candidate.get("selection", "Unknown")
+            probability = candidate.get("probability")
+            odds = candidate.get("odd")
+            expected_value = candidate.get("expected_value")
+
+            print(f"\n{index}. {home} vs {away}")
+            print(f"   Market: {market}")
+            print(f"   Selection: {selection}")
+
+            if probability is not None:
+                print(f"   Estimated probability: {probability}")
+
+            if odds is not None:
+                print(f"   Odds: {odds}")
+
+            if expected_value is not None:
+                print(f"   Expected value: {expected_value}")
+
+        print("\n" + "-" * 65)
+        print("REJECTED FIXTURES")
+        print("-" * 65)
+
+        rejected = result.get("rejected", [])
+
+        if not rejected:
+            print("No rejected fixtures.")
+
+        for item in rejected:
+            fixture = item.get("fixture", {})
+            home = fixture.get("home_team", "Unknown")
+            away = fixture.get("away_team", "Unknown")
+
+            print(f"\n{home} vs {away}")
+            print(f"Reason: {item.get('reason', 'Not specified')}")
+
+            history = item.get("history", {})
+
+            if history.get("status") == "manual_review":
+                print("Team mapping requires manual review.")
+
+                for team_key in ("home", "away"):
+                    mapping = history.get(team_key, {})
+
+                    if mapping:
+                        print(
+                            f"{team_key.title()} mapping: "
+                            f"{mapping.get('status', 'unknown')}"
+                        )
+
+        print("\n" + "=" * 65)
+
+    @staticmethod
+    def save_json(result, filepath="data/football_analysis.json"):
         try:
-            with open(
-                path,
-                "w",
-                encoding="utf-8"
-            ) as file:
+            directory = os.path.dirname(filepath)
+
+            if directory:
+                os.makedirs(directory, exist_ok=True)
+
+            with open(filepath, "w", encoding="utf-8") as file:
                 json.dump(
                     result,
                     file,
                     indent=2,
                     ensure_ascii=False,
-                    default=str
+                    default=FootballReport._json_serializer,
                 )
 
-            logger.info("Football report saved: %s", path)
+            logger.info("Football report saved to %s", filepath)
+            return True
 
-            return path
-
-        except OSError:
-            logger.exception("Could not save football report.")
-            raise
+        except (OSError, TypeError, ValueError):
+            logger.exception("Could not save football analysis report.")
+            return False
