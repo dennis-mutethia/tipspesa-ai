@@ -33,7 +33,7 @@ jobs:
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          FIXTURE_DAYS_AHEAD: "0"
+          FIXTURE_DAYS_AHEAD: "1"
           FIXTURE_CUTOFF_HOURS: "6"
           PREDICTION_TRIGGER: ${{ github.event_name == 'schedule' && 'scheduled' || 'manual' }}
         run: |
