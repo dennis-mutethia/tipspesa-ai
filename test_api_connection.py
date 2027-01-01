@@ -13,8 +13,8 @@ logging.basicConfig(
 
 
 def main():
-    print("\nTIPSPESA AI - API-FOOTBALL CONNECTION TEST")
-    print("=" * 50)
+    print("\nTIPSPESA AI - TEAM MAPPING TEST")
+    print("=" * 55)
 
     try:
         api = APIFootball()
@@ -23,51 +23,24 @@ def main():
         sys.exit(1)
 
     try:
-        print("\n1. Checking API-Football account...")
+        print("\n1. Checking API-Football connection...")
 
         usage = api.get_usage()
 
-        if not usage:
-            print("Could not retrieve API account information.")
+        if usage is None:
+            print("API connection failed.")
             sys.exit(1)
 
         print("API connection successful.")
-        print("Account information:")
 
-        response = usage.get("response", [])
-
-        if isinstance(response, list):
-            for item in response:
-                if isinstance(item, dict):
-                    account = item.get("account", {})
-                    subscription = item.get("subscription", {})
-                    requests = item.get("requests", {})
-
-                    print(
-                        "Account:",
-                        account.get("firstname", "Available"),
-                    )
-                    print(
-                        "Plan:",
-                        subscription.get("plan", "Not specified"),
-                    )
-                    print(
-                        "Requests used:",
-                        requests.get("current", "Unknown"),
-                    )
-                    print(
-                        "Request limit:",
-                        requests.get("limit_day", "Unknown"),
-                    )
-
-        print("\n2. Testing team search...")
+        print("\n2. Checking saved team mappings...")
 
         mapper = TeamMapper(api=api)
 
         test_teams = [
             "Manchester United",
-            "Arsenal",
             "Liverpool",
+            "Arsenal",
         ]
 
         for team_name in test_teams:
@@ -76,28 +49,25 @@ def main():
             print(f"\nTeam: {team_name}")
             print(f"Status: {result.get('status')}")
 
-            if result.get("team"):
-                print(
-                    "Matched:",
-                    result["team"].get("name"),
-                )
-                print(
-                    "Team ID:",
-                    result["team"].get("id"),
-                )
+            team = result.get("team")
 
-            elif result.get("candidates"):
-                print("Possible matches:")
+            if team:
+                print(f"Matched name: {team.get('name')}")
+                print(f"API team ID: {team.get('id')}")
+                print(f"Source: {team.get('source', 'API search')}")
 
-                for candidate in result["candidates"][:3]:
+            else:
+                print("No verified mapping.")
+
+                for candidate in result.get("candidates", [])[:3]:
                     print(
                         f"- {candidate.get('name')} "
-                        f"(similarity: "
-                        f"{candidate.get('similarity')})"
+                        f"(ID: {candidate.get('id')}, "
+                        f"similarity: {candidate.get('similarity')})"
                     )
 
-        print("\n" + "=" * 50)
-        print("API CONNECTION TEST COMPLETED")
+        print("\n" + "=" * 55)
+        print("TEAM MAPPING TEST COMPLETED")
 
     finally:
         api.close()
