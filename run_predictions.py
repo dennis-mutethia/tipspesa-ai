@@ -202,8 +202,8 @@ def run_predictions(
             start=1
         ):
 
-            home = fixture.get("home_team", "Unknown")
-            away = fixture.get("away_team", "Unknown")
+            home = fixture.get("home_name", "Unknown")
+            away = fixture.get("away_name", "Unknown")
 
             logger.info(
                 "[%s/%s] Analysing %s vs %s",
