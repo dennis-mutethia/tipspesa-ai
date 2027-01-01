@@ -1,0 +1,15 @@
+
+{
+  "teams": {
+    "manchester united": {
+      "id": 33,
+      "name": "Manchester United",
+      "country": "England"
+    },
+    "liverpool": {
+      "id": 40,
+      "name": "Liverpool",
+      "country": "England"
+    }
+  }
+}
