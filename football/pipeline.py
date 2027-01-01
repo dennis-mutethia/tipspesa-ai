@@ -2,9 +2,9 @@
 import logging
 
 from football.analyzer import FootballAnalyzer
-from football.market_selector import MarketSelector
-from football.historical_provider import HistoricalDataProvider
+from football.api_historical_provider import APIHistoricalProvider
 from football.data_quality import DataQualityChecker
+from football.market_selector import MarketSelector
 
 
 logger = logging.getLogger(__name__)
@@ -15,108 +15,167 @@ class FootballPipeline:
     def __init__(
         self,
         historical_provider=None,
-        minimum_probability=0.80,
-        minimum_edge=0.03,
-        minimum_expected_value=0.02
+        analyzer=None,
+        market_selector=None,
+        quality_checker=None,
     ):
         self.historical_provider = (
-            historical_provider or HistoricalDataProvider()
+            historical_provider or APIHistoricalProvider()
         )
 
-        self.analyzer = FootballAnalyzer()
+        self.analyzer = analyzer or FootballAnalyzer()
 
-        self.selector = MarketSelector(
-            minimum_probability=minimum_probability,
-            minimum_edge=minimum_edge,
-            minimum_expected_value=minimum_expected_value
+        self.market_selector = (
+            market_selector or MarketSelector()
         )
 
-        self.quality_checker = DataQualityChecker()
+        self.quality_checker = (
+            quality_checker or DataQualityChecker()
+        )
 
-    def analyse(self, fixtures, historical_days=365):
+    def analyse_fixture(self, fixture, historical_matches=None):
+        """
+        Analyse one fixture using its own historical data.
+        """
 
-        if not isinstance(fixtures, list):
-            raise ValueError("fixtures must be a list")
+        home_team = fixture.get("home_team")
+        away_team = fixture.get("away_team")
 
-        historical_matches = (
-            self.historical_provider.get_completed_matches(
-                days=historical_days
+        if not home_team or not away_team:
+            return {
+                "status": "rejected",
+                "reason": "Missing team names",
+                "fixture": fixture,
+            }
+
+        try:
+            history = self.historical_provider.get_fixture_history(
+                home_team=home_team,
+                away_team=away_team,
+                last=20,
+                head_to_head_last=10,
             )
-        )
 
-        if not historical_matches:
-            logger.warning(
-                "No historical results available. "
-                "No betting selections will be generated."
+        except Exception as exc:
+            logger.exception(
+                "Historical data retrieval failed for %s vs %s",
+                home_team,
+                away_team,
             )
 
             return {
-                "status": "insufficient_historical_data",
-                "fixtures_analysed": 0,
-                "selections": [],
-                "rejected": [],
-                "historical_matches_loaded": 0
+                "status": "rejected",
+                "reason": "Historical data retrieval failed",
+                "error": str(exc),
+                "fixture": fixture,
             }
 
-        selections = []
-        rejected = []
-        analysed_count = 0
+        if not isinstance(history, dict):
+            return {
+                "status": "rejected",
+                "reason": "Invalid historical provider response",
+                "fixture": fixture,
+            }
 
-        analyses = self.analyzer.analyse_fixtures(
-            fixtures,
-            historical_matches
-        )
+        if history.get("status") != "success":
+            return {
+                "status": "rejected",
+                "reason": history.get(
+                    "status",
+                    "Historical data unavailable",
+                ),
+                "history": history,
+                "fixture": fixture,
+            }
 
-        for analysis in analyses:
+        matches = history.get("matches") or []
 
-            analysed_count += 1
+        if not matches:
+            return {
+                "status": "rejected",
+                "reason": "No completed historical matches found",
+                "history": history,
+                "fixture": fixture,
+            }
 
-            quality = self.quality_checker.check(
-                analysis
+        try:
+            analysis = self.analyzer.analyse_fixture(
+                fixture=fixture,
+                historical_matches=matches,
             )
 
-            fixture = analysis.get("fixture", {})
+            quality = self.quality_checker.check(analysis)
 
-            if not quality["approved"]:
-                rejected.append({
-                    "fixture": fixture,
-                    "reason": quality["reasons"],
-                    "sample_sizes": quality["sample_sizes"]
-                })
-                continue
+            analysis["historical_source"] = "API-Football"
+            analysis["historical_matches_count"] = len(matches)
+            analysis["data_quality"] = quality
 
-            candidates = self.selector.select(
-                analysis
+            if not quality.get("passed", False):
+                return {
+                    "status": "rejected",
+                    "reason": "Historical data quality requirements not met",
+                    "quality": quality,
+                    "analysis": analysis,
+                }
+
+            candidates = self.market_selector.select(analysis)
+
+            return {
+                "status": "analysed",
+                "fixture": fixture,
+                "history": {
+                    "matches_count": len(matches),
+                    "home_team_id": history.get("home_team_id"),
+                    "away_team_id": history.get("away_team_id"),
+                },
+                "analysis": analysis,
+                "candidates": candidates,
+            }
+
+        except Exception as exc:
+            logger.exception(
+                "Fixture analysis failed for %s vs %s",
+                home_team,
+                away_team,
             )
 
-            if not candidates:
-                rejected.append({
-                    "fixture": fixture,
-                    "reason": [
-                        "No available market met the selection criteria."
-                    ],
-                    "sample_sizes": quality["sample_sizes"]
-                })
-                continue
+            return {
+                "status": "rejected",
+                "reason": "Fixture analysis failed",
+                "error": str(exc),
+                "fixture": fixture,
+            }
 
-            for candidate in candidates:
-                candidate["data_quality"] = quality
-                selections.append(candidate)
+    def analyse(self, fixtures, historical_days=None):
+        """
+        Analyse a list of upcoming fixtures.
 
-        selections.sort(
-            key=lambda item: (
-                item["expected_value"],
-                item["model_probability"]
-            ),
-            reverse=True
-        )
+        Each fixture gets its own historical data lookup.
+        """
 
-        return {
-            "status": "completed",
-            "fixtures_analysed": analysed_count,
-            "historical_matches_loaded": len(
-                historical_matches
-            ),
-            "selections": selections,
-            "rejected": rejected
+        results = {
+            "total_fixtures": len(fixtures or []),
+            "analysed": [],
+            "rejected": [],
+            "candidates": [],
         }
+
+        for fixture in fixtures or []:
+
+            result = self.analyse_fixture(fixture)
+
+            if result.get("status") == "analysed":
+                results["analysed"].append(result)
+
+                for candidate in result.get("candidates", []):
+                    candidate["fixture"] = fixture
+                    results["candidates"].append(candidate)
+
+            else:
+                results["rejected"].append(result)
+
+        results["analysed_count"] = len(results["analysed"])
+        results["rejected_count"] = len(results["rejected"])
+        results["candidate_count"] = len(results["candidates"])
+
+        return results
