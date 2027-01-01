@@ -32,43 +32,17 @@ def print_report(run_id, collection, analysis, saving, status):
     print("-" * 65)
     print("FIXTURE COLLECTION")
 
-    print(
-        f"Fixtures found:          "
-        f"{collection['fixtures_found']}"
-    )
-
-    print(
-        f"Fixtures eligible:       "
-        f"{collection['fixtures_eligible']}"
-    )
-
-    print(
-        f"Fixtures saved:          "
-        f"{collection['fixtures_saved']}"
-    )
-
-    print(
-        f"Fixture save failures:   "
-        f"{collection['fixtures_failed']}"
-    )
+    print(f"Fixtures found:          {collection['fixtures_found']}")
+    print(f"Fixtures eligible:       {collection['fixtures_eligible']}")
+    print(f"Fixtures saved:          {collection['fixtures_saved']}")
+    print(f"Fixture save failures:   {collection['fixtures_failed']}")
 
     print("-" * 65)
     print("PREDICTION ANALYSIS")
 
-    print(
-        f"Fixtures analysed:       "
-        f"{analysis['fixtures_checked']}"
-    )
-
-    print(
-        f"Recommended:             "
-        f"{analysis['recommended_count']}"
-    )
-
-    print(
-        f"NO BET:                  "
-        f"{analysis['no_bet_count']}"
-    )
+    print(f"Fixtures analysed:       {analysis['fixtures_checked']}")
+    print(f"Recommended:             {analysis['recommended_count']}")
+    print(f"NO BET:                  {analysis['no_bet_count']}")
 
     print("-" * 65)
     print("DATABASE")
@@ -89,18 +63,13 @@ def print_report(run_id, collection, analysis, saving, status):
             else "N/A"
         )
 
-        print(
-            f"\n{item['home_team']} vs {item['away_team']}"
-        )
-
+        print(f"\n{item['home_team']} vs {item['away_team']}")
         print(f"Selection:    {item['selection']}")
         print(f"Probability:  {probability_text}")
         print(f"Recommended:  {item['recommended']}")
 
         if item.get("rejection_reason"):
-            print(
-                f"Reason:       {item['rejection_reason']}"
-            )
+            print(f"Reason:       {item['rejection_reason']}")
 
     print("\n")
     print("=" * 65)
@@ -109,7 +78,7 @@ def print_report(run_id, collection, analysis, saving, status):
 
 
 def run_predictions(
-    days_ahead=7,
+    days_ahead=0,
     cutoff_hours=6,
     trigger_type="manual"
 ):
@@ -141,12 +110,11 @@ def run_predictions(
     }
 
     started_at = datetime.now(timezone.utc)
-
     error_message = None
 
     try:
 
-        logger.info("Starting TipsPesa AI pipeline")
+        logger.info("Starting TipsPesa AI daily pipeline")
 
         if not os.getenv("API_FOOTBALL_KEY"):
             raise ValueError(
@@ -171,7 +139,7 @@ def run_predictions(
 
         logger.info("Created prediction run %s", run_id)
 
-        # STEP 1: Collect fixtures.
+        # STEP 1: Collect today's fixtures.
 
         collector = FixtureCollector(
             db=db,
@@ -289,14 +257,12 @@ def run_predictions(
     finally:
 
         if api:
-
             try:
                 api.close()
             except Exception:
                 logger.exception("Could not close API client.")
 
         if db:
-
             try:
                 db.engine.dispose()
             except Exception:
@@ -306,7 +272,7 @@ def run_predictions(
 if __name__ == "__main__":
 
     days_ahead = int(
-        os.getenv("FIXTURE_DAYS_AHEAD", "7")
+        os.getenv("FIXTURE_DAYS_AHEAD", "0")
     )
 
     cutoff_hours = int(
