@@ -1,6 +1,7 @@
 
 import logging
 import os
+from datetime import datetime, timedelta
 
 import requests
 
@@ -140,10 +141,13 @@ class APIFootball:
 
         Supports:
         - One specific date.
-        - A date range using date_from and date_to.
+        - A date range fetched one day at a time.
         - Optional competition, season, status and team filters.
 
         Dates must use YYYY-MM-DD format.
+
+        Daily requests are used for date ranges to avoid
+        API-Football date-range parameter validation issues.
         """
 
         if date and (date_from or date_to):
@@ -156,48 +160,113 @@ class APIFootball:
                 "Both date_from and date_to must be provided."
             )
 
-        params = {
-            "timezone": timezone
-        }
+        base_params = {}
 
-        if date:
-            params["date"] = date
-
-        if date_from and date_to:
-            params["from"] = date_from
-            params["to"] = date_to
+        if timezone:
+            base_params["timezone"] = timezone
 
         if league:
-            params["league"] = league
+            base_params["league"] = league
 
         if season:
-            params["season"] = season
+            base_params["season"] = season
 
         if status:
-            params["status"] = status
+            base_params["status"] = status
 
         if team:
-            params["team"] = team
+            base_params["team"] = team
 
-        if page:
-            params["page"] = page
+        if page is not None:
+            base_params["page"] = page
 
-        response = self._request(
-            "fixtures",
-            params
-        )
+        dates = []
 
-        if not response:
-            return []
+        if date:
+            dates.append(date)
 
-        fixtures = response.get("response", [])
+        elif date_from and date_to:
+
+            try:
+                start_date = datetime.strptime(
+                    date_from,
+                    "%Y-%m-%d"
+                ).date()
+
+                end_date = datetime.strptime(
+                    date_to,
+                    "%Y-%m-%d"
+                ).date()
+
+            except ValueError as exc:
+                raise ValueError(
+                    "Dates must use YYYY-MM-DD format."
+                ) from exc
+
+            if end_date < start_date:
+                raise ValueError(
+                    "date_to cannot be earlier than date_from."
+                )
+
+            current_date = start_date
+
+            while current_date <= end_date:
+
+                dates.append(
+                    current_date.isoformat()
+                )
+
+                current_date += timedelta(days=1)
+
+        else:
+            dates.append(None)
+
+        all_fixtures = []
+
+        successful_requests = 0
+        failed_requests = 0
+
+        for fixture_date in dates:
+
+            params = dict(base_params)
+
+            if fixture_date:
+                params["date"] = fixture_date
+
+            logger.info(
+                "Fetching API-Football fixtures for %s",
+                fixture_date or "default date"
+            )
+
+            response = self._request(
+                "fixtures",
+                params
+            )
+
+            if response is None:
+                failed_requests += 1
+                continue
+
+            successful_requests += 1
+
+            fixtures = response.get("response", [])
+
+            logger.info(
+                "API-Football returned %s fixtures for %s.",
+                len(fixtures),
+                fixture_date or "request"
+            )
+
+            all_fixtures.extend(fixtures)
 
         logger.info(
-            "API-Football returned %s fixtures.",
-            len(fixtures)
+            "Fixture collection requests: %s successful, %s failed. Total fixtures: %s.",
+            successful_requests,
+            failed_requests,
+            len(all_fixtures)
         )
 
-        return fixtures
+        return all_fixtures
 
     def get_completed_fixtures(
         self,
