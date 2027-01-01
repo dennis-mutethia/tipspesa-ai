@@ -19,8 +19,10 @@ class TeamMapper:
 
         name = name.casefold()
 
+        # Remove common generic suffixes, but preserve
+        # AFC because it can identify a different club.
         name = re.sub(
-            r"\b(football club|fc|cf|sc|afc|club)\b",
+            r"\b(football club|fc|cf)\b",
             " ",
             name,
         )
@@ -31,18 +33,6 @@ class TeamMapper:
 
     @staticmethod
     def _extract_response(payload):
-        """
-        API-Football team search returns:
-        {
-            "response": [
-                {
-                    "team": {...},
-                    "venue": {...}
-                }
-            ]
-        }
-        """
-
         if isinstance(payload, list):
             return payload
 
@@ -83,14 +73,11 @@ class TeamMapper:
         candidates = []
 
         for item in results:
-
             if not isinstance(item, dict):
                 continue
 
-            # API-Football nests team data inside "team".
             team = item.get("team") or {}
 
-            # Also support already flattened responses.
             if not isinstance(team, dict):
                 team = {}
 
@@ -130,9 +117,10 @@ class TeamMapper:
                 "logo": team.get("logo"),
                 "venue": venue,
                 "similarity": round(similarity, 4),
+                "exact_match": normalized_name == target,
             })
 
-        # Remove duplicate team IDs.
+        # Deduplicate by API-Football team ID.
         unique = {}
 
         for candidate in candidates:
@@ -161,6 +149,31 @@ class TeamMapper:
                 "candidates": [],
             }
 
+        # Exact normalized matches are safer than approximate matches.
+        exact_matches = [
+            candidate
+            for candidate in candidates
+            if candidate["exact_match"]
+        ]
+
+        # Accept only one unique exact match.
+        if len(exact_matches) == 1:
+            return {
+                "status": "matched",
+                "team_name": team_name,
+                "team": exact_matches[0],
+                "candidates": candidates[:5],
+            }
+
+        # If there are multiple exact matches, don't guess.
+        if len(exact_matches) > 1:
+            return {
+                "status": "manual_review",
+                "team_name": team_name,
+                "team": None,
+                "candidates": candidates[:5],
+            }
+
         best = candidates[0]
 
         second_score = (
@@ -169,8 +182,6 @@ class TeamMapper:
             else 0
         )
 
-        # Automatic matching requires a high score
-        # and a clear margin over the next candidate.
         if (
             best["similarity"] >= 0.95
             and best["similarity"] - second_score >= 0.08
