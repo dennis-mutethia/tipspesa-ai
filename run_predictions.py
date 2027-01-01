@@ -107,7 +107,7 @@ def print_report(run_id, collection, analysis, saving, status):
     print("=" * 65)
 
 
-def r_predictions(
+def run_predictions(
     days_ahead=7,
     cutoff_hours=6,
     trigger_type="manual"
@@ -317,7 +317,7 @@ if __name__ == "__main__":
         "manual"
     )
 
-    success = r_predictions(
+    success = run_predictions(
         days_ahead=days_ahead,
         cutoff_hours=cutoff_hours,
         trigger_type=trigger_type
