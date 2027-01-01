@@ -1,6 +1,8 @@
 
+import json
 import logging
 import re
+from pathlib import Path
 from difflib import SequenceMatcher
 
 
@@ -9,8 +11,36 @@ logger = logging.getLogger(__name__)
 
 class TeamMapper:
 
-    def __init__(self, api):
+    def __init__(self, api, mappings_file="data/team_mappings.json"):
         self.api = api
+        self.mappings_file = Path(mappings_file)
+        self.manual_mappings = self._load_mappings()
+
+    def _load_mappings(self):
+        try:
+            if not self.mappings_file.exists():
+                return {}
+
+            with self.mappings_file.open(
+                "r",
+                encoding="utf-8",
+            ) as file:
+                payload = json.load(file)
+
+            teams = payload.get("teams", {})
+
+            if not isinstance(teams, dict):
+                return {}
+
+            return {
+                self.normalize(name): details
+                for name, details in teams.items()
+                if isinstance(details, dict)
+            }
+
+        except (OSError, json.JSONDecodeError):
+            logger.exception("Could not load team mappings.")
+            return {}
 
     @staticmethod
     def normalize(name):
@@ -19,17 +49,13 @@ class TeamMapper:
 
         name = name.casefold()
 
-        # Remove common generic suffixes, but preserve
-        # AFC because it can identify a different club.
         name = re.sub(
             r"\b(football club|fc|cf)\b",
             " ",
             name,
         )
 
-        name = re.sub(r"[^a-z0-9]", "", name)
-
-        return name
+        return re.sub(r"[^a-z0-9]", "", name)
 
     @staticmethod
     def _extract_response(payload):
@@ -48,6 +74,32 @@ class TeamMapper:
                 return data
 
         return []
+
+    def _manual_match(self, team_name):
+        details = self.manual_mappings.get(
+            self.normalize(team_name)
+        )
+
+        if not details:
+            return None
+
+        try:
+            team_id = int(details["id"])
+        except (KeyError, TypeError, ValueError):
+            logger.warning(
+                "Invalid saved team mapping for %s",
+                team_name,
+            )
+            return None
+
+        return {
+            "id": team_id,
+            "name": details.get("name", team_name),
+            "country": details.get("country"),
+            "similarity": 1.0,
+            "exact_match": True,
+            "source": "manual_mapping",
+        }
 
     def find_candidates(self, team_name, country=None):
         if not team_name:
@@ -69,7 +121,6 @@ class TeamMapper:
         results = self._extract_response(payload)
 
         target = self.normalize(team_name)
-
         candidates = []
 
         for item in results:
@@ -120,7 +171,6 @@ class TeamMapper:
                 "exact_match": normalized_name == target,
             })
 
-        # Deduplicate by API-Football team ID.
         unique = {}
 
         for candidate in candidates:
@@ -136,6 +186,27 @@ class TeamMapper:
         return candidates
 
     def resolve(self, team_name, country=None):
+
+        # First check verified manual mappings.
+        manual = self._manual_match(team_name)
+
+        if manual:
+            if country and manual.get("country"):
+                if manual["country"].casefold() != country.casefold():
+                    return {
+                        "status": "manual_review",
+                        "team_name": team_name,
+                        "team": None,
+                        "candidates": [],
+                    }
+
+            return {
+                "status": "matched",
+                "team_name": team_name,
+                "team": manual,
+                "candidates": [manual],
+            }
+
         candidates = self.find_candidates(
             team_name,
             country=country,
@@ -149,14 +220,12 @@ class TeamMapper:
                 "candidates": [],
             }
 
-        # Exact normalized matches are safer than approximate matches.
         exact_matches = [
             candidate
             for candidate in candidates
             if candidate["exact_match"]
         ]
 
-        # Accept only one unique exact match.
         if len(exact_matches) == 1:
             return {
                 "status": "matched",
@@ -165,7 +234,6 @@ class TeamMapper:
                 "candidates": candidates[:5],
             }
 
-        # If there are multiple exact matches, don't guess.
         if len(exact_matches) > 1:
             return {
                 "status": "manual_review",
