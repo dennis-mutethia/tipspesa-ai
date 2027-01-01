@@ -35,8 +35,11 @@ class FixtureCollector:
             return None
 
         if isinstance(value, datetime):
+
             if value.tzinfo is None:
-                return value.replace(tzinfo=timezone.utc)
+                return value.replace(
+                    tzinfo=timezone.utc
+                )
 
             return value.astimezone(timezone.utc)
 
@@ -46,7 +49,9 @@ class FixtureCollector:
             )
 
             if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=timezone.utc)
+                parsed = parsed.replace(
+                    tzinfo=timezone.utc
+                )
 
             return parsed.astimezone(timezone.utc)
 
@@ -78,6 +83,7 @@ class FixtureCollector:
         )
 
         if not kickoff:
+
             timestamp = fixture.get("timestamp")
 
             if timestamp:
@@ -111,28 +117,38 @@ class FixtureCollector:
             "provider_competition_id": competition_id,
             "provider_home_team_id": home_id,
             "provider_away_team_id": away_id,
-            "competition_name": league.get("name"),
+
+            "competition_name": (
+                league.get("name") or "Unknown Competition"
+            ),
             "competition_country": league.get("country"),
             "competition_logo": league.get("logo"),
             "season": league.get("season"),
             "round": league.get("round"),
-            "home_name": home.get("name"),
+
+            "home_name": home.get("name") or "Unknown Home Team",
             "home_country": None,
             "home_code": home.get("code"),
             "home_logo": home.get("logo"),
-            "away_name": away.get("name"),
+
+            "away_name": away.get("name") or "Unknown Away Team",
             "away_country": None,
             "away_code": away.get("code"),
             "away_logo": away.get("logo"),
+
             "kickoff_at": kickoff,
             "kickoff_timestamp": int(
                 kickoff.timestamp()
             ),
+
             "venue_name": venue.get("name"),
             "venue_city": venue.get("city"),
+
             "status": status.get("short") or "NS",
+
             "home_score": goals.get("home"),
             "away_score": goals.get("away"),
+
             "raw_data": item
         }
 
@@ -205,7 +221,7 @@ class FixtureCollector:
                     name,
                     country,
                     logo,
-                    season,
+                    current_season,
                     raw_data
                 )
                 VALUES (
@@ -219,7 +235,7 @@ class FixtureCollector:
                     name = EXCLUDED.name,
                     country = EXCLUDED.country,
                     logo = EXCLUDED.logo,
-                    season = EXCLUDED.season,
+                    current_season = EXCLUDED.current_season,
                     raw_data = EXCLUDED.raw_data,
                     updated_at = NOW()
                 RETURNING id
@@ -234,7 +250,8 @@ class FixtureCollector:
                     json.dumps({
                         "name": fixture["competition_name"],
                         "country": fixture["competition_country"],
-                        "logo": fixture["competition_logo"]
+                        "logo": fixture["competition_logo"],
+                        "season": fixture["season"]
                     })
                 )
             )
@@ -396,14 +413,19 @@ class FixtureCollector:
         now = now or self.utc_now()
 
         if now.tzinfo is None:
-            now = now.replace(tzinfo=timezone.utc)
+            now = now.replace(
+                tzinfo=timezone.utc
+            )
         else:
-            now = now.astimezone(timezone.utc)
+            now = now.astimezone(
+                timezone.utc
+            )
 
         date_from = now.date()
-        date_to = (now + timedelta(
-            days=days_ahead
-        )).date()
+
+        date_to = (
+            now + timedelta(days=days_ahead)
+        ).date()
 
         raw_fixtures = self.fetch_upcoming(
             date_from.isoformat(),
@@ -427,6 +449,7 @@ class FixtureCollector:
                     saved_count += 1
 
                 except Exception:
+
                     failed_count += 1
 
                     logger.exception(
@@ -449,7 +472,8 @@ class FixtureCollector:
         }
 
         logger.info(
-            "Fixture collection complete: fetched=%s eligible=%s saved=%s failed=%s",
+            "Fixture collection complete: "
+            "fetched=%s eligible=%s saved=%s failed=%s",
             result["fetched_count"],
             result["eligible_count"],
             saved_count,
