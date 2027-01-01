@@ -4,8 +4,8 @@ name: TipsPesa AI Predictions
 on:
   workflow_dispatch:
   schedule:
-    # Run every 8 hrs
-    - cron: "0 */8 * * *"
+    # Run once daily at 3:00 AM Kenyan time
+    - cron: "0 0 * * *"
 
 permissions:
   contents: read
