@@ -20,6 +20,30 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def print_prediction(item):
+    probability = item.get("probability")
+
+    probability_text = (
+        f"{probability * 100:.2f}%"
+        if probability is not None
+        else "N/A"
+    )
+
+    print(
+        f"\n{item['home_team']} vs {item['away_team']}",
+        flush=True
+    )
+    print(f"Selection:    {item['selection']}", flush=True)
+    print(f"Probability:  {probability_text}", flush=True)
+    print(f"Recommended:  {item['recommended']}", flush=True)
+
+    if item.get("rejection_reason"):
+        print(
+            f"Reason:       {item['rejection_reason']}",
+            flush=True
+        )
+
+
 def print_report(run_id, collection, analysis, saving, status):
     print("\n")
     print("=" * 65)
@@ -50,28 +74,6 @@ def print_report(run_id, collection, analysis, saving, status):
     print(f"Predictions saved:       {saving['saved']}")
     print(f"Prediction save errors:  {saving['failed']}")
 
-    print("-" * 65)
-    print("PREDICTIONS")
-
-    for item in analysis["predictions"]:
-
-        probability = item.get("probability")
-
-        probability_text = (
-            f"{probability * 100:.2f}%"
-            if probability is not None
-            else "N/A"
-        )
-
-        print(f"\n{item['home_team']} vs {item['away_team']}")
-        print(f"Selection:    {item['selection']}")
-        print(f"Probability:  {probability_text}")
-        print(f"Recommended:  {item['recommended']}")
-
-        if item.get("rejection_reason"):
-            print(f"Reason:       {item['rejection_reason']}")
-
-    print("\n")
     print("=" * 65)
     print("                 END OF PREDICTION REPORT")
     print("=" * 65)
@@ -113,8 +115,7 @@ def run_predictions(
     error_message = None
 
     try:
-
-        logger.info("Starting TipsPesa AI daily pipeline")
+        logger.info("Starting TipsPesa AI pipeline")
 
         if not os.getenv("API_FOOTBALL_KEY"):
             raise ValueError(
@@ -159,7 +160,7 @@ def run_predictions(
             collection["fixtures_eligible"]
         )
 
-        # STEP 2: Analyse eligible fixtures.
+        # STEP 2: Process and save each match independently.
 
         engine = PredictionEngine(
             api=api,
@@ -167,31 +168,78 @@ def run_predictions(
             min_probability_gap=10
         )
 
-        analysis = engine.predict_many(
-            collection["fixtures"]
-        )
+        total = len(collection["fixtures"])
 
         logger.info(
-            "Analysed %s fixtures. Recommended: %s. NO BET: %s.",
-            analysis["fixtures_checked"],
-            analysis["recommended_count"],
-            analysis["no_bet_count"]
+            "Starting individual analysis of %s eligible fixtures.",
+            total
         )
 
-        # STEP 3: Save predictions.
+        for index, fixture in enumerate(
+            collection["fixtures"],
+            start=1
+        ):
 
-        saving = repository.save_predictions(
-            run_id,
-            analysis["predictions"]
-        )
+            home = fixture.get("home_team", "Unknown")
+            away = fixture.get("away_team", "Unknown")
 
-        logger.info(
-            "Saved %s predictions. Failed: %s.",
-            saving["saved"],
-            saving["failed"]
-        )
+            logger.info(
+                "[%s/%s] Analysing %s vs %s",
+                index,
+                total,
+                home,
+                away
+            )
 
-        # STEP 4: Record run statistics.
+            try:
+                # One API-Football prediction request for this fixture.
+                prediction = engine.predict_fixture(fixture)
+
+                analysis["fixtures_checked"] += 1
+                analysis["predictions"].append(prediction)
+
+                if prediction.get("recommended", False):
+                    analysis["recommended_count"] += 1
+                else:
+                    analysis["no_bet_count"] += 1
+
+                # Print immediately, before processing the next fixture.
+                print_prediction(prediction)
+
+                # Persist immediately, before processing the next fixture.
+                result = repository.save_predictions(
+                    run_id,
+                    [prediction]
+                )
+
+                saving["saved"] += result.get("saved", 0)
+                saving["failed"] += result.get("failed", 0)
+
+                saving["prediction_ids"].extend(
+                    result.get("prediction_ids", [])
+                )
+
+                logger.info(
+                    "[%s/%s] Database save complete: saved=%s failed=%s",
+                    index,
+                    total,
+                    result.get("saved", 0),
+                    result.get("failed", 0)
+                )
+
+            except Exception:
+                saving["failed"] += 1
+
+                logger.exception(
+                    "[%s/%s] Failed processing %s vs %s. "
+                    "Continuing with next fixture.",
+                    index,
+                    total,
+                    home,
+                    away
+                )
+
+        # STEP 3: Record final run statistics.
 
         if collection["fixtures_failed"] > 0:
             error_message = (
@@ -204,8 +252,8 @@ def run_predictions(
                 (error_message + " ")
                 if error_message else ""
             ) + (
-                f"{saving['failed']} predictions "
-                "could not be saved."
+                f"{saving['failed']} prediction operations "
+                "failed."
             )
 
         status = repository.finish_run(
